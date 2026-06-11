@@ -1,0 +1,9 @@
+.git
+.idea
+.vscode
+**/.DS_Store
+node_modules
+dist
+dist-ssr
+output
+*.log

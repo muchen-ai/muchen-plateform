@@ -1,0 +1,104 @@
+name: muchen-platform
+
+services:
+  mysql:
+    image: ${MYSQL_IMAGE:-docker.m.daocloud.io/library/mysql:8.0}
+    container_name: muchen-mysql
+    restart: unless-stopped
+    ports:
+      - "${MUCHEN_MYSQL_PORT:-3306}:3306"
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_DATABASE: muchen_platform
+      MYSQL_ROOT_PASSWORD: ${MUCHEN_MYSQL_ROOT_PASSWORD:-123456}
+    volumes:
+      - muchen_mysql_data:/var/lib/mysql
+      - ./muchen-server/sql/mysql/quartz.sql:/docker-entrypoint-initdb.d/01-quartz.sql:ro
+      - ./muchen-server/sql/mysql/muchen_platform.sql:/docker-entrypoint-initdb.d/02-muchen-platform.sql:ro
+      - ./muchen-server/sql/mysql/member_schema.sql:/docker-entrypoint-initdb.d/03-member-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: ${REDIS_IMAGE:-docker.m.daocloud.io/library/redis:7-alpine}
+    container_name: muchen-redis
+    restart: unless-stopped
+    ports:
+      - "${MUCHEN_REDIS_PORT:-6379}:6379"
+    volumes:
+      - muchen_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  muchen-server:
+    build:
+      context: ./muchen-server
+      dockerfile: yudao-server/Dockerfile
+      args:
+        MAVEN_IMAGE: ${MUCHEN_SERVER_MAVEN_IMAGE:-docker.m.daocloud.io/library/maven:3.9.9-eclipse-temurin-8}
+        JRE_IMAGE: ${MUCHEN_SERVER_JRE_IMAGE:-docker.m.daocloud.io/library/eclipse-temurin:8-jre}
+    image: muchen-server:local
+    container_name: muchen-server
+    restart: unless-stopped
+    ports:
+      - "${MUCHEN_SERVER_PORT:-48080}:48080"
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      JAVA_OPTS: "-Xms512m -Xmx512m -Djava.security.egd=file:/dev/./urandom"
+      MUCHEN_JASYPT_PASSWORD: ${MUCHEN_JASYPT_PASSWORD:-muchen-template-secret}
+      MUCHEN_API_ENCRYPT_ENABLE: "false"
+      ARGS: >
+        --spring.datasource.dynamic.datasource.master.url=jdbc:mysql://muchen-mysql:3306/muchen_platform?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+        --spring.datasource.dynamic.datasource.master.username=root
+        --spring.datasource.dynamic.datasource.master.password=${MUCHEN_MYSQL_ROOT_PASSWORD:-123456}
+        --spring.datasource.dynamic.datasource.slave.url=jdbc:mysql://muchen-mysql:3306/muchen_platform?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+        --spring.datasource.dynamic.datasource.slave.username=root
+        --spring.datasource.dynamic.datasource.slave.password=${MUCHEN_MYSQL_ROOT_PASSWORD:-123456}
+        --spring.redis.host=muchen-redis
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  muchen-admin-front:
+    build:
+      context: ./muchen-admin-front
+      args:
+        NODE_IMAGE: ${MUCHEN_NODE_IMAGE:-docker.m.daocloud.io/library/node:20.19.0-alpine}
+        NGINX_IMAGE: ${MUCHEN_NGINX_IMAGE:-docker.m.daocloud.io/library/nginx:1.27-alpine}
+    image: muchen-admin-front:local
+    container_name: muchen-admin-front
+    restart: unless-stopped
+    ports:
+      - "${MUCHEN_ADMIN_PORT:-80}:80"
+    depends_on:
+      - muchen-server
+
+  muchen-app-h5:
+    build:
+      context: ./muchen-app
+      args:
+        NODE_IMAGE: ${MUCHEN_NODE_IMAGE:-docker.m.daocloud.io/library/node:20.19.0-alpine}
+        NGINX_IMAGE: ${MUCHEN_NGINX_IMAGE:-docker.m.daocloud.io/library/nginx:1.27-alpine}
+    image: muchen-app-h5:local
+    container_name: muchen-app-h5
+    restart: unless-stopped
+    ports:
+      - "${MUCHEN_APP_H5_PORT:-3000}:80"
+    depends_on:
+      - muchen-server
+
+volumes:
+  muchen_mysql_data:
+  muchen_redis_data:
