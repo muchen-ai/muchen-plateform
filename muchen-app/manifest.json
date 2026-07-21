@@ -1,7 +1,7 @@
 {
-  "name": "沐辰应用",
+  "name": "区域智能问数",
   "appid": "__UNI__MUCHEN",
-  "description": "沐辰应用通用小程序基础底座，首版支持 H5 和微信小程序。",
+  "description": "区域宏观经济指标数据决策服务。",
   "versionName": "2026.04",
   "versionCode": "183",
   "transformPx": false,
@@ -21,6 +21,16 @@
     "permission": {},
     "requiredPrivateInfos": []
   },
+  "app-plus": {
+    "usingComponents": true,
+    "distribute": {
+      "android": {
+        "permissions": [
+          "<uses-permission android:name=\"android.permission.INTERNET\"/>"
+        ]
+      }
+    }
+  },
   "h5": {
     "template": "index.html",
     "router": {
@@ -33,7 +43,7 @@
     "async": {
       "timeout": 20000
     },
-    "title": "沐辰应用",
+    "title": "区域智能问数",
     "optimization": {
       "treeShaking": {
         "enable": true

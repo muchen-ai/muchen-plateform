@@ -1,11 +1,14 @@
-# muchen-app
+# 区域智能问数 App
 
-`muchen-app` 是沐辰通用小程序开发平台的小程序端底座，首版支持 H5 和微信小程序。
+面向市、县领导的宏观经济数据决策端。该应用复用宏观经济指标采集后台的 JWT 登录和汇总数据，只提供领导端只读浏览：总览、指标、预警、部门专题和数据简报。
 
-## 环境要求
+首版的“智能问数”仅保留产品入口，明确显示“能力准备中”；不会调用模型、生成模拟结论或暴露内部智能体技术。
+
+## 运行环境
 
 - Node.js `>= 20.19.0`
 - pnpm `>= 8.6.0`
+- 已启动的宏观经济填报后台
 
 安装依赖：
 
@@ -13,138 +16,63 @@
 pnpm install
 ```
 
-## 环境变量
+## 环境配置
 
-配置文件：`.env`
-
-本地开发关键项：
+开发环境在 `.env` 配置：
 
 ```text
-MUCHEN_DEV_BASE_URL=http://127.0.0.1:48080
-MUCHEN_API_PATH=/app-api
-MUCHEN_DEV_PORT=3000
-MUCHEN_H5_URL=http://127.0.0.1:3000
-MUCHEN_TENANT_ID=1
-MUCHEN_UPLOAD_TYPE=server
+MUCHEN_REGION_API_BASE_URL=http://localhost:4400
 ```
 
-本地开发最终请求地址：
+该地址只适用于本地 H5 开发。微信小程序和 Android 打包前，必须由部署环境注入后台的 HTTPS 地址；不要在页面或请求源码中写入 `localhost`。
+
+后台需要配置允许的前端来源：
 
 ```text
-http://127.0.0.1:48080/app-api
+MOBILE_CORS_ORIGINS=https://your-mobile-api-origin.example
 ```
 
-注意：`.env` 中的正式环境和体验环境地址仍是占位示例，上线前必须替换 `MUCHEN_BASE_URL`、`MUCHEN_TRIAL_BASE_URL`、`MUCHEN_STATIC_URL`。
+开发环境默认允许 `http://localhost:3000`、`http://localhost:5173`、`http://localhost:8080` 和 `http://localhost:9000`。
 
-## H5
-
-开发：
+## 构建
 
 ```bash
+# H5 本地开发与构建
 pnpm dev:h5
-```
-
-访问：
-
-```text
-http://localhost:3000
-```
-
-构建：
-
-```bash
 pnpm build:h5
-```
 
-产物：
-
-```text
-dist/build/h5
-```
-
-## 微信小程序
-
-开发：
-
-```bash
-pnpm dev:mp-weixin
-```
-
-构建：
-
-```bash
+# 微信小程序：导入微信开发者工具预览
 pnpm build:mp-weixin
+
+# Android：导入 HBuilderX 生成调试/演示 APK
+pnpm build:app-plus
 ```
 
-微信开发者工具导入：
+产物目录：
 
-```text
-dist/build/mp-weixin
-```
+- H5：`dist/build/h5`
+- 微信小程序：`dist/build/mp-weixin`
+- Android App：`dist/build/app`
 
-`manifest.json` 默认只保留 H5 + 微信小程序配置，微信 `appid` 留空，导入微信开发者工具前填入自己的 AppID。
+## 后台接口
 
-## 后端接口
+全部接口由系统管理员角色 `super` 或 `superAdmin` 访问，并使用现有 Bearer JWT：
 
-小程序启动时会读取：
+- `GET /mobile/overview`
+- `GET /mobile/indicators`、`GET /mobile/indicators/:code`
+- `GET /mobile/alerts`、`GET /mobile/alerts/:id`
+- `GET /mobile/departments`、`GET /mobile/departments/:id`
+- `GET /mobile/brief`
 
-- `GET /app-api/app/config`：应用名称、Logo、分享、主题、默认租户等基础配置。
-- `GET /app-api/app/decorate/template`：当前启用的小程序装修模板。
+App 仅调用这些聚合接口，不直接读取数据库。
 
-后台修改应用配置和首页装修后，小程序端无需改代码即可展示。
-
-## 保留能力
-
-- 请求、路由、Pinia、鉴权。
-- 上传、WebView、富文本、错误页。
-- 首页、我的、登录、个人资料。
-- 通用 UI、布局、tabbar。
-- 首页装修渲染内核。
-
-商品、购物车、订单、售后、分销、秒杀、拼团、优惠券、支付等商城业务能力已从首版底座移除。
-
-## 通用装修组件
-
-首版保留通用 block：
-
-- 轮播
-- 图片
-- 宫格
-- 列表
-- 搜索
-- 公告
-- 标题
-- 富文本
-- 视频
-- 分割线
-- 热区
-
-## 品牌资源
-
-小程序 Logo 文件：
-
-```text
-static/logo.png
-static/favicon.png
-```
-
-默认应用名：
-
-```text
-沐辰应用
-```
-
-## 自测清单
+## 验证
 
 ```bash
+pnpm test:unit
 pnpm build:h5
 pnpm build:mp-weixin
+pnpm build:app-plus
 ```
 
-服务联调时检查：
-
-- H5 首页能正常展示后台配置的装修模板。
-- 登录、我的、个人资料、WebView、错误页能打开。
-- 微信构建产物包含 `app.json`、`app.js`、`app.wxss`、`project.config.json`。
-
-构建时 Sass 会输出旧 `@import` 语法弃用警告，不影响当前产物；后续升级 DCloud/uni-app 生态时再统一处理。
+手工验收：使用系统管理员账号登录；切换期次，分别打开指标详情、预警详情、部门专题和数据简报；确认“问数”页只显示能力准备状态；退出登录后回到登录页。

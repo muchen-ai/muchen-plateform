@@ -1,32 +1,11 @@
 <script setup>
-  import { onLaunch, onShow, onError } from '@dcloudio/uni-app';
-  import { MuchenInit } from './sheep';
+  import { onLaunch } from '@dcloudio/uni-app';
 
   onLaunch(() => {
-    // 隐藏原生导航栏 使用自定义底部导航
-    uni.hideTabBar({
-      fail: () => {},
-    });
-
-    // 加载 muchen 底层依赖
-    MuchenInit();
-  });
-
-  onShow(() => {
-    // #ifdef APP-PLUS
-    // 获取urlSchemes参数
-    const args = plus.runtime.arguments;
-    if (args) {
-    }
-
-    // 获取剪贴板
-    uni.getClipboardData({
-      success: (res) => {},
-    });
-    // #endif
+    uni.hideTabBar({ fail: () => {} });
   });
 </script>
 
 <style lang="scss">
-  @import '@/sheep/scss/index.scss';
+  @import '@/region/styles/app.scss';
 </style>
