@@ -1,3 +1,114 @@
-<template><view class="detail-page"><view class="detail-header" @tap="back">‹ 返回</view><view v-if="loading" class="loading-state">正在加载预警详情…</view><view v-else-if="error" class="error-state">{{ error }}</view><view v-else-if="detail" class="regional-content"><view class="regional-card detail-card"><text :class="detail.severity">{{ labels[detail.severity] }}</text><text>{{ detail.title }}</text><text>{{ detail.description }}</text><view class="divider"/><text>预警依据来自当前期已汇总指标与填报任务状态。</text></view><view class="demo-actions"><button @tap="notice">督办</button><button @tap="notice">批示</button><button @tap="notice">分享</button></view></view></view></template>
-<script setup>import{ref}from'vue';import{onLoad}from'@dcloudio/uni-app';import{regionalApi}from'@/region/api/client';import{regionalSession}from'@/region/shared/session';const detail=ref(null),loading=ref(true),error=ref(''),labels={critical:'高风险',warning:'需关注',info:'提示'};const back=()=>uni.navigateBack();const notice=()=>uni.showToast({title:'演示功能，暂未接入业务流程',icon:'none'});onLoad(async o=>{if(!regionalSession.ensureLeadershipAccess())return;try{detail.value=await regionalApi.getAlert(o.id,o.periodValue)}catch(e){error.value=e?.message||'预警详情加载失败'}finally{loading.value=false}})</script>
-<style lang="scss" scoped>.detail-page{min-height:100vh;background:#eef4fb}.detail-header{padding:calc(28rpx + env(safe-area-inset-top)) 28rpx 24rpx;background:#fff;color:#42617f;font-size:27rpx}.detail-card{display:flex;padding:34rpx;flex-direction:column;gap:22rpx}.detail-card>text:first-child{width:fit-content;padding:6rpx 12rpx;border-radius:8rpx;font-size:22rpx}.detail-card>text:nth-child(2){color:#17345f;font-size:38rpx;font-weight:700}.detail-card>text:nth-child(3){color:#60758f;font-size:28rpx;line-height:1.7}.detail-card>text:last-child{color:#8393a8;font-size:23rpx;line-height:1.6}.critical{background:#fff0f0;color:#d84343}.warning{background:#fff5df;color:#bd7b05}.info{background:#eaf3ff;color:#2671d4}.divider{height:1rpx;background:#e9eef5}.demo-actions{display:flex;gap:16rpx;margin-top:24rpx}.demo-actions button{flex:1;border:1rpx solid #bad2f3;border-radius:14rpx;background:#fff;color:#2665b2;font-size:25rpx}</style>
+<template>
+  <s-layout title="预警详情" navbar="normal" :bgStyle="pageBackground">
+    <view class="region-page">
+      <view v-if="loading" class="region-empty-wrap">
+        <s-empty icon="/static/data-empty.png" text="正在加载预警详情" paddingTop="180" />
+      </view>
+      <view v-else-if="errorMessage" class="region-empty-wrap">
+        <s-empty
+          icon="/static/internet-empty.png"
+          :text="errorMessage"
+          showAction
+          actionText="重新加载"
+          paddingTop="180"
+          @clickAction="loadDetail"
+        />
+      </view>
+      <template v-else-if="alert">
+        <uni-card :title="alert.title" margin="0 0 10px" padding="16px" :is-shadow="false">
+          <view class="alert-status">
+            <view class="region-chip" :class="alert.severity">{{ severityText(alert.severity) }}</view>
+            <text class="region-muted">{{ periodValue }}</text>
+          </view>
+          <view class="description">{{ alert.description || '暂无风险描述' }}</view>
+        </uni-card>
+
+        <uni-card title="预警依据" margin="0" padding="0" :is-shadow="false">
+          <uni-list :border="false">
+            <uni-list-item title="风险类型" :right-text="alert.type || '未分类'" />
+            <uni-list-item title="风险等级" :right-text="severityText(alert.severity)" />
+            <uni-list-item
+              v-if="alert.indicatorCode"
+              title="关联指标"
+              :right-text="alert.indicatorCode"
+              show-arrow
+              clickable
+              @click="goIndicator"
+            />
+          </uni-list>
+        </uni-card>
+      </template>
+    </view>
+  </s-layout>
+</template>
+
+<script setup>
+  import { computed, ref } from 'vue';
+  import { onLoad, onShow } from '@dcloudio/uni-app';
+  import sheep from '@/sheep';
+  import MobileApi from '@/sheep/api/region/mobile';
+  import { showAuthModal } from '@/sheep/hooks/useModal';
+  import { unwrapMobileResponse } from '@/region/shared/view-state';
+
+  const userStore = sheep.$store('user');
+  const regionStore = sheep.$store('region');
+  const pageBackground = { backgroundColor: '#f3f6fa' };
+  const id = ref('');
+  const queryPeriod = ref('');
+  const alert = ref(null);
+  const loading = ref(false);
+  const errorMessage = ref('');
+  const periodValue = computed(() => queryPeriod.value || regionStore.periodValue);
+
+  const ensureLogin = () => {
+    if (userStore.isLogin) return true;
+    showAuthModal('accountLogin');
+    return false;
+  };
+  const severityText = (severity) => ({ critical: '高风险', warning: '需关注', info: '提示' })[severity] || '提示';
+
+  const loadDetail = async () => {
+    if (!ensureLogin() || !id.value) return;
+    loading.value = true;
+    errorMessage.value = '';
+    try {
+      alert.value = unwrapMobileResponse(await MobileApi.getAlert(id.value, periodValue.value));
+    } catch (error) {
+      alert.value = null;
+      errorMessage.value = error?.message || '预警详情加载失败，请稍后重试';
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const goIndicator = () => {
+    if (!alert.value?.indicatorCode) return;
+    sheep.$router.go('/pages/region/indicator-detail', {
+      code: encodeURIComponent(alert.value.indicatorCode),
+      periodValue: periodValue.value,
+    });
+  };
+
+  onLoad((options) => {
+    id.value = decodeURIComponent(options.id || '');
+    queryPeriod.value = options.periodValue || '';
+  });
+  onShow(loadDetail);
+</script>
+
+<style lang="scss" scoped>
+  @import '@/region/shared/page.scss';
+
+  .alert-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .description {
+    margin-top: 24rpx;
+    color: #35475c;
+    font-size: 27rpx;
+    line-height: 1.75;
+  }
+</style>

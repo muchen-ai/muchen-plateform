@@ -28,6 +28,12 @@
             class="u-page__item__slot-icon"
             :src="sheep.$url.cdn(item.activeIconUrl)"
           ></image>
+          <uni-icons
+            v-else-if="item.icon"
+            :type="item.icon"
+            :color="tabbar.style.activeColor"
+            size="20"
+          />
         </template>
         <template v-slot:inactive-icon>
           <image
@@ -35,6 +41,12 @@
             class="u-page__item__slot-icon"
             :src="sheep.$url.cdn(item.iconUrl)"
           ></image>
+          <uni-icons
+            v-else-if="item.icon"
+            :type="item.icon"
+            :color="tabbar.style.color"
+            size="20"
+          />
         </template>
       </su-tabbar-item>
     </su-tabbar>

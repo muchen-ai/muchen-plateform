@@ -7,22 +7,180 @@
     }
   },
   "pages": [
-    { "path": "pages/index/index", "aliasPath": "/", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true }, "meta": { "title": "区域智能问数" } },
-    { "path": "pages/region/login", "style": { "navigationStyle": "custom" }, "meta": { "title": "登录" } },
-    { "path": "pages/region/indicators", "style": { "navigationStyle": "custom" }, "meta": { "title": "指标总览" } },
-    { "path": "pages/region/indicator-detail", "style": { "navigationStyle": "custom" }, "meta": { "title": "指标详情" } },
-    { "path": "pages/region/alerts", "style": { "navigationStyle": "custom" }, "meta": { "title": "风险预警" } },
-    { "path": "pages/region/alert-detail", "style": { "navigationStyle": "custom" }, "meta": { "title": "预警详情" } },
-    { "path": "pages/region/departments", "style": { "navigationStyle": "custom" }, "meta": { "title": "部门专题" } },
-    { "path": "pages/region/department-detail", "style": { "navigationStyle": "custom" }, "meta": { "title": "部门专题" } },
-    { "path": "pages/region/brief", "style": { "navigationStyle": "custom" }, "meta": { "title": "数据简报" } },
-    { "path": "pages/region/assistant", "style": { "navigationStyle": "custom" }, "meta": { "title": "智能问数" } },
-    { "path": "pages/region/profile", "style": { "navigationStyle": "custom" }, "meta": { "title": "我的" } }
+    {
+      "path": "pages/index/index",
+      "aliasPath": "/",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "总览",
+        "enablePullDownRefresh": true
+      },
+      "meta": {
+        "auth": true,
+        "sync": true,
+        "title": "总览",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/indicators",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "指标"
+      },
+      "meta": {
+        "auth": true,
+        "sync": true,
+        "title": "指标",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/alerts",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "预警"
+      },
+      "meta": {
+        "auth": true,
+        "sync": true,
+        "title": "预警",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/departments",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "部门专题"
+      },
+      "meta": {
+        "auth": true,
+        "sync": true,
+        "title": "专题",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/index/user",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "我的",
+        "enablePullDownRefresh": true
+      },
+      "meta": {
+        "auth": true,
+        "sync": true,
+        "title": "我的",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/indicator-detail",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "指标详情"
+      },
+      "meta": {
+        "auth": true,
+        "title": "指标详情",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/alert-detail",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "预警详情"
+      },
+      "meta": {
+        "auth": true,
+        "title": "预警详情",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/department-detail",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "专题详情"
+      },
+      "meta": {
+        "auth": true,
+        "title": "专题详情",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/brief",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "数据简报"
+      },
+      "meta": {
+        "auth": true,
+        "title": "数据简报",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/index/login",
+      "style": {
+        "navigationBarTitleText": "登录"
+      }
+    },
+    {
+      "path": "pages/index/page",
+      "style": {
+        "navigationBarTitleText": "自定义页面"
+      },
+      "meta": {
+        "auth": false,
+        "sync": true,
+        "title": "自定义页面",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/user/info",
+      "style": {
+        "navigationBarTitleText": "个人资料"
+      },
+      "meta": {
+        "auth": true,
+        "title": "个人资料",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/public/webview",
+      "style": {
+        "navigationBarTitleText": "网页"
+      }
+    },
+    {
+      "path": "pages/public/richtext",
+      "style": {
+        "navigationBarTitleText": "富文本"
+      }
+    },
+    {
+      "path": "pages/public/setting",
+      "style": {
+        "navigationBarTitleText": "设置"
+      }
+    },
+    {
+      "path": "pages/public/error",
+      "style": {
+        "navigationBarTitleText": "错误"
+      }
+    }
   ],
   "globalStyle": {
-    "navigationBarTextStyle": "white",
+    "navigationBarTextStyle": "black",
     "navigationBarTitleText": "区域智能问数",
-    "navigationBarBackgroundColor": "#071c3d",
-    "backgroundColor": "#eef4fb"
+    "navigationBarBackgroundColor": "#ffffff",
+    "backgroundColor": "#f6f7f9"
   }
 }

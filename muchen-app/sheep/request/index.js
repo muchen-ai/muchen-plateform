@@ -4,7 +4,7 @@
  */
 
 import Request from 'luch-request';
-import { apiPath, baseUrl, tenantId } from '@/sheep/config';
+import { regionApiBaseUrl, tenantId } from '@/sheep/config';
 import $store from '@/sheep/store';
 import $platform from '@/sheep/platform';
 import { showAuthModal } from '@/sheep/hooks/useModal';
@@ -30,6 +30,15 @@ const options = {
   isToken: true,
 };
 
+function formatAuthorization(token) {
+  if (!token) return '';
+  return token.startsWith('Bearer ') ? token : `Bearer ${token}`;
+}
+
+function isSuccessCode(code) {
+  return code === 0 || code === 200;
+}
+
 // Loading全局实例
 let LoadingInstance = {
   target: null,
@@ -48,7 +57,7 @@ function closeLoading() {
  * @description 请求基础配置 可直接使用访问自定义请求
  */
 const http = new Request({
-  baseURL: baseUrl + apiPath,
+  baseURL: getRequiredRegionApiBaseUrl(),
   timeout: 8000,
   method: 'GET',
   header: {
@@ -57,7 +66,7 @@ const http = new Request({
     platform: $platform.name,
   },
   // #ifdef APP-PLUS
-  sslVerify: false,
+  sslVerify: true,
   // #endif
   // #ifdef H5
   // 跨域请求时是否携带凭证（cookies）仅H5支持（HBuilderX 2.6.15+）
@@ -93,7 +102,7 @@ http.interceptors.request.use(
     // 增加 token 令牌、terminal 终端、tenant 租户的请求头
     const token = config.custom.isToken ? getAccessToken() : undefined;
     if (token) {
-      config.header['Authorization'] = token;
+      config.header['Authorization'] = formatAuthorization(token);
     }
     config.header['terminal'] = getTerminal();
 
@@ -120,10 +129,13 @@ http.interceptors.response.use(
     response.config.custom.showLoading && closeLoading();
 
     // 自定义处理【error 错误提示】：如果需要显示错误提示，则显示错误提示
-    if (response.data.code !== 0) {
+    if (!isSuccessCode(response.data.code)) {
       // 特殊：如果 401 错误码，则跳转到登录页 or 刷新令牌
-      if (response.data.code === 401) {
+      if (response.data.code === 401 && response.config.url.indexOf('/auth/login') < 0) {
         return refreshToken(response.config);
+      }
+      if (response.data.code === 403 && response.config.url.indexOf('/auth/login') < 0) {
+        return handleAuthorized(response.data.msg || '当前账号没有领导端访问权限', 403);
       }
       if (response.config.custom.showError) {
         // 错误提示
@@ -139,7 +151,7 @@ http.interceptors.response.use(
     if (
       response.config.custom.showSuccess &&
       response.config.custom.successMsg !== '' &&
-      response.data.code === 0
+      isSuccessCode(response.data.code)
     ) {
       uni.showToast({
         title: response.config.custom.successMsg,
@@ -194,14 +206,21 @@ http.interceptors.response.use(
           errorMessage = 'HTTP 版本不受支持';
           break;
       }
-      if (error.errMsg.includes('timeout')) errorMessage = '请求超时';
+      if (error.errMsg?.includes('timeout')) errorMessage = '请求超时';
       // #ifdef H5
-      if (error.errMsg.includes('Network'))
+      if (error.errMsg?.includes('Network'))
         errorMessage = window.navigator.onLine ? '服务器异常' : '请检查您的网络连接';
       // #endif
     }
 
     if (error && error.config) {
+      error.config.custom.showLoading && closeLoading();
+      if (error.statusCode === 401 && error.config.url.indexOf('/auth/login') < 0) {
+        return refreshToken(error.config);
+      }
+      if (error.statusCode === 403 && error.config.url.indexOf('/auth/login') < 0) {
+        return handleAuthorized(error.data?.msg || errorMessage, 403);
+      }
       if (error.config.custom.showError) {
         uni.showToast({
           title: error.data?.msg || errorMessage,
@@ -209,7 +228,6 @@ http.interceptors.response.use(
           mask: true,
         });
       }
-      error.config.custom.showLoading && closeLoading();
     }
 
     return false;
@@ -219,9 +237,24 @@ http.interceptors.response.use(
 // Axios 无感知刷新令牌，参考 https://www.dashingdog.cn/article/11 与 https://segmentfault.com/a/1190000020210980 实现
 let requestList = []; // 请求队列
 let isRefreshToken = false; // 是否正在刷新中
+
+function getRequiredRegionApiBaseUrl() {
+  if (!regionApiBaseUrl) {
+    throw new Error('MUCHEN_REGION_API_BASE_URL is required');
+  }
+  return regionApiBaseUrl;
+}
+
+function rejectRequestList(error) {
+  requestList.forEach(({ reject }) => {
+    reject(error);
+  });
+  requestList = [];
+}
+
 const refreshToken = async (config) => {
   // 如果当前已经是 refresh-token 的 URL 地址，并且还是 401 错误，说明是刷新令牌失败了，直接返回 Promise.reject(error)
-  if (config.url.indexOf('/member/auth/refresh-token') >= 0) {
+  if (config.url.indexOf('/auth/refreshToken') >= 0) {
     return Promise.reject('error');
   }
 
@@ -243,17 +276,20 @@ const refreshToken = async (config) => {
         throw new Error('刷新令牌失败');
       }
       // 2.1 刷新成功，则回放队列的请求 + 当前请求
-      config.header.Authorization = 'Bearer ' + getAccessToken();
-      requestList.forEach((cb) => {
-        cb();
+      const nextToken = refreshTokenResult.data?.accessToken || getAccessToken();
+      const nextRefreshToken = refreshTokenResult.data?.refreshToken || refreshToken;
+      $store('user').setToken(nextToken, nextRefreshToken);
+      config.header.Authorization = formatAuthorization(nextToken);
+      requestList.forEach(({ resolve, config: waitingConfig }) => {
+        waitingConfig.header.Authorization = formatAuthorization(nextToken);
+        resolve(request(waitingConfig));
       });
       requestList = [];
       return request(config);
     } catch (e) {
-      // 为什么需要 catch 异常呢？刷新失败时，请求因为 Promise.reject 触发异常。
-      // 2.2 刷新失败，只回放队列的请求
-      requestList.forEach((cb) => {
-        cb();
+      rejectRequestList({
+        code: 401,
+        msg: '请先登录',
       });
       // 提示是否要登出。即不回放当前请求！不然会形成递归
       return handleAuthorized();
@@ -263,10 +299,11 @@ const refreshToken = async (config) => {
     }
   } else {
     // 添加到队列，等待刷新获取到新的令牌
-    return new Promise((resolve) => {
-      requestList.push(() => {
-        config.header.Authorization = 'Bearer ' + getAccessToken(); // 让每个请求携带自定义token 请根据实际情况自行修改
-        resolve(request(config));
+    return new Promise((resolve, reject) => {
+      requestList.push({
+        resolve,
+        reject,
+        config,
       });
     });
   }
@@ -275,14 +312,14 @@ const refreshToken = async (config) => {
 /**
  * 处理 401 未登录的错误
  */
-const handleAuthorized = () => {
+const handleAuthorized = (msg = '', code = 401) => {
   const userStore = $store('user');
   userStore.logout(true);
   showAuthModal();
   // 登录超时
   return Promise.reject({
-    code: 401,
-    msg: userStore.isLogin ? '您的登陆已过期' : '请先登录',
+    code,
+    msg: msg || (userStore.isLogin ? '您的登陆已过期' : '请先登录'),
   });
 };
 

@@ -1,3 +1,143 @@
-<template><view class="regional-page"><view class="page-header"><text>部门专题</text><picker :range="periods" :value="periodIndex" @change="changePeriod"><text>{{ period }}⌄</text></picker></view><view class="regional-content"><view v-if="loading" class="regional-card loading-state">正在加载部门专题…</view><view v-else-if="error" class="regional-card error-state">{{ error }}<button class="retry" @tap="load">重试</button></view><view v-else class="department-grid"><view v-for="item in departments" :key="item.id" class="regional-card department-card" @tap="go(item.id)"><text>{{ item.name }}</text><text>已提交 {{ item.submitted }}/{{ item.total }}</text><view><view :style="{width:`${item.completionRate}%`}"/></view><text>完成率 {{ item.completionRate }}%</text></view><view v-if="!departments.length" class="regional-card empty-state">当前期暂无部门专题</view></view></view></view></template>
-<script setup>import{computed,ref}from'vue';import{onShow}from'@dcloudio/uni-app';import{regionalApi}from'@/region/api/client';import{regionalSession}from'@/region/shared/session';const now=new Date(),periods=Array.from({length:6},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-i,1);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}),period=ref(periods[0]),periodIndex=computed(()=>periods.indexOf(period.value)),departments=ref([]),loading=ref(false),error=ref('');const changePeriod=e=>{period.value=periods[Number(e.detail.value)];load()};const go=id=>uni.navigateTo({url:`/pages/region/department-detail?id=${id}&periodValue=${period.value}`});async function load(){loading.value=true;error.value='';try{departments.value=await regionalApi.getDepartments(period.value)}catch(cause){error.value=cause?.message||'部门专题加载失败'}finally{loading.value=false}}onShow(()=>{if(!regionalSession.ensureLeadershipAccess())return;if(!departments.value.length)load()});</script>
-<style lang="scss" scoped>.page-header{display:flex;align-items:center;justify-content:space-between;padding:calc(30rpx + env(safe-area-inset-top)) 28rpx 28rpx;background:#fff;color:#132b50;font-size:36rpx;font-weight:700}.page-header text:last-child{padding:10rpx 14rpx;border-radius:10rpx;background:#eef5ff;color:#3d6fae;font-size:23rpx;font-weight:400}.department-grid{display:grid;grid-template-columns:1fr 1fr;gap:18rpx}.department-card{display:flex;min-height:174rpx;padding:24rpx;box-sizing:border-box;flex-direction:column;gap:10rpx}.department-card text:first-child{color:#16335c;font-size:31rpx;font-weight:700}.department-card text:nth-child(2),.department-card text:last-child{color:#71839c;font-size:22rpx}.department-card>view{height:8rpx;overflow:hidden;border-radius:99rpx;background:#e3edf9}.department-card>view view{height:100%;border-radius:inherit;background:#2775e8}.retry{width:150rpx;margin-top:18rpx;background:#1769e8;color:#fff;font-size:24rpx}</style>
+<template>
+  <s-layout title="部门专题" navbar="normal" tabbar="/pages/region/departments" :bgStyle="pageBackground">
+    <view class="region-page">
+      <view class="intro region-card region-section">
+        <view class="region-label">部门专题</view>
+        <view class="region-muted intro-text">按当前期真实填报任务展示部门进度与指标</view>
+      </view>
+
+      <view v-if="loading" class="region-empty-wrap">
+        <s-empty icon="/static/data-empty.png" text="正在加载部门专题" paddingTop="180" />
+      </view>
+      <view v-else-if="errorMessage" class="region-empty-wrap">
+        <s-empty
+          icon="/static/internet-empty.png"
+          :text="errorMessage"
+          showAction
+          actionText="重新加载"
+          paddingTop="180"
+          @clickAction="loadDepartments"
+        />
+      </view>
+      <s-empty
+        v-else-if="!departments.length"
+        icon="/static/data-empty.png"
+        text="当前期暂无部门专题"
+        paddingTop="180"
+      />
+      <template v-else>
+        <view class="department-grid region-card region-section">
+          <s-menu-grid :data="departmentGrid" :styles="gridStyles" />
+        </view>
+        <uni-card title="填报进度" margin="0" padding="0" :is-shadow="false">
+          <view v-for="department in departments" :key="department.id" class="progress-row">
+            <view class="progress-copy">
+              <text class="department-name">{{ department.name }}</text>
+              <text class="region-muted">{{ department.submitted || 0 }}/{{ department.total || 0 }}</text>
+            </view>
+            <su-progress
+              :percentage="clampPercentage(department.completionRate)"
+              :stroke-width="7"
+              bg-color="#1aa698"
+              in-bg-color="#e5edf4"
+            />
+          </view>
+        </uni-card>
+      </template>
+    </view>
+  </s-layout>
+</template>
+
+<script setup>
+  import { computed, ref } from 'vue';
+  import { onShow } from '@dcloudio/uni-app';
+  import sheep from '@/sheep';
+  import MobileApi from '@/sheep/api/region/mobile';
+  import { showAuthModal } from '@/sheep/hooks/useModal';
+  import { clampPercentage, unwrapMobileResponse } from '@/region/shared/view-state';
+
+  uni.hideTabBar({ fail: () => {} });
+
+  const userStore = sheep.$store('user');
+  const regionStore = sheep.$store('region');
+  const pageBackground = { backgroundColor: '#f3f6fa' };
+  const gridStyles = { bgType: 'color', bgColor: '#ffffff' };
+  const departments = ref([]);
+  const loading = ref(false);
+  const errorMessage = ref('');
+
+  const departmentGrid = computed(() => ({
+    column: 3,
+    border: false,
+    space: 0,
+    list: departments.value.map((department) => ({
+      title: department.name,
+      subtitle: `${clampPercentage(department.completionRate)}%`,
+      titleColor: '#1d2c3e',
+      subtitleColor: '#177b70',
+      iconUrl: '/static/logo.png',
+      url: `/pages/region/department-detail?id=${encodeURIComponent(department.id)}&periodValue=${regionStore.periodValue}`,
+    })),
+  }));
+
+  const ensureLogin = () => {
+    if (userStore.isLogin) return true;
+    showAuthModal('accountLogin');
+    return false;
+  };
+
+  const loadDepartments = async () => {
+    if (!ensureLogin()) return;
+    loading.value = true;
+    errorMessage.value = '';
+    try {
+      departments.value = unwrapMobileResponse(
+        await MobileApi.getDepartments(regionStore.periodValue),
+      ) || [];
+    } catch (error) {
+      departments.value = [];
+      errorMessage.value = error?.message || '部门专题加载失败，请稍后重试';
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  onShow(loadDepartments);
+</script>
+
+<style lang="scss" scoped>
+  @import '@/region/shared/page.scss';
+
+  .intro {
+    padding: 24rpx;
+  }
+
+  .intro-text {
+    margin-top: 8rpx;
+  }
+
+  .department-grid {
+    overflow: hidden;
+  }
+
+  .progress-row {
+    padding: 22rpx 20rpx;
+    border-bottom: 1rpx solid #edf1f5;
+  }
+
+  .progress-row:last-child {
+    border-bottom: 0;
+  }
+
+  .progress-copy {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12rpx;
+  }
+
+  .department-name {
+    color: #26384c;
+    font-size: 25rpx;
+  }
+</style>

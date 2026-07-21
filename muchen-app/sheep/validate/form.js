@@ -4,6 +4,26 @@
  */
 import test from '@/sheep/helper/test.js';
 
+// 用户名
+export const userName = {
+  rules: [
+    {
+      required: true,
+      errorMessage: '请输入账号',
+    },
+  ],
+};
+
+// 登录密码：Hami 密码规则由后端验证，前端只校验必填
+export const loginPassword = {
+  rules: [
+    {
+      required: true,
+      errorMessage: '请输入密码',
+    },
+  ],
+};
+
 // 手机号
 export const mobile = {
   rules: [
@@ -131,6 +151,8 @@ export const bankCode = {
 };
 
 export default {
+  userName,
+  loginPassword,
   mobile,
   bankCode,
   bankName,

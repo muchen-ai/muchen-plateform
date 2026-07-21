@@ -1,3 +1,111 @@
-<template><view class="detail-page"><view class="detail-header" @tap="back">‹ 返回</view><view v-if="loading" class="loading-state">正在生成数据简报…</view><view v-else-if="error" class="error-state">{{ error }}</view><view v-else-if="brief" class="regional-content"><view class="brief-title"><text>{{ brief.title }}</text><text>{{ brief.periodValue }} · 数据截至 {{ brief.asOf ? brief.asOf.slice(0,10) : '—' }}</text></view><view v-if="!brief.available" class="regional-card empty-state">当前期暂无可形成简报的数据</view><view v-for="section in brief.sections" :key="section.title" class="regional-card brief-section"><text>{{ section.title }}</text><view v-for="item in section.items" :key="item.label" class="brief-row"><text>{{ item.label }}</text><view><text>{{ item.value }}</text><text v-if="item.unit">{{ item.unit }}</text><text v-if="item.yearOnYear !== undefined && item.yearOnYear !== null">同比 {{ item.yearOnYear }}%</text></view></view></view><button class="export" @tap="notice">导出简报</button></view></view></template>
-<script setup>import{ref}from'vue';import{onLoad}from'@dcloudio/uni-app';import{regionalApi}from'@/region/api/client';import{regionalSession}from'@/region/shared/session';const brief=ref(null),loading=ref(true),error=ref('');const back=()=>uni.navigateBack();const notice=()=>uni.showToast({title:'演示功能，暂未接入业务流程',icon:'none'});onLoad(async o=>{if(!regionalSession.ensureLeadershipAccess())return;try{brief.value=await regionalApi.getBrief(o.periodValue)}catch(e){error.value=e?.message||'数据简报加载失败'}finally{loading.value=false}})</script>
-<style lang="scss" scoped>.detail-page{min-height:100vh;background:#eef4fb}.detail-header{padding:calc(28rpx + env(safe-area-inset-top)) 28rpx 24rpx;background:#fff;color:#42617f;font-size:27rpx}.brief-title{display:flex;margin:12rpx 0 24rpx;flex-direction:column;gap:10rpx}.brief-title text:first-child{color:#16325a;font-size:40rpx;font-weight:700}.brief-title text:last-child{color:#7c8da5;font-size:22rpx}.brief-section{display:flex;margin-bottom:18rpx;padding:26rpx;flex-direction:column;gap:16rpx}.brief-section>text{color:#17345e;font-size:29rpx;font-weight:700}.brief-row{display:flex;align-items:center;justify-content:space-between;padding-top:16rpx;border-top:1rpx solid #edf2f6;color:#6b7d94;font-size:24rpx}.brief-row view{display:flex;align-items:baseline;gap:8rpx;color:#17345e}.brief-row view text:first-child{font-size:30rpx;font-weight:700}.brief-row view text:not(:first-child){font-size:21rpx}.export{margin:12rpx 0 36rpx;border:1rpx solid #a8c8ef;border-radius:14rpx;background:#fff;color:#2264b6;font-size:26rpx}</style>
+<template>
+  <s-layout title="数据简报" navbar="normal" :bgStyle="pageBackground">
+    <view class="region-page">
+      <view class="brief-intro region-card region-section">
+        <view class="region-label">数据简报</view>
+        <view class="region-muted">基于当前期真实汇总数据形成的规则汇总</view>
+      </view>
+
+      <view v-if="loading" class="region-empty-wrap">
+        <s-empty icon="/static/data-empty.png" text="正在生成数据简报" paddingTop="180" />
+      </view>
+      <view v-else-if="errorMessage" class="region-empty-wrap">
+        <s-empty
+          icon="/static/internet-empty.png"
+          :text="errorMessage"
+          showAction
+          actionText="重新加载"
+          paddingTop="180"
+          @clickAction="loadBrief"
+        />
+      </view>
+      <s-empty
+        v-else-if="!brief?.available"
+        icon="/static/data-empty.png"
+        text="当前期暂无可用数据简报"
+        paddingTop="180"
+      />
+      <template v-else>
+        <uni-card
+          v-for="section in brief.sections || []"
+          :key="section.title"
+          :title="section.title"
+          margin="0 0 10px"
+          padding="0"
+          :is-shadow="false"
+        >
+          <uni-list :border="false">
+            <uni-list-item
+              v-for="item in section.items || []"
+              :key="item.label"
+              :title="item.label"
+              :note="changeText(item.yearOnYear)"
+              :right-text="`${item.value || '暂无数据'}${item.unit ? ` ${item.unit}` : ''}`"
+            />
+          </uni-list>
+        </uni-card>
+      </template>
+    </view>
+  </s-layout>
+</template>
+
+<script setup>
+  import { computed, ref } from 'vue';
+  import { onLoad, onShow } from '@dcloudio/uni-app';
+  import sheep from '@/sheep';
+  import MobileApi from '@/sheep/api/region/mobile';
+  import { showAuthModal } from '@/sheep/hooks/useModal';
+  import { unwrapMobileResponse } from '@/region/shared/view-state';
+
+  const userStore = sheep.$store('user');
+  const regionStore = sheep.$store('region');
+  const pageBackground = { backgroundColor: '#f3f6fa' };
+  const queryPeriod = ref('');
+  const brief = ref(null);
+  const loading = ref(false);
+  const errorMessage = ref('');
+  const periodValue = computed(() => queryPeriod.value || regionStore.periodValue);
+
+  const ensureLogin = () => {
+    if (userStore.isLogin) return true;
+    showAuthModal('accountLogin');
+    return false;
+  };
+
+  const changeText = (value) => {
+    const numericValue = Number(value);
+    return Number.isFinite(numericValue) ? `同比 ${numericValue > 0 ? '+' : ''}${numericValue}%` : '';
+  };
+
+  const loadBrief = async () => {
+    if (!ensureLogin()) return;
+    loading.value = true;
+    errorMessage.value = '';
+    try {
+      brief.value = unwrapMobileResponse(await MobileApi.getBrief(periodValue.value));
+    } catch (error) {
+      brief.value = null;
+      errorMessage.value = error?.message || '数据简报加载失败，请稍后重试';
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  onLoad((options) => {
+    queryPeriod.value = options.periodValue || '';
+  });
+  onShow(loadBrief);
+</script>
+
+<style lang="scss" scoped>
+  @import '@/region/shared/page.scss';
+
+  .brief-intro {
+    padding: 24rpx;
+  }
+
+  .brief-intro .region-muted {
+    margin-top: 8rpx;
+    line-height: 1.6;
+  }
+</style>

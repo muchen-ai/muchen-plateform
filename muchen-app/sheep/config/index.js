@@ -30,6 +30,7 @@ if (typeof baseUrl === 'undefined') {
 }
 
 export const apiPath = import.meta.env.MUCHEN_API_PATH;
+export const regionApiBaseUrl = import.meta.env.MUCHEN_REGION_API_BASE_URL;
 export const staticUrl = import.meta.env.MUCHEN_STATIC_URL;
 export const tenantId = import.meta.env.MUCHEN_TENANT_ID;
 export const websocketPath = import.meta.env.MUCHEN_WEBSOCKET_PATH;
@@ -38,6 +39,7 @@ export const h5Url = import.meta.env.MUCHEN_H5_URL;
 export default {
   baseUrl,
   apiPath,
+  regionApiBaseUrl,
   staticUrl,
   tenantId,
   websocketPath,

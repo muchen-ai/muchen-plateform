@@ -1,18 +1,19 @@
 import request from '@/sheep/request';
+import { normalizeHamiLoginResponse } from './hami-auth-adapter';
 
 const AuthUtil = {
-  // 使用手机 + 密码登录
-  login: (data) => {
-    return request({
-      url: '/member/auth/login',
+  // 使用 Hami 账号 + 密码登录
+  login: async (data) => {
+    const response = await request({
+      url: '/auth/login',
       method: 'POST',
       data,
       custom: {
-        showSuccess: true,
+        showError: false,
         loadingMsg: '登录中',
-        successMsg: '登录成功',
       },
     });
+    return normalizeHamiLoginResponse(response);
   },
   // 使用手机 + 验证码登录
   smsLogin: (data) => {
@@ -51,11 +52,11 @@ const AuthUtil = {
     });
   },
   // 刷新令牌
-  refreshToken: (refreshToken) => {
-    return request({
-      url: '/member/auth/refresh-token',
+  refreshToken: async (refreshToken) => {
+    const response = await request({
+      url: '/auth/refreshToken',
       method: 'POST',
-      params: {
+      data: {
         refreshToken,
       },
       custom: {
@@ -63,6 +64,7 @@ const AuthUtil = {
         showError: false, // 不展示错误提示
       },
     });
+    return normalizeHamiLoginResponse(response);
   },
   // 社交授权的跳转
   socialAuthRedirect: (type, redirectUri) => {

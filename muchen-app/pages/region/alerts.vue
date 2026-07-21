@@ -1,3 +1,152 @@
-<template><view class="regional-page"><view class="page-header"><text>风险预警</text><picker :range="periods" :value="periodIndex" @change="changePeriod"><text>{{ period }}⌄</text></picker></view><view class="regional-content"><view class="filter"><text v-for="item in filters" :key="item.key" :class="{active:severity===item.key}" @tap="severity=item.key;load()">{{ item.label }}</text></view><view v-if="loading" class="regional-card loading-state">正在加载预警…</view><view v-else-if="error" class="regional-card error-state">{{ error }}<button class="retry" @tap="load">重试</button></view><view v-else class="alert-list"><view v-for="item in records" :key="item.id" class="regional-card alert-card" @tap="go(item.id)"><view class="alert-top"><text :class="item.severity">{{ labels[item.severity] }}</text><text>{{ item.type }}</text></view><text>{{ item.title }}</text><text>{{ item.description }}</text></view><view v-if="!records.length" class="regional-card empty-state">当前期暂无风险预警</view></view></view><regional-tabbar active="alerts"/></view></template>
-<script setup>import{computed,ref}from'vue';import{onShow}from'@dcloudio/uni-app';import RegionalTabbar from'@/region/components/RegionalTabbar.vue';import{regionalApi}from'@/region/api/client';import{regionalSession}from'@/region/shared/session';const now=new Date(),periods=Array.from({length:6},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-i,1);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}),period=ref(periods[0]),periodIndex=computed(()=>periods.indexOf(period.value)),severity=ref(''),records=ref([]),loading=ref(false),error=ref('');const filters=[{key:'',label:'全部'},{key:'critical',label:'高风险'},{key:'warning',label:'需关注'},{key:'info',label:'提示'}],labels={critical:'高风险',warning:'需关注',info:'提示'};const changePeriod=e=>{period.value=periods[Number(e.detail.value)];load()};const go=id=>uni.navigateTo({url:`/pages/region/alert-detail?id=${encodeURIComponent(id)}&periodValue=${period.value}`});async function load(){loading.value=true;error.value='';try{const result=await regionalApi.getAlerts({periodValue:period.value,severity:severity.value,current:1,size:50});records.value=result.records}catch(cause){error.value=cause?.message||'预警数据加载失败'}finally{loading.value=false}}onShow(()=>{if(!regionalSession.ensureLeadershipAccess())return;if(!records.value.length)load()});</script>
-<style lang="scss" scoped>.page-header{display:flex;align-items:center;justify-content:space-between;padding:calc(30rpx + env(safe-area-inset-top)) 28rpx 28rpx;background:#fff;color:#132b50;font-size:36rpx;font-weight:700}.page-header text:last-child{padding:10rpx 14rpx;border-radius:10rpx;background:#eef5ff;color:#3d6fae;font-size:23rpx;font-weight:400}.filter{display:flex;gap:14rpx;margin-bottom:20rpx;overflow:auto}.filter text{padding:13rpx 20rpx;border-radius:999rpx;background:#fff;color:#667b97;font-size:24rpx;white-space:nowrap}.filter text.active{background:#1769e8;color:#fff}.alert-list{display:flex;flex-direction:column;gap:16rpx}.alert-card{display:flex;padding:26rpx;flex-direction:column;gap:12rpx}.alert-top{display:flex;justify-content:space-between;color:#7b8ba1;font-size:21rpx}.alert-top text:first-child{padding:4rpx 10rpx;border-radius:8rpx}.critical{background:#fff0f0;color:#d84343}.warning{background:#fff5df;color:#bd7b05}.info{background:#eaf3ff;color:#2671d4}.alert-card>text:nth-child(2){color:#18345c;font-size:30rpx;font-weight:700}.alert-card>text:last-child{color:#74869f;font-size:24rpx;line-height:1.55}.retry{width:150rpx;margin-top:18rpx;background:#1769e8;color:#fff;font-size:24rpx}</style>
+<template>
+  <s-layout title="预警" navbar="normal" tabbar="/pages/region/alerts" :bgStyle="pageBackground">
+    <view class="region-page">
+      <view class="tabs-card region-card region-section">
+        <su-tabs
+          :list="tabs"
+          :current="currentTab"
+          :scrollable="false"
+          line-color="#1769e8"
+          @change="changeTab"
+        />
+      </view>
+
+      <view v-if="loading" class="region-empty-wrap">
+        <s-empty icon="/static/data-empty.png" text="正在加载风险预警" paddingTop="180" />
+      </view>
+      <view v-else-if="errorMessage" class="region-empty-wrap">
+        <s-empty
+          icon="/static/internet-empty.png"
+          :text="errorMessage"
+          showAction
+          actionText="重新加载"
+          paddingTop="180"
+          @clickAction="loadAlerts"
+        />
+      </view>
+      <s-empty
+        v-else-if="!records.length"
+        icon="/static/data-empty.png"
+        text="当前期暂无风险预警"
+        paddingTop="180"
+      />
+      <uni-list v-else :border="false">
+        <uni-card
+          v-for="item in records"
+          :key="item.id"
+          class="region-list-card"
+          margin="0 0 9px"
+          padding="14px"
+          :is-shadow="false"
+          @click="goDetail(item)"
+        >
+          <view class="alert-head">
+            <view class="region-label">{{ item.title }}</view>
+            <view class="region-chip" :class="item.severity">{{ severityText(item.severity) }}</view>
+          </view>
+          <view class="alert-description">{{ item.description || '暂无风险描述' }}</view>
+          <view class="region-meta-row">
+            <text>类型 {{ item.type || '未分类' }}</text>
+            <uni-icons type="right" size="14" color="#7b8998" />
+          </view>
+        </uni-card>
+      </uni-list>
+    </view>
+  </s-layout>
+</template>
+
+<script setup>
+  import { ref } from 'vue';
+  import { onShow } from '@dcloudio/uni-app';
+  import sheep from '@/sheep';
+  import MobileApi from '@/sheep/api/region/mobile';
+  import { showAuthModal } from '@/sheep/hooks/useModal';
+  import { unwrapMobileResponse } from '@/region/shared/view-state';
+
+  uni.hideTabBar({ fail: () => {} });
+
+  const userStore = sheep.$store('user');
+  const regionStore = sheep.$store('region');
+  const pageBackground = { backgroundColor: '#f3f6fa' };
+  const tabs = [
+    { name: '全部', value: '' },
+    { name: '高风险', value: 'critical' },
+    { name: '需关注', value: 'warning' },
+    { name: '提示', value: 'info' },
+  ];
+  const currentTab = ref(0);
+  const records = ref([]);
+  const loading = ref(false);
+  const errorMessage = ref('');
+
+  const ensureLogin = () => {
+    if (userStore.isLogin) return true;
+    showAuthModal('accountLogin');
+    return false;
+  };
+
+  const severityText = (severity) => ({ critical: '高风险', warning: '需关注', info: '提示' })[severity] || '提示';
+
+  const loadAlerts = async () => {
+    if (!ensureLogin()) return;
+    loading.value = true;
+    errorMessage.value = '';
+    try {
+      const severity = tabs[currentTab.value]?.value || undefined;
+      const data = unwrapMobileResponse(
+        await MobileApi.getAlerts({ periodValue: regionStore.periodValue, current: 1, size: 50, severity }),
+      );
+      records.value = data?.records || [];
+    } catch (error) {
+      records.value = [];
+      errorMessage.value = error?.message || '风险预警加载失败，请稍后重试';
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const changeTab = (item) => {
+    currentTab.value = Number(item?.index ?? item) || 0;
+    loadAlerts();
+  };
+
+  const goDetail = (item) => {
+    sheep.$router.go('/pages/region/alert-detail', {
+      id: encodeURIComponent(item.id),
+      periodValue: regionStore.periodValue,
+    });
+  };
+
+  onShow(loadAlerts);
+</script>
+
+<style lang="scss" scoped>
+  @import '@/region/shared/page.scss';
+
+  .tabs-card {
+    padding: 0 8rpx;
+  }
+
+  .alert-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18rpx;
+  }
+
+  .alert-head .region-label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .alert-description {
+    display: -webkit-box;
+    margin-top: 18rpx;
+    overflow: hidden;
+    color: #536477;
+    font-size: 25rpx;
+    line-height: 1.6;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+</style>

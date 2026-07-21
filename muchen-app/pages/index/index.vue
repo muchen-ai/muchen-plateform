@@ -1,101 +1,485 @@
 <template>
-  <view class="regional-page overview-page">
-    <view class="hero">
-      <view class="hero-top">
-        <view class="brand"><view class="brand-mark">R</view><text>区域智能问数</text></view>
-        <picker :range="periods" :value="periodIndex" @change="changePeriod"><view class="period-picker">{{ period }}⌄</view></picker>
+  <s-layout
+    title="区域智能问数"
+    navbar="normal"
+    tabbar="/pages/index/index"
+    :bgStyle="pageBackground"
+    onShareAppMessage
+  >
+    <view class="region-page overview-page">
+      <view class="period-bar region-card region-section">
+        <view>
+          <view class="period-label">区域经济运行概览</view>
+          <view class="region-muted">数据期次</view>
+        </view>
+        <picker mode="date" fields="month" :value="periodValue" @change="changePeriod">
+          <view class="period-picker">
+            {{ periodValue }}
+            <uni-icons type="down" size="14" color="#1769e8" />
+          </view>
+        </picker>
       </view>
-      <view class="hero-copy"><text>区域经济运行概览</text><text>以已填报数据为依据</text></view>
-    </view>
 
-    <view class="regional-content content-overlap">
-      <view v-if="loading" class="regional-card loading-state">正在汇总当前期数据…</view>
-      <view v-else-if="error" class="regional-card error-state"><text>{{ error }}</text><button class="retry" @tap="loadOverview">重新加载</button></view>
+      <view v-if="loading" class="region-empty-wrap">
+        <s-empty icon="/static/data-empty.png" text="正在加载区域数据" paddingTop="180" />
+      </view>
+      <view v-else-if="errorMessage" class="region-empty-wrap">
+        <s-empty
+          icon="/static/internet-empty.png"
+          :text="errorMessage"
+          showAction
+          actionText="重新加载"
+          paddingTop="180"
+          @clickAction="loadOverview"
+        />
+      </view>
+      <view v-else-if="dataState.kind === 'empty'" class="region-empty-wrap">
+        <s-empty
+          icon="/static/data-empty.png"
+          :text="dataState.title"
+          showAction
+          :actionText="dataState.action"
+          paddingTop="180"
+          @clickAction="loadOverview"
+        />
+      </view>
+
       <template v-else>
-        <view v-if="dataState.kind !== 'ready'" class="regional-card empty-state"><text>{{ dataState.title }}</text><button class="retry" @tap="loadOverview">{{ dataState.action }}</button></view>
-
-        <scroll-view v-if="overview" class="kpi-scroll" scroll-x show-scrollbar="false">
-          <view class="kpi-row">
-            <view v-for="item in overview.headlineIndicators" :key="item.code" class="kpi-card">
-              <text class="kpi-name">{{ item.name }}</text>
-              <view><text class="kpi-value">{{ item.value || '—' }}</text><text class="kpi-unit">{{ item.unit }}</text></view>
-              <text class="kpi-change" :class="{ negative: (item.yearOnYear || 0) < 0 }">同比 {{ item.yearOnYear === null ? '—' : `${item.yearOnYear}%` }}</text>
+        <s-block :styles="blockStyles">
+          <s-title-block :data="sectionTitle('核心指标', '当前期汇总口径')" />
+          <scroll-view class="headline-scroll" scroll-x :show-scrollbar="false">
+            <view class="headline-row">
+              <uni-card
+                v-for="indicator in overview.headlineIndicators || []"
+                :key="indicator.code"
+                class="headline-card"
+                margin="0"
+                padding="14px"
+                :is-shadow="false"
+                @click="goIndicator(indicator.code)"
+              >
+                <view class="headline-name">{{ indicator.name }}</view>
+                <view class="region-value headline-value">
+                  {{ displayValue(indicator.value) }}
+                  <text class="region-unit">{{ indicator.unit || '' }}</text>
+                </view>
+                <view class="headline-trend">
+                  同比
+                  <text :class="trendClass(indicator.yearOnYear)">
+                    {{ formatChange(indicator.yearOnYear) }}
+                  </text>
+                </view>
+              </uni-card>
             </view>
-          </view>
-        </scroll-view>
+          </scroll-view>
+        </s-block>
 
-        <view class="assistant-card regional-card" @tap="openAssistant">
-          <view class="assistant-copy">
-            <text class="eyebrow">数据洞察</text>
-            <text class="assistant-title">{{ overview?.insight?.title || '数据洞察' }}</text>
-            <text class="assistant-summary">{{ overview?.insight?.summary || '正在等待当前期汇总数据。' }}</text>
-            <view class="assistant-action">查看问数入口 <text>›</text></view>
+        <s-block :styles="blockStyles">
+          <view
+            class="assistant-card region-card"
+            data-assistant-state="问数能力准备中"
+            @tap="showAssistantNotice"
+          >
+            <view class="assistant-copy">
+              <view class="assistant-kicker">
+                <view class="status-dot"></view>
+                数据洞察
+              </view>
+              <view class="assistant-summary">
+                {{ overview.insight?.summary || '当前期暂无可用数据洞察。' }}
+              </view>
+              <view class="assistant-action">
+                智能问数
+                <uni-icons type="right" size="14" color="#1769e8" />
+              </view>
+            </view>
+            <image
+              class="assistant-image"
+              src="/static/regional/digital-assistant.svg"
+              mode="aspectFit"
+            />
           </view>
-          <view class="assistant-stage"><view class="halo"/><image src="/static/regional/digital-assistant.svg" mode="heightFix" /></view>
-        </view>
+        </s-block>
 
-        <view class="section-title"><text>部门专题</text><text @tap="go('/pages/region/departments')">全部专题 ›</text></view>
-        <view class="topic-grid">
-          <view v-for="topic in topics" :key="topic.id" class="topic-card" @tap="go(`/pages/region/department-detail?id=${topic.id}&periodValue=${period}`)">
-            <text>{{ topic.name }}</text><text>填报完成率 {{ topic.completionRate }}%</text><view class="topic-bar"><view :style="{ width: `${topic.completionRate}%` }" /></view>
+        <s-block v-if="noticeData" :styles="blockStyles">
+          <s-title-block :data="sectionTitle('风险动态', '基于当前期真实数据')" />
+          <view class="notice-card region-card">
+            <s-notice-block :data="noticeData" />
           </view>
-        </view>
+        </s-block>
 
-        <view class="section-title"><text>动态与预警</text><text @tap="go('/pages/region/alerts')">查看全部 ›</text></view>
-        <view class="regional-card signal-list">
-          <view v-for="alert in alerts" :key="alert.id" class="signal-item" @tap="go(`/pages/region/alert-detail?id=${alert.id}&periodValue=${period}`)">
-            <view class="severity" :class="alert.severity" /><view><text>{{ alert.title }}</text><text>{{ alert.description }}</text></view><text>›</text>
+        <s-block :styles="blockStyles">
+          <s-title-block
+            :data="sectionTitle('部门专题', '按填报完成率展示', '/pages/region/departments')"
+          />
+          <view v-if="topicGrid.list.length" class="topic-grid region-card">
+            <s-menu-grid :data="topicGrid" :styles="gridStyles" />
           </view>
-          <view v-if="!alerts.length" class="signal-empty">当前期暂无需关注事项</view>
-        </view>
+          <s-empty v-else icon="/static/data-empty.png" text="当前期暂无部门专题" paddingTop="60" />
+        </s-block>
 
-        <view class="section-title"><text>数据简报</text><text @tap="go(`/pages/region/brief?periodValue=${period}`)">查看简报 ›</text></view>
-        <view class="regional-card brief-entry" @tap="go(`/pages/region/brief?periodValue=${period}`)"><text>{{ period }} 宏观经济数据简报</text><text>核心指标、填报质量与风险摘要</text></view>
+        <s-block :styles="blockStyles">
+          <s-title-block :data="sectionTitle('填报质量', '部门任务提交情况')" />
+          <uni-card margin="0" padding="16px" :is-shadow="false">
+            <view class="quality-header">
+              <view>
+                <view class="region-value">
+                  {{ qualityRate }}<text class="region-unit">%</text>
+                </view>
+                <view class="region-muted">任务完成率</view>
+              </view>
+              <view class="quality-count">
+                {{ overview.reportingQuality?.submitted || 0 }}/{{
+                  overview.reportingQuality?.total || 0
+                }} 已提交
+              </view>
+            </view>
+            <su-progress
+              class="quality-progress"
+              :percentage="qualityRate"
+              :stroke-width="8"
+              bg-color="#1aa698"
+              in-bg-color="#e5edf4"
+            />
+            <view class="quality-meta">
+              <text>逾期 {{ overview.reportingQuality?.overdue || 0 }}</text>
+              <text>退回 {{ overview.reportingQuality?.returned || 0 }}</text>
+            </view>
+          </uni-card>
+        </s-block>
+
+        <s-block :styles="blockStyles">
+          <s-title-block :data="sectionTitle('数据服务', '基于已汇总数据生成')" />
+          <view class="service-grid region-card">
+            <s-menu-grid :data="serviceGrid" :styles="gridStyles" />
+          </view>
+        </s-block>
       </template>
     </view>
-    <regional-tabbar active="overview" />
-  </view>
+  </s-layout>
 </template>
 
 <script setup>
   import { computed, ref } from 'vue';
   import { onPullDownRefresh, onShow } from '@dcloudio/uni-app';
-  import RegionalTabbar from '@/region/components/RegionalTabbar.vue';
-  import { regionalApi } from '@/region/api/client';
-  import { regionalSession } from '@/region/shared/session';
-  import { resolveDataState } from '@/region/shared/view-state';
+  import sheep from '@/sheep';
+  import MobileApi from '@/sheep/api/region/mobile';
+  import { showAuthModal } from '@/sheep/hooks/useModal';
+  import {
+    clampPercentage,
+    createAssistantNotice,
+    resolveDataState,
+    unwrapMobileResponse,
+  } from '@/region/shared/view-state';
 
-  const now = new Date();
-  const periods = Array.from({ length: 6 }, (_, index) => {
-    const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-  });
-  const period = ref(periods[0]);
-  const periodIndex = computed(() => periods.indexOf(period.value));
-  const overview = ref(null);
+  uni.hideTabBar({ fail: () => {} });
+
+  const userStore = sheep.$store('user');
+  const regionStore = sheep.$store('region');
+  const overview = ref({});
   const loading = ref(false);
-  const error = ref('');
-  const dataState = computed(() => resolveDataState(overview.value));
-  const topics = computed(() => overview.value?.topics?.slice(0, 4) || []);
-  const alerts = computed(() => overview.value?.alerts?.slice(0, 3) || []);
+  const errorMessage = ref('');
+  const periodValue = computed(() => regionStore.periodValue);
+  const pageBackground = { backgroundColor: '#f3f6fa' };
+  const blockStyles = { marginBottom: 10 };
+  const gridStyles = { bgType: 'color', bgColor: '#ffffff' };
 
-  const go = (url) => uni.navigateTo({ url });
-  const openAssistant = () => uni.reLaunch({ url: '/pages/region/assistant' });
-  const changePeriod = ({ detail }) => { period.value = periods[Number(detail.value)]; loadOverview(); };
-  async function loadOverview() {
-    loading.value = true; error.value = '';
-    try { overview.value = await regionalApi.getOverview(period.value); }
-    catch (cause) { error.value = cause?.message || '数据服务暂不可用'; }
-    finally { loading.value = false; uni.stopPullDownRefresh(); }
-  }
-  onShow(() => {
-    if (!regionalSession.ensureLeadershipAccess()) return;
-    if (!overview.value) loadOverview();
+  const dataState = computed(() => resolveDataState(overview.value));
+  const qualityRate = computed(() => clampPercentage(overview.value.reportingQuality?.completionRate));
+
+  const sectionTitle = (title, description, moreUrl = '') => ({
+    title,
+    description,
+    titleColor: '#17385e',
+    titleSize: 16,
+    titleWeight: 600,
+    descriptionColor: '#7b8998',
+    descriptionSize: 11,
+    descriptionWeight: 400,
+    textAlign: 'left',
+    marginLeft: 2,
+    more: moreUrl ? { show: true, type: 'text', text: '查看全部', url: moreUrl } : { show: false },
   });
-  onPullDownRefresh(loadOverview);
+
+  const topicGrid = computed(() => ({
+    column: 4,
+    border: false,
+    space: 0,
+    list: (overview.value.topics || []).map((topic) => ({
+      title: topic.name,
+      subtitle: `${clampPercentage(topic.completionRate)}%`,
+      titleColor: '#1d2c3e',
+      subtitleColor: '#177b70',
+      iconUrl: '/static/logo.png',
+      url: `/pages/region/department-detail?id=${encodeURIComponent(topic.id)}&periodValue=${periodValue.value}`,
+    })),
+  }));
+
+  const serviceGrid = computed(() => ({
+    column: 2,
+    border: false,
+    space: 0,
+    list: [
+      {
+        title: '数据简报',
+        subtitle: '规则汇总',
+        titleColor: '#1d2c3e',
+        subtitleColor: '#6d7c8e',
+        iconUrl: '/static/logo.png',
+        url: `/pages/region/brief?periodValue=${periodValue.value}`,
+      },
+      {
+        title: '风险预警',
+        subtitle: `${overview.value.alerts?.length || 0} 条`,
+        titleColor: '#1d2c3e',
+        subtitleColor: '#6d7c8e',
+        iconUrl: '/static/logo.png',
+        url: '/pages/region/alerts',
+      },
+    ],
+  }));
+
+  const noticeData = computed(() => {
+    const alert = overview.value.alerts?.[0];
+    if (!alert) return null;
+    return {
+      iconUrl: '/static/logo.png',
+      textColor: alert.severity === 'critical' ? '#b53731' : '#775c16',
+      contents: [
+        {
+          text: alert.title,
+          url: `/pages/region/alert-detail?id=${encodeURIComponent(alert.id)}&periodValue=${periodValue.value}`,
+        },
+      ],
+    };
+  });
+
+  const ensureLogin = () => {
+    if (userStore.isLogin) return true;
+    showAuthModal('accountLogin');
+    return false;
+  };
+
+  const displayValue = (value) =>
+    value === null || value === undefined || String(value).trim() === '' ? '暂无数据' : value;
+
+  const formatChange = (value) => {
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue)) return '--';
+    return `${numericValue > 0 ? '+' : ''}${numericValue}%`;
+  };
+
+  const trendClass = (value) => ({
+    'trend-positive': Number(value) > 0,
+    'trend-negative': Number(value) < 0,
+  });
+
+  const goIndicator = (code) => {
+    if (!code) return;
+    sheep.$router.go('/pages/region/indicator-detail', {
+      code: encodeURIComponent(code),
+      periodValue: periodValue.value,
+    });
+  };
+
+  const showAssistantNotice = () => {
+    const notice = createAssistantNotice();
+    uni.showModal({ title: notice.title, content: notice.description, showCancel: false });
+  };
+
+  const loadOverview = async () => {
+    if (!ensureLogin()) return;
+    loading.value = true;
+    errorMessage.value = '';
+    try {
+      overview.value = unwrapMobileResponse(await MobileApi.getOverview(periodValue.value)) || {};
+    } catch (error) {
+      overview.value = {};
+      errorMessage.value = error?.message || '区域数据加载失败，请稍后重试';
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const changePeriod = (event) => {
+    regionStore.setPeriodValue(event.detail.value);
+    loadOverview();
+  };
+
+  onShow(loadOverview);
+
+  onPullDownRefresh(async () => {
+    await loadOverview();
+    uni.stopPullDownRefresh();
+  });
 </script>
 
 <style lang="scss" scoped>
-.hero { height: 350rpx; padding: calc(32rpx + env(safe-area-inset-top)) 28rpx 0; box-sizing: border-box; color: #fff; background: radial-gradient(circle at 80% 15%, #347ce5, transparent 28%), linear-gradient(145deg, #071c3d, #103c7e); }
-.hero-top { display: flex; align-items: center; justify-content: space-between; }.brand { display: flex; align-items: center; gap: 12rpx; font-size: 34rpx; font-weight: 700; }.brand-mark { display: grid; width: 44rpx; height: 44rpx; place-items: center; border: 2rpx solid #78b8ff; border-radius: 14rpx; color: #93dcff; font-size: 24rpx; }.period-picker { padding: 12rpx 16rpx; border: 1rpx solid rgba(174,214,255,.45); border-radius: 12rpx; background: rgba(255,255,255,.08); font-size: 24rpx; }.hero-copy { display: flex; margin-top: 46rpx; flex-direction: column; gap: 12rpx; }.hero-copy text:first-child { font-size: 42rpx; font-weight: 700; }.hero-copy text:last-child { color: #b9d7fb; font-size: 25rpx; }.content-overlap { margin-top: -82rpx; }.kpi-scroll { width: 100%; white-space: nowrap; }.kpi-row { display: flex; gap: 16rpx; }.kpi-card { display: flex; width: 278rpx; min-height: 154rpx; padding: 22rpx; box-sizing: border-box; border: 1rpx solid rgba(207,225,247,.85); border-radius: 20rpx; background: rgba(255,255,255,.96); box-shadow: 0 8rpx 22rpx rgba(5,32,75,.16); flex-direction: column; gap: 10rpx; white-space: normal; }.kpi-name { overflow: hidden; color: #647892; font-size: 23rpx; text-overflow: ellipsis; white-space: nowrap; }.kpi-value { color: #132b50; font-size: 38rpx; font-weight: 700; }.kpi-unit, .kpi-change { margin-left: 8rpx; color: #6b7b94; font-size: 21rpx; }.kpi-change { margin-left: 0; color: #16865c; }.negative { color: #d24a4a; }.assistant-card { position: relative; display: flex; min-height: 236rpx; margin-top: 28rpx; overflow: hidden; padding: 26rpx 0 20rpx 28rpx; background: linear-gradient(115deg, #092b61, #1669cd); color: #fff; }.assistant-copy { position: relative; z-index: 2; display: flex; width: 60%; flex-direction: column; gap: 10rpx; }.eyebrow { color: #9dd8ff; font-size: 22rpx; }.assistant-title { font-size: 34rpx; font-weight: 700; }.assistant-summary { display: -webkit-box; overflow: hidden; color: #d7ebff; font-size: 22rpx; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }.assistant-action { width: fit-content; margin-top: 4rpx; padding: 9rpx 14rpx; border: 1rpx solid rgba(255,255,255,.45); border-radius: 999rpx; color: #fff; font-size: 22rpx; }.assistant-stage { position: absolute; right: -10rpx; bottom: -20rpx; width: 48%; height: 260rpx; }.assistant-stage image { position: absolute; right: 8rpx; bottom: 0; height: 250rpx; }.halo { position: absolute; top: 12rpx; left: 18rpx; width: 168rpx; height: 168rpx; border: 2rpx solid rgba(139,223,255,.55); border-radius: 50%; box-shadow: 0 0 32rpx rgba(108,210,255,.65); }.topic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16rpx; }.topic-card { display: flex; min-height: 150rpx; padding: 22rpx; border-radius: 20rpx; background: linear-gradient(145deg,#fff,#eaf4ff); box-shadow: 0 6rpx 18rpx rgba(22,65,115,.07); flex-direction: column; gap: 10rpx; }.topic-card text:first-child { color: #1a3761; font-size: 30rpx; font-weight: 700; }.topic-card text:nth-child(2) { color: #6c819d; font-size: 22rpx; }.topic-bar { height: 6rpx; margin-top: auto; overflow: hidden; border-radius: 99rpx; background: #dfeaf7; }.topic-bar view { height: 100%; border-radius: inherit; background: #2577ed; }.signal-list { padding: 0 24rpx; }.signal-item { display: flex; align-items: center; min-height: 104rpx; border-bottom: 1rpx solid #edf1f6; gap: 16rpx; }.signal-item view:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 7rpx; }.signal-item view:nth-child(2) text:first-child { color: #1a3154; font-size: 27rpx; font-weight: 600; }.signal-item view:nth-child(2) text:last-child { overflow: hidden; color: #73849b; font-size: 21rpx; text-overflow: ellipsis; white-space: nowrap; }.severity { width: 12rpx; height: 12rpx; border-radius: 50%; }.severity.critical { background: #e45252; }.severity.warning { background: #eaa61c; }.severity.info { background: #2775e8; }.signal-empty { padding: 48rpx 0; text-align: center; color: #778aa3; font-size: 25rpx; }.brief-entry { display: flex; padding: 28rpx; background: linear-gradient(125deg,#ffffff,#e8f2ff); flex-direction: column; gap: 10rpx; }.brief-entry text:first-child { color: #17345e; font-size: 29rpx; font-weight: 700; }.brief-entry text:last-child { color: #71839a; font-size: 23rpx; }.retry { width: 170rpx; margin-top: 22rpx; border-radius: 12rpx; background: #1769e8; color: #fff; font-size: 24rpx; }
+  @import '@/region/shared/page.scss';
+
+  .overview-page {
+    padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
+  }
+
+  .period-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24rpx;
+  }
+
+  .period-label {
+    margin-bottom: 6rpx;
+    color: #17385e;
+    font-size: 30rpx;
+    font-weight: 700;
+  }
+
+  .period-picker {
+    display: flex;
+    align-items: center;
+    gap: 8rpx;
+    padding: 14rpx 18rpx;
+    border: 1rpx solid #cbd9e8;
+    border-radius: 10rpx;
+    color: #1769e8;
+    font-size: 25rpx;
+  }
+
+  .headline-scroll {
+    width: 100%;
+    white-space: nowrap;
+  }
+
+  .headline-row {
+    display: inline-flex;
+    gap: 16rpx;
+    padding-bottom: 6rpx;
+  }
+
+  .headline-card {
+    display: inline-block;
+    width: 286rpx;
+    box-sizing: border-box;
+    white-space: normal;
+  }
+
+  .headline-name {
+    min-height: 68rpx;
+    color: #526276;
+    font-size: 25rpx;
+  }
+
+  .headline-value {
+    margin-top: 8rpx;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .headline-trend {
+    margin-top: 16rpx;
+    color: #8591a0;
+    font-size: 22rpx;
+  }
+
+  .trend-positive {
+    color: #177b70;
+  }
+
+  .trend-negative {
+    color: #b53731;
+  }
+
+  .assistant-card {
+    display: flex;
+    align-items: center;
+    min-height: 176rpx;
+    overflow: hidden;
+    padding: 22rpx 18rpx 18rpx 26rpx;
+    background: linear-gradient(135deg, #f7fbff 0%, #eaf4fb 100%);
+  }
+
+  .assistant-copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .assistant-kicker {
+    display: flex;
+    align-items: center;
+    gap: 10rpx;
+    color: #17385e;
+    font-size: 26rpx;
+    font-weight: 700;
+  }
+
+  .status-dot {
+    width: 12rpx;
+    height: 12rpx;
+    border-radius: 50%;
+    background: #1aa698;
+  }
+
+  .assistant-summary {
+    display: -webkit-box;
+    margin-top: 12rpx;
+    overflow: hidden;
+    color: #526276;
+    font-size: 23rpx;
+    line-height: 1.55;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .assistant-action {
+    display: flex;
+    align-items: center;
+    gap: 4rpx;
+    margin-top: 14rpx;
+    color: #1769e8;
+    font-size: 23rpx;
+    font-weight: 600;
+  }
+
+  .assistant-image {
+    align-self: flex-end;
+    width: 142rpx;
+    height: 154rpx;
+    margin-left: 14rpx;
+  }
+
+  .notice-card {
+    overflow: hidden;
+    padding: 8rpx 16rpx;
+  }
+
+  .topic-grid,
+  .service-grid {
+    overflow: hidden;
+  }
+
+  .quality-header,
+  .quality-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .quality-count {
+    color: #177b70;
+    font-size: 24rpx;
+    font-weight: 600;
+  }
+
+  .quality-progress {
+    display: block;
+    margin-top: 22rpx;
+  }
+
+  .quality-meta {
+    margin-top: 18rpx;
+    color: #6d7c8e;
+    font-size: 23rpx;
+  }
 </style>

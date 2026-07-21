@@ -1,16 +1,19 @@
 import request from '@/sheep/request';
+import { normalizeHamiUserInfoResponse } from './hami-auth-adapter';
 
 const UserApi = {
   // 获得基本信息
-  getUserInfo: () => {
-    return request({
-      url: '/member/user/get',
+  getUserInfo: async () => {
+    const response = await request({
+      url: '/auth/getUserInfo',
       method: 'GET',
       custom: {
         showLoading: false,
-        auth: true,
+        showError: false,
+        auth: false,
       },
     });
+    return normalizeHamiUserInfoResponse(response);
   },
   // 修改基本信息
   updateUser: (data) => {

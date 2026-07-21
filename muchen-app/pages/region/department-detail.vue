@@ -1,3 +1,126 @@
-<template><view class="detail-page"><view class="detail-header" @tap="back">‹ 返回</view><view v-if="loading" class="loading-state">正在加载部门数据…</view><view v-else-if="error" class="error-state">{{ error }}</view><template v-else-if="detail"><view class="dept-hero"><text>{{ detail.name }}</text><text>{{ detail.completionRate }}%</text><text>当前期填报完成率 · {{ detail.submitted }}/{{ detail.total }}</text></view><view class="regional-content"><view class="section-title"><text>部门指标</text></view><view class="regional-card rows"><view v-for="item in detail.indicators" :key="item.code" class="row"><view><text>{{ item.name }}</text><text>{{ item.code }}</text></view><text>{{ item.value || '—' }} {{ item.unit || '' }}</text></view><view v-if="!detail.indicators.length" class="empty-state">当前专题暂无已汇总指标</view></view></view></template></view></template>
-<script setup>import{ref}from'vue';import{onLoad}from'@dcloudio/uni-app';import{regionalApi}from'@/region/api/client';import{regionalSession}from'@/region/shared/session';const detail=ref(null),loading=ref(true),error=ref('');const back=()=>uni.navigateBack();onLoad(async o=>{if(!regionalSession.ensureLeadershipAccess())return;try{detail.value=await regionalApi.getDepartment(o.id,o.periodValue)}catch(e){error.value=e?.message||'部门数据加载失败'}finally{loading.value=false}})</script>
-<style lang="scss" scoped>.detail-page{min-height:100vh;background:#eef4fb}.detail-header{padding:calc(28rpx + env(safe-area-inset-top)) 28rpx 24rpx;background:#fff;color:#42617f;font-size:27rpx}.dept-hero{display:flex;padding:34rpx 30rpx;background:linear-gradient(135deg,#09224a,#1769c9);color:#fff;flex-direction:column;gap:10rpx}.dept-hero text:first-child{color:#cee9ff;font-size:30rpx}.dept-hero text:nth-child(2){font-size:64rpx;font-weight:700}.dept-hero text:last-child{color:#c3defb;font-size:23rpx}.rows{padding:0 24rpx}.row{display:flex;align-items:center;justify-content:space-between;padding:25rpx 0;border-bottom:1rpx solid #edf2f7}.row view{display:flex;flex-direction:column;gap:8rpx}.row view text:first-child{color:#17345f;font-size:28rpx;font-weight:700}.row view text:last-child{color:#7d8ea5;font-size:21rpx}.row>text{color:#1769e8;font-size:28rpx;font-weight:700}</style>
+<template>
+  <s-layout title="专题详情" navbar="normal" :bgStyle="pageBackground">
+    <view class="region-page">
+      <view v-if="loading" class="region-empty-wrap">
+        <s-empty icon="/static/data-empty.png" text="正在加载部门专题" paddingTop="180" />
+      </view>
+      <view v-else-if="errorMessage" class="region-empty-wrap">
+        <s-empty
+          icon="/static/internet-empty.png"
+          :text="errorMessage"
+          showAction
+          actionText="重新加载"
+          paddingTop="180"
+          @clickAction="loadDetail"
+        />
+      </view>
+      <template v-else-if="department">
+        <uni-card :title="department.name" :sub-title="periodValue" margin="0 0 10px" padding="16px" :is-shadow="false">
+          <view class="detail-primary">
+            <view>
+              <view class="region-value">{{ completionRate }}<text class="region-unit">%</text></view>
+              <view class="region-muted">填报完成率</view>
+            </view>
+            <view class="region-chip">{{ department.submitted || 0 }}/{{ department.total || 0 }} 已提交</view>
+          </view>
+          <su-progress
+            class="detail-progress"
+            :percentage="completionRate"
+            :stroke-width="8"
+            bg-color="#1aa698"
+            in-bg-color="#e5edf4"
+          />
+        </uni-card>
+
+        <uni-card title="部门指标" margin="0" padding="0" :is-shadow="false">
+          <uni-list v-if="department.indicators?.length" :border="false">
+            <uni-list-item
+              v-for="item in department.indicators"
+              :key="item.code"
+              :title="item.name"
+              :note="`编码 ${item.code}`"
+              :right-text="`${displayValue(item.value)} ${item.unit || ''}`"
+              show-arrow
+              clickable
+              @click="goIndicator(item)"
+            />
+          </uni-list>
+          <s-empty v-else icon="/static/data-empty.png" text="当前期暂无部门指标" paddingTop="80" />
+        </uni-card>
+      </template>
+    </view>
+  </s-layout>
+</template>
+
+<script setup>
+  import { computed, ref } from 'vue';
+  import { onLoad, onShow } from '@dcloudio/uni-app';
+  import sheep from '@/sheep';
+  import MobileApi from '@/sheep/api/region/mobile';
+  import { showAuthModal } from '@/sheep/hooks/useModal';
+  import { clampPercentage, unwrapMobileResponse } from '@/region/shared/view-state';
+
+  const userStore = sheep.$store('user');
+  const regionStore = sheep.$store('region');
+  const pageBackground = { backgroundColor: '#f3f6fa' };
+  const id = ref('');
+  const queryPeriod = ref('');
+  const department = ref(null);
+  const loading = ref(false);
+  const errorMessage = ref('');
+  const periodValue = computed(() => queryPeriod.value || regionStore.periodValue);
+  const completionRate = computed(() => clampPercentage(department.value?.completionRate));
+
+  const ensureLogin = () => {
+    if (userStore.isLogin) return true;
+    showAuthModal('accountLogin');
+    return false;
+  };
+  const displayValue = (value) =>
+    value === null || value === undefined || String(value).trim() === '' ? '暂无数据' : value;
+
+  const loadDetail = async () => {
+    if (!ensureLogin() || !id.value) return;
+    loading.value = true;
+    errorMessage.value = '';
+    try {
+      department.value = unwrapMobileResponse(
+        await MobileApi.getDepartment(id.value, periodValue.value),
+      );
+    } catch (error) {
+      department.value = null;
+      errorMessage.value = error?.message || '部门专题加载失败，请稍后重试';
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const goIndicator = (item) => {
+    sheep.$router.go('/pages/region/indicator-detail', {
+      code: encodeURIComponent(item.code),
+      periodValue: periodValue.value,
+    });
+  };
+
+  onLoad((options) => {
+    id.value = decodeURIComponent(options.id || '');
+    queryPeriod.value = options.periodValue || '';
+  });
+  onShow(loadDetail);
+</script>
+
+<style lang="scss" scoped>
+  @import '@/region/shared/page.scss';
+
+  .detail-primary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20rpx;
+  }
+
+  .detail-progress {
+    display: block;
+    margin-top: 22rpx;
+  }
+</style>

@@ -21,12 +21,51 @@ const user = defineStore('user', {
 
   actions: {
     async getInfo() {
-      const { code, data } = await UserApi.getUserInfo();
-      if (code !== 0) {
+      const result = await UserApi.getUserInfo();
+      if (!result) {
+        return false;
+      }
+      const { code, data } = result;
+      if (code === 403) {
+        this.resetUserData();
+        showAuthModal();
         return;
+      }
+      if (code !== 0) {
+        return false;
       }
       this.userInfo = data;
       return Promise.resolve(data);
+    },
+
+    async loginWithTokens({ accessToken = '', refreshToken = '' } = {}) {
+      if (!accessToken) {
+        this.resetUserData();
+        return false;
+      }
+
+      try {
+        uni.setStorageSync('token', accessToken);
+        uni.setStorageSync('refresh-token', refreshToken);
+
+        const userInfo = await this.getInfo();
+        if (!userInfo) {
+          this.resetUserData();
+          showAuthModal();
+          return false;
+        }
+
+        this.isLogin = true;
+        $share.getShareInfo();
+        if (app().platform.bind_mobile && !this.userInfo.mobile) {
+          showAuthModal('changeMobile');
+        }
+        return true;
+      } catch (e) {
+        this.resetUserData();
+        showAuthModal();
+        return false;
+      }
     },
 
     setToken(token = '', refreshToken = '') {
