@@ -3,8 +3,8 @@
 ## 对比基线
 
 - source visual truth: `/var/folders/fj/n7j7l2211j33_b9mnd59lmn80000gn/T/codex-clipboard-56d065a8-ea07-4fd2-a39c-9b4c7bd796dd.png`
-- implementation screenshot: `/Users/mac/.config/superpowers/worktrees/muchen-plateform/feat-mobile-decision-app/muchen-app/output/design-qa/login-implementation-exact.png`
-- combined comparison: `/Users/mac/.config/superpowers/worktrees/muchen-plateform/feat-mobile-decision-app/muchen-app/output/design-qa/login-comparison-exact.png`
+- implementation screenshot: `/Users/mac/.config/superpowers/worktrees/muchen-plateform/feat-mobile-decision-app/muchen-app/output/design-qa/login-tab-indicator-final.png`
+- combined comparison: `/Users/mac/.config/superpowers/worktrees/muchen-plateform/feat-mobile-decision-app/muchen-app/output/design-qa/login-tab-indicator-comparison.png`
 - viewport: 390 × 844 CSS px
 - source pixels: 853 × 1844，按相同比例归一化为 390 × 844
 - implementation pixels: 390 × 844，device scale factor 1
@@ -34,10 +34,14 @@
    - Fix: 不再近似重画 Hero，直接从用户确认原型中提取品牌、数字人、城市背景和曲面为一个完整高清视觉资产；表单仍保持原脚手架组件和真实交互。
 4. Exact pass
    - 390 × 844 归一化并排对比确认：曲面、Hero 比例、Tab、输入框、按钮和注册说明位置与原型一致，未发现可操作的 P0/P1/P2 差异。
+5. Tab indicator correction
+   - [P2] 登录激活线复用了 `button::after`，与 uni-app 按钮基础样式冲突，导致蓝线跑到文字上方并贴近文字。
+   - Fix: 将激活线改为独立的 `.auth-tab-indicator` 子元素，定位在 Tab 底边；文字下方保留 13px 的有效间距。
+   - Post-fix evidence: `login-tab-indicator-final.png` 与 `login-tab-indicator-comparison.png`；390 × 844 实测指示条高度 2.59px、Tab 底部内边距 13px，控制台无 error。
 
 ## Focused region comparison
 
-全屏 390 × 844 对比中品牌、Hero、Tab、输入框、按钮与注册说明均可清晰辨认，因此不需要额外裁切局部图；输入框自动填充状态已单独检查计算样式和最终截图。
+全屏 390 × 844 对比中品牌、Hero、Tab、输入框、按钮与注册说明均可清晰辨认；登录 Tab 指示条已额外检查元素边界与计算样式，因此不需要额外裁切局部图。输入框自动填充状态已单独检查计算样式和最终截图。
 
 ## Follow-up polish
 

@@ -10,8 +10,20 @@
 
     <view class="regional-auth-form-panel" aria-label="请使用区域智能问数账号登录">
       <view class="regional-auth-tabs" role="tablist">
-        <button class="ss-reset-button auth-tab auth-tab-active" role="tab">登录</button>
-        <button class="ss-reset-button auth-tab" role="tab" @tap="showRegistrationNotice">
+        <button
+          class="ss-reset-button auth-tab auth-tab-active"
+          role="tab"
+          aria-selected="true"
+        >
+          登录
+          <view class="auth-tab-indicator" />
+        </button>
+        <button
+          class="ss-reset-button auth-tab"
+          role="tab"
+          aria-selected="false"
+          @tap="showRegistrationNotice"
+        >
           注册
         </button>
       </view>

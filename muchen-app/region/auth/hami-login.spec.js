@@ -157,6 +157,7 @@ describe('Hami account login modal constraints', () => {
     expect(accountLoginSource).toContain('服务区域决策');
     expect(accountLoginSource).not.toContain('regional-auth-hero-copy');
     expect(accountLoginSource).toContain('auth-tab auth-tab-active');
+    expect(accountLoginSource).toContain('auth-tab-indicator');
     expect(accountLoginSource).toContain('申请注册账号');
     expect(accountLoginSource).toContain('showRegistrationNotice');
     expect(accountLoginSource).toContain('手机号验证并经所属单位审核');
@@ -170,6 +171,8 @@ describe('Hami account login modal constraints', () => {
     expect(authStyles).toContain('max-width: 430px');
     expect(authStyles).toContain('min-height: 100vh');
     expect(authStyles).toContain('background: #003b78');
+    expect(authStyles).toContain('.auth-tab-indicator');
+    expect(authStyles).not.toContain('&::after');
     const loginButtonStyles = authStyles.match(/\.login-btn-start\s*\{[\s\S]*?\}/)?.[0] || '';
     expect(loginButtonStyles).not.toContain('var(--ui-BG-Main)');
   });
