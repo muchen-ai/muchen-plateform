@@ -135,6 +135,44 @@ describe('Hami account login modal constraints', () => {
     expect(authModalSource).not.toContain('请选择是否同意以下协议');
     expect(authModalSource).not.toContain('我拒绝遵守');
   });
+
+  it('renders the selected regional intelligence login and registration entry with scaffold components', () => {
+    const accountLoginSource = fs.readFileSync(
+      path.join(root, 'sheep/components/s-auth-modal/components/account-login.vue'),
+      'utf8',
+    );
+    const authModalSource = fs.readFileSync(
+      path.join(root, 'sheep/components/s-auth-modal/s-auth-modal.vue'),
+      'utf8',
+    );
+    const authStyles = fs.readFileSync(
+      path.join(root, 'sheep/components/s-auth-modal/index.scss'),
+      'utf8',
+    );
+
+    expect(accountLoginSource).toContain('regional-auth-reference-hero');
+    expect(accountLoginSource).toContain('/static/regional/login-reference-hero.png');
+    expect(accountLoginSource).toContain('区域智能问数');
+    expect(accountLoginSource).toContain('数据汇聚 · 智能研判');
+    expect(accountLoginSource).toContain('服务区域决策');
+    expect(accountLoginSource).not.toContain('regional-auth-hero-copy');
+    expect(accountLoginSource).toContain('auth-tab auth-tab-active');
+    expect(accountLoginSource).toContain('申请注册账号');
+    expect(accountLoginSource).toContain('showRegistrationNotice');
+    expect(accountLoginSource).toContain('手机号验证并经所属单位审核');
+    expect(accountLoginSource).not.toContain('<template v-slot:right>');
+
+    expect(authModalSource).toContain('type="center"');
+    expect(authModalSource).toContain(':showClose="authType !== \'accountLogin\'"');
+    expect(authModalSource).toContain(':isMaskClick="authType !== \'accountLogin\'"');
+    expect(authModalSource).toContain('backgroundColor="transparent"');
+
+    expect(authStyles).toContain('max-width: 430px');
+    expect(authStyles).toContain('min-height: 100vh');
+    expect(authStyles).toContain('background: #003b78');
+    const loginButtonStyles = authStyles.match(/\.login-btn-start\s*\{[\s\S]*?\}/)?.[0] || '';
+    expect(loginButtonStyles).not.toContain('var(--ui-BG-Main)');
+  });
 });
 
 describe('Hami sheep user store access', () => {

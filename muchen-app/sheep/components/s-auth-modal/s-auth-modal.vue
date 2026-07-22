@@ -1,6 +1,14 @@
 <template>
   <!-- 规格弹窗 -->
-  <su-popup :show="authType !== ''" round="10" :showClose="true" @close="closeAuthModal">
+  <su-popup
+    :show="authType !== ''"
+    type="center"
+    :showClose="authType !== 'accountLogin'"
+    :isMaskClick="authType !== 'accountLogin'"
+    backgroundColor="transparent"
+    maskBackgroundColor="rgba(8, 28, 58, 0.26)"
+    @close="closeAuthModal"
+  >
     <view class="login-wrap">
       <!-- 1. 账号密码登录 accountLogin -->
       <account-login
