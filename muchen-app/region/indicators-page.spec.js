@@ -10,12 +10,19 @@ const root = process.cwd();
 const readSource = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 describe('regional indicators page', () => {
-  it('uses the established decision-app hierarchy for summary, filters and indicator cards', () => {
+  it('uses a single status strip instead of three nested metric cards', () => {
     const source = readSource('pages/region/indicators.vue');
 
     [
       'indicator-summary',
-      'indicator-summary__metric',
+      'indicator-summary__status-strip',
+      'indicator-summary__status-total',
+      'indicator-summary__status-item',
+      'indicator-summary__status-value',
+      "'is-missing': summary.missing > 0",
+      '已采集',
+      '待补齐',
+      'indicator-summary__completion-count',
       'indicator-toolbar',
       'indicator-card',
       'indicator-card__value',
@@ -26,6 +33,9 @@ describe('regional indicators page', () => {
       '<uni-easyinput',
       '<uni-card',
     ].forEach((fragment) => expect(source).toContain(fragment));
+    expect(source).not.toContain('indicator-summary__metrics');
+    expect(source).not.toContain('indicator-summary__metric');
+    expect(source).not.toContain('<strong>');
     expect(source).not.toContain('region-field-grid');
   });
 

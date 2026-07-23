@@ -15,7 +15,6 @@
 }
 
 .indicator-summary__header,
-.indicator-summary__metrics,
 .indicator-summary__completion,
 .indicator-card__head,
 .indicator-card__meta,
@@ -50,42 +49,79 @@
   font-size: 21rpx;
 }
 
-.indicator-summary__metrics {
-  gap: 12rpx;
-  margin-top: 24rpx;
+.indicator-summary__status-strip {
+  display: flex;
+  align-items: center;
+  min-height: 70rpx;
+  margin-top: 22rpx;
 }
 
-.indicator-summary__metric {
+.indicator-summary__status-total,
+.indicator-summary__status-item {
+  display: flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.indicator-summary__status-total {
+  padding-right: 22rpx;
+}
+
+.indicator-summary__status-total .indicator-summary__status-value {
+  font-size: 42rpx;
+  font-weight: 780;
+  line-height: 1;
+}
+
+.indicator-summary__status-total text {
+  margin-left: 6rpx;
+  color: #d7e9fb;
+  font-size: 21rpx;
+}
+
+.indicator-summary__status-item {
   min-width: 0;
-  flex: 1;
-  padding: 16rpx 14rpx;
-  border: 1rpx solid rgba(145, 190, 232, 0.18);
-  border-radius: 12rpx;
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.indicator-summary__metric-value {
-  font-size: 32rpx;
-  font-weight: 760;
-  line-height: 1.15;
-}
-
-.indicator-summary__metric-label {
-  display: block;
-  margin-top: 6rpx;
-  color: #aac4dd;
-  font-size: 19rpx;
-}
-
-.indicator-summary__completion {
-  margin-top: 18rpx;
+  padding: 0 20rpx;
+  border-left: 1rpx solid rgba(196, 224, 248, 0.26);
   color: #b9cee1;
   font-size: 20rpx;
 }
 
-.indicator-summary__completion strong {
-  color: #ffffff;
+.indicator-summary__status-item .indicator-summary__status-value {
+  margin-left: 7rpx;
+  color: #38d4b0;
+  font-size: 28rpx;
+  font-weight: 760;
+}
+
+.indicator-summary__status-item.is-missing .indicator-summary__status-value {
+  color: #f6b84a;
+}
+
+.indicator-summary__completion {
+  margin-top: 16rpx;
+  color: #b9cee1;
+  font-size: 20rpx;
+}
+
+.indicator-summary__completion-title {
+  color: #b9cee1;
+}
+
+.indicator-summary__completion-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 13rpx;
+}
+
+.indicator-summary__completion-value {
+  color: #38d4b0;
   font-size: 23rpx;
+}
+
+.indicator-summary__completion-count {
+  color: #d7e9fb;
+  font-size: 20rpx;
 }
 
 .indicator-summary__progress {

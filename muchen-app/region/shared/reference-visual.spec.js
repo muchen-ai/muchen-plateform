@@ -30,7 +30,7 @@ describe('regional collection reference visual contract', () => {
       'indicator-card',
       'indicator-card__progress',
       '指标台账',
-      '当前期采集完整率',
+      '采集完整率',
     ].forEach((fragment) => expect(source).toContain(fragment));
   });
 

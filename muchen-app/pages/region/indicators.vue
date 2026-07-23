@@ -24,23 +24,31 @@
             </view>
           </picker>
         </view>
-        <view class="indicator-summary__metrics">
-          <view class="indicator-summary__metric">
-            <view class="indicator-summary__metric-value">{{ summary.total }}</view>
-            <text class="indicator-summary__metric-label">指标总数</text>
+        <view class="indicator-summary__status-strip">
+          <view class="indicator-summary__status-total">
+            <text class="indicator-summary__status-value">{{ summary.total }}</text>
+            <text>项指标</text>
           </view>
-          <view class="indicator-summary__metric">
-            <view class="indicator-summary__metric-value">{{ summary.available }}</view>
-            <text class="indicator-summary__metric-label">已采集</text>
+          <view class="indicator-summary__status-item">
+            <text>已采集</text>
+            <text class="indicator-summary__status-value">{{ summary.available }}</text>
           </view>
-          <view class="indicator-summary__metric">
-            <view class="indicator-summary__metric-value">{{ summary.missing }}</view>
-            <text class="indicator-summary__metric-label">待补齐</text>
+          <view
+            class="indicator-summary__status-item"
+            :class="{ 'is-missing': summary.missing > 0 }"
+          >
+            <text>待补齐</text>
+            <text class="indicator-summary__status-value">{{ summary.missing }}</text>
           </view>
         </view>
         <view class="indicator-summary__completion">
-          <text>当前期采集完整率</text>
-          <strong>{{ summary.completionRate }}%</strong>
+          <text class="indicator-summary__completion-title">采集完整率</text>
+          <view class="indicator-summary__completion-copy">
+            <text class="indicator-summary__completion-value">{{ summary.completionRate }}%</text>
+            <text class="indicator-summary__completion-count"
+              >{{ summary.available }} / {{ summary.total }}</text
+            >
+          </view>
         </view>
         <su-progress
           class="indicator-summary__progress"
