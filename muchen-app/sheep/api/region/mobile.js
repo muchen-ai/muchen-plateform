@@ -13,7 +13,7 @@ const resourcePath = (resource, id) => `/mobile/${resource}/${encodeURIComponent
 const MobileApi = {
   getOverview: (periodValue) =>
     get('/mobile/overview', { periodValue }, { showError: false }),
-  getIndicators: (params) => get('/mobile/indicators', { ...params }),
+  getIndicators: (params, custom) => get('/mobile/indicators', { ...params }, custom),
   getIndicator: (code, periodValue, custom) =>
     get(resourcePath('indicators', code), { periodValue }, custom),
   getAlerts: (params) => get('/mobile/alerts', { ...params }),

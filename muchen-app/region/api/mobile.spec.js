@@ -25,6 +25,21 @@ describe('regional mobile read API', () => {
     });
   });
 
+  it('allows indicator lists to suppress transport toasts while using a local demo fallback', async () => {
+    const request = vi.fn().mockResolvedValue({ code: 200, msg: 'ok', data: { records: [] } });
+    const api = await importApiWithRequest(request);
+    const params = { periodValue: '2026-06', current: 1, size: 100 };
+
+    await api.getIndicators(params, { showError: false });
+
+    expect(request).toHaveBeenCalledWith({
+      url: '/mobile/indicators',
+      method: 'GET',
+      params,
+      custom: { auth: true, showError: false },
+    });
+  });
+
   it.each([
     [
       'getIndicators',
