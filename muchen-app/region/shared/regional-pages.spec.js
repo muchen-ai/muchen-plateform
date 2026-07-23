@@ -21,14 +21,17 @@ const detailPages = [
 ];
 
 describe('regional leadership pages', () => {
-  it.each(mainPages)('%s uses the scaffold layout, matching tabbar and account modal guard', (file, tabbar) => {
-    const source = readSource(file);
+  it.each(mainPages)(
+    '%s uses the scaffold layout, matching tabbar and account modal guard',
+    (file, tabbar) => {
+      const source = readSource(file);
 
-    expect(source).toContain('<s-layout');
-    expect(source).toContain(`tabbar="${tabbar}"`);
-    expect(source).toContain("showAuthModal('accountLogin')");
-    expect(source).toContain('userStore.isLogin');
-  });
+      expect(source).toContain('<s-layout');
+      expect(source).toContain(`tabbar="${tabbar}"`);
+      expect(source).toContain("showAuthModal('accountLogin')");
+      expect(source).toContain('userStore.isLogin');
+    },
+  );
 
   it.each(detailPages)('%s uses the scaffold layout without a bottom tabbar', (file) => {
     const source = readSource(file);
@@ -42,17 +45,28 @@ describe('regional leadership pages', () => {
   it('builds overview from scaffold blocks and only exposes a pending question entry', () => {
     const source = readSource('pages/index/index.vue');
 
-    ['<s-block', '<s-title-block', '<s-menu-grid', '<s-notice-block', '<uni-card', '<su-progress'].forEach(
-      (fragment) => expect(source).toContain(fragment),
+    ['<s-block', '<s-menu-grid', '<uni-card', '<overview-trend-chart'].forEach((fragment) =>
+      expect(source).toContain(fragment),
     );
     expect(source).toContain('问数能力准备中');
-    expect(source).toContain('/static/regional/digital-assistant.svg');
+    [
+      '/static/regional/home-hero-city-background.png',
+      '/static/regional/home-hero-assistant.png',
+      '/static/regional/home-hero-wave.png',
+    ].forEach((asset) => expect(source).toContain(asset));
+    expect(source).not.toContain('/static/regional/home-hero-city-assistant.png');
     expect(source).not.toMatch(/Langflow|MCP|Text2SQL|fetch\(|WebSocket|EventSource/);
   });
 
   it('uses scaffold list, search, tabs, progress and empty state components for business pages', () => {
     const requirements = {
-      'pages/region/indicators.vue': ['<su-tabs', '<uni-easyinput', '<uni-list', '<uni-card', '<s-empty'],
+      'pages/region/indicators.vue': [
+        '<su-tabs',
+        '<uni-easyinput',
+        '<uni-list',
+        '<uni-card',
+        '<s-empty',
+      ],
       'pages/region/alerts.vue': ['<su-tabs', '<uni-list', '<uni-card', '<s-empty'],
       'pages/region/departments.vue': ['<s-menu-grid', '<su-progress', '<s-empty'],
       'pages/region/indicator-detail.vue': ['<uni-list', '<uni-card', '<su-progress', '<s-empty'],
@@ -63,12 +77,16 @@ describe('regional leadership pages', () => {
 
     Object.entries(requirements).forEach(([file, fragments]) => {
       const source = readSource(file);
-      fragments.forEach((fragment) => expect(source, `${file} should contain ${fragment}`).toContain(fragment));
+      fragments.forEach((fragment) =>
+        expect(source, `${file} should contain ${fragment}`).toContain(fragment),
+      );
     });
   });
 
   it('does not reintroduce removed pages, local token storage or a second UI component prefix', () => {
-    const pageSources = [...mainPages.map(([file]) => file), ...detailPages].map(readSource).join('\n');
+    const pageSources = [...mainPages.map(([file]) => file), ...detailPages]
+      .map(readSource)
+      .join('\n');
 
     expect(fs.existsSync(path.join(root, 'pages/region/login.vue'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'pages/region/profile.vue'))).toBe(false);

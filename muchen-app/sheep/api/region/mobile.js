@@ -1,19 +1,21 @@
 import request from '@/sheep/request';
 
-const get = (url, params) =>
+const get = (url, params, custom = {}) =>
   request({
     url,
     method: 'GET',
     params,
-    custom: { auth: true },
+    custom: { auth: true, ...custom },
   });
 
 const resourcePath = (resource, id) => `/mobile/${resource}/${encodeURIComponent(String(id))}`;
 
 const MobileApi = {
-  getOverview: (periodValue) => get('/mobile/overview', { periodValue }),
+  getOverview: (periodValue) =>
+    get('/mobile/overview', { periodValue }, { showError: false }),
   getIndicators: (params) => get('/mobile/indicators', { ...params }),
-  getIndicator: (code, periodValue) => get(resourcePath('indicators', code), { periodValue }),
+  getIndicator: (code, periodValue, custom) =>
+    get(resourcePath('indicators', code), { periodValue }, custom),
   getAlerts: (params) => get('/mobile/alerts', { ...params }),
   getAlert: (id, periodValue) => get(resourcePath('alerts', id), { periodValue }),
   getDepartments: (periodValue) => get('/mobile/departments', { periodValue }),

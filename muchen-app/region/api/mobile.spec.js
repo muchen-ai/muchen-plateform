@@ -21,7 +21,7 @@ describe('regional mobile read API', () => {
       url: '/mobile/overview',
       method: 'GET',
       params: { periodValue: '2026-06' },
-      custom: { auth: true },
+      custom: { auth: true, showError: false },
     });
   });
 

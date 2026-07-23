@@ -1,50 +1,43 @@
-# 登录页设计验收
+# 区域智能问数首页 — Design QA
 
-## 对比基线
+## 对照目标
 
-- source visual truth: `/var/folders/fj/n7j7l2211j33_b9mnd59lmn80000gn/T/codex-clipboard-56d065a8-ea07-4fd2-a39c-9b4c7bd796dd.png`
-- implementation screenshot: `/Users/mac/.config/superpowers/worktrees/muchen-plateform/feat-mobile-decision-app/muchen-app/output/design-qa/login-tab-indicator-final.png`
-- combined comparison: `/Users/mac/.config/superpowers/worktrees/muchen-plateform/feat-mobile-decision-app/muchen-app/output/design-qa/login-tab-indicator-comparison.png`
-- viewport: 390 × 844 CSS px
-- source pixels: 853 × 1844，按相同比例归一化为 390 × 844
-- implementation pixels: 390 × 844，device scale factor 1
-- state: 未登录，登录 Tab 激活；浏览器自动填充用户名和密码
+- 源视觉真值：用户提供的首页原型图。
+- 实现页面：`http://localhost:18300/`。
+- 验收视口：430 × 932 CSS px。
+- 修改边界：只调整首页及其首页专用数据、图表和样式，不改指标、预警、专题详情等既有业务页面。
 
-## Findings
+## 数据状态
 
-- 未发现仍需处理的 P0、P1 或 P2 问题。
-- 字体与排版：品牌、欢迎语、产品名、登录层级与参考图一致；使用系统中文字体，移动端字号和行高可读。
-- 间距与布局：品牌区、数字人 Hero、双 Tab、表单、主按钮和注册入口的纵向节奏与参考图一致，390 × 844 内无溢出和遮挡。
-- 色彩与视觉 Token：保持参考图的白色、浅蓝和政务深蓝体系；主按钮改为稳定深蓝色，未依赖登录前尚未初始化的主题变量。
-- 图片质量：品牌、数字人、城市数据背景和白色曲面直接取自用户确认的原型视觉区域，使用 853px 宽高清 PNG，比例、焦点和曲面轮廓与参考图一致。
-- 文案：保留“区域智能问数”“数据汇聚 · 智能研判”“服务区域决策”；注册入口明确说明手机号验证和所属单位审核，不虚构注册成功。
-- 交互：登录按钮可见且可用；“注册 / 申请注册账号”均打开单位审核说明；控制台无 error 日志。
+- 优先展示 `/mobile/overview` 和指标详情接口返回的真实数据。
+- 接口成功但无业务集合，或本地演示时接口不可达，首页使用 `region/shared/overview-demo.js` 中可替换的完整演示数据。
+- 演示数据覆盖今日研判、三年趋势、两条风险、四个部门专题和报送状态，避免客户演示出现大面积空白。
+- 智能问数仍明确显示“能力准备中”，没有模拟 AI 回答。
 
-## Comparison history
+## 视觉对照结论
 
-1. Pass 1
-   - [P1] Hero 高度过小，数字人和产品欢迎区与参考图比例不一致。
-   - [P2] 表单保留字段标题且输入框间距过大，登录按钮偏亮。
-   - Fix: 增大 Hero、按参考图改为双等分 Tab、改用输入框内图标、压缩表单间距并改用深蓝主按钮。
-2. Pass 2
-   - [P2] H5 浏览器自动填充把输入区渲染成不一致的浅蓝块。
-   - Fix: 对脚手架生成的 `.uni-input-input:-webkit-autofill` 增加白色内阴影覆盖，同时保留可读文本颜色。
-3. Final pass
-   - [P1] 用户复核认为 Hero 与表单之间的直线分区偏离原型的白色曲面。
-   - Fix: 不再近似重画 Hero，直接从用户确认原型中提取品牌、数字人、城市背景和曲面为一个完整高清视觉资产；表单仍保持原脚手架组件和真实交互。
-4. Exact pass
-   - 390 × 844 归一化并排对比确认：曲面、Hero 比例、Tab、输入框、按钮和注册说明位置与原型一致，未发现可操作的 P0/P1/P2 差异。
-5. Tab indicator correction
-   - [P2] 登录激活线复用了 `button::after`，与 uni-app 按钮基础样式冲突，导致蓝线跑到文字上方并贴近文字。
-   - Fix: 将激活线改为独立的 `.auth-tab-indicator` 子元素，定位在 Tab 底边；文字下方保留 13px 的有效间距。
-   - Post-fix evidence: `login-tab-indicator-final.png` 与 `login-tab-indicator-comparison.png`；390 × 844 实测指示条高度 2.59px、Tab 底部内边距 13px，控制台无 error。
+- Hero：深蓝城市背景、透明数字人和前景波浪使用三个独立图片层，品牌、城市、期次、通知和助手入口保持可交互。
+- 衔接：前景波浪覆盖在城市与数字人之前，使用双层浅蓝/白色曲面自然过渡到内容区，不再出现生硬横线或独立分块。
+- 今日研判：单行重点结论、真实来源样式和“查看详情”入口保持紧凑。
+- 经济运行脉搏：三年六期折线、月份、图例和三项关键标注均可见；H5 使用原生 Canvas 适配，微信小程序和 App Plus 保留 uni-app Canvas。
+- 风险动态：按原型展示时间、风险等级、标题、部门和详情箭头。
+- 部门专题：使用原脚手架 `s-menu-grid` 的专题卡变体，2 × 2 展示水利局、招商局、统计局和发改委，图片采用由左至右透明渐变。
+- 数据报送状态：完成率 76%、已报送 38/50、截止时间在标准手机首屏和底部导航上方完整可见。
 
-## Focused region comparison
+## 交互与异常
 
-全屏 390 × 844 对比中品牌、Hero、Tab、输入框、按钮与注册说明均可清晰辨认；登录 Tab 指示条已额外检查元素边界与计算样式，因此不需要额外裁切局部图。输入框自动填充状态已单独检查计算样式和最终截图。
+- 点击助手入口仍弹出“问数能力准备中”。
+- 期次选择、趋势入口、预警入口、专题入口继续使用原路由能力。
+- 首页 API 请求使用现有请求封装的静默错误选项；回退演示数据时不会再弹出遮挡图表的网络错误 Toast。
+- 401 和非首页业务页的错误处理机制未被改动。
 
-## Follow-up polish
+## 验证结果
 
-- 无阻塞项。浏览器截图中的账号内容来自本地自动填充，属于状态差异，不是布局或组件差异；新设备首次打开时显示原型中的占位文案。
+- 同视口视觉检查：430 × 932 下无横向溢出；Hero 高度约 229px、波浪高度约 41px，数字人被前景波浪自然遮挡，首张内容卡无断层。
+- 单元测试：12 个测试文件、83 项测试全部通过。
+- H5 构建：通过。
+- 微信小程序构建：通过。
+- App Plus 构建：通过。
+- 构建仅存在脚手架已有的 Sass 弃用和循环分包警告，无新增编译错误。
 
 final result: passed
