@@ -6,6 +6,29 @@ const root = process.cwd();
 const readSource = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 describe('regional collection reference visual contract', () => {
+  it('uses one compact branded topbar across every primary tab page', () => {
+    const primaryPages = [
+      'pages/region/indicators.vue',
+      'pages/region/alerts.vue',
+      'pages/region/departments.vue',
+      'pages/index/user.vue',
+    ];
+
+    primaryPages.forEach((file) => {
+      const source = readSource(file);
+      expect(source, file).toContain('<region-topbar');
+      expect(source, file).toContain(
+        "import RegionTopbar from '@/region/components/region-topbar.vue'",
+      );
+      expect(source, file).toContain('navbar="none"');
+    });
+
+    const topbar = readSource('region/components/region-topbar.vue');
+    expect(topbar).toContain('区域智能问数');
+    expect(topbar).toContain('某市');
+    expect(topbar).toContain('notification');
+  });
+
   it('uses the collection platform visual tokens and compact data primitives', () => {
     const source = readSource('region/shared/page.scss');
 
@@ -27,8 +50,9 @@ describe('regional collection reference visual contract', () => {
     [
       'indicator-summary',
       'indicator-toolbar',
-      'indicator-card',
-      'indicator-card__progress',
+      'indicator-ledger',
+      'indicator-row',
+      'indicator-row__sparkline',
       '指标台账',
       '采集完整率',
     ].forEach((fragment) => expect(source).toContain(fragment));
@@ -64,7 +88,11 @@ describe('regional collection reference visual contract', () => {
 
     files.forEach((file) => {
       const source = readSource(file);
-      expect(source, file).toContain('region-detail-hero');
+      expect(source, file).toContain('<region-detail-topbar');
+      expect(source, file).toContain(
+        "import RegionDetailTopbar from '@/region/components/region-detail-topbar.vue'",
+      );
+      expect(source, file).toContain('navbar="none"');
       expect(source, file).toContain('region-section-heading');
     });
   });
