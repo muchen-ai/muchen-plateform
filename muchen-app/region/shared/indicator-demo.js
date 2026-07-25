@@ -104,8 +104,91 @@ const DEMO_INDICATORS = Object.freeze([
 const hasValue = (record) =>
   record?.value !== null && record?.value !== undefined && String(record.value).trim() !== '';
 
+const DEMO_CHANGES = Object.freeze({
+  GDP: Object.freeze({ yearOnYear: 6.8, monthOnMonth: 1.2 }),
+  PRIMARY_INDUSTRY: Object.freeze({ yearOnYear: 3.6, monthOnMonth: 0.8 }),
+  SECONDARY_INDUSTRY: Object.freeze({ yearOnYear: 7.1, monthOnMonth: 0.9 }),
+  TERTIARY_INDUSTRY: Object.freeze({ yearOnYear: 6.5, monthOnMonth: 1.4 }),
+  INDUSTRIAL_GROWTH: Object.freeze({ yearOnYear: 0.7, monthOnMonth: 0.3 }),
+  FIXED_ASSET_INVESTMENT: Object.freeze({ yearOnYear: 1.4, monthOnMonth: -0.2 }),
+  RETAIL_SALES: Object.freeze({ yearOnYear: 0.9, monthOnMonth: 0.5 }),
+  WATER_RESOURCES: Object.freeze({ yearOnYear: null, monthOnMonth: null }),
+  GENERAL_PUBLIC_REVENUE: Object.freeze({ yearOnYear: 4.9, monthOnMonth: 1.1 }),
+  HEALTH_BEDS: Object.freeze({ yearOnYear: null, monthOnMonth: null }),
+});
+
+const createTrend = (value, index) => {
+  if (!Number.isFinite(Number(value))) return [];
+  const numericValue = Number(value);
+  const ratios = [0.78, 0.84, 0.89, 0.92, 0.96, 1];
+
+  return ratios.map((ratio, periodIndex) =>
+    Number((numericValue * ratio + index * periodIndex * 0.01).toFixed(2)),
+  );
+};
+
 export const createDemoIndicators = () =>
-  DEMO_INDICATORS.map((record) => Object.freeze({ ...record }));
+  DEMO_INDICATORS.map((record, index) =>
+    Object.freeze({
+      ...record,
+      ...(DEMO_CHANGES[record.code] || {}),
+      trend: Object.freeze(createTrend(record.value, index)),
+    }),
+  );
+
+export const createDemoIndicatorDetail = (code = 'GDP') => {
+  const indicator =
+    createDemoIndicators().find((item) => item.code === code) || createDemoIndicators()[0];
+  const periods = ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'];
+  const history = periods.map((periodValue, index) =>
+    Object.freeze({
+      periodValue,
+      value: indicator.trend[index],
+      source: indicator.departmentName,
+    }),
+  );
+
+  return Object.freeze({
+    ...indicator,
+    department: Object.freeze({ name: indicator.departmentName }),
+    sourceDepartment: indicator.departmentName,
+    sourceSystem: '区域指标采集平台',
+    reportingType: '月报',
+    latestPeriod: '2026-06',
+    history: Object.freeze(history),
+    missingDepartments: Object.freeze([]),
+  });
+};
+
+export const createIndicatorTrendSeries = (history = [], { isDemo = false } = {}) => {
+  const currentPoints = history
+    .map((item, index) => {
+      const source = typeof item === 'object' ? item : { periodValue: `第${index + 1}期`, value: item };
+      const value = Number(source.value);
+      return Number.isFinite(value) ? { ...source, value } : null;
+    })
+    .filter(Boolean);
+
+  if (!currentPoints.length) return [];
+  if (!isDemo) {
+    return [{ code: 'actual', name: '实际值', points: currentPoints }];
+  }
+
+  const createComparisonSeries = (name, ratio) => ({
+    code: name,
+    name,
+    points: currentPoints.map((item) => ({
+      ...item,
+      value: Number((item.value * ratio).toFixed(2)),
+    })),
+  });
+
+  return [
+    createComparisonSeries('2024年', 0.78),
+    createComparisonSeries('2025年', 0.9),
+    { code: '2026', name: '2026年', points: currentPoints },
+  ];
+};
 
 export const createIndicatorSummary = (records = []) => {
   const total = records.length;
