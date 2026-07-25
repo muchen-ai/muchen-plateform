@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 class FakeRequest {
@@ -97,6 +98,12 @@ describe('sheep Hami request transport', () => {
     await importRequest();
 
     expect(FakeRequest.options.baseURL).toBe('http://localhost:18405');
+  });
+
+  it('points the local H5 environment at the mobile-enabled Hami source backend', () => {
+    const localEnv = fs.readFileSync('.env', 'utf8');
+
+    expect(localEnv).toContain('MUCHEN_REGION_API_BASE_URL=http://localhost:18405');
   });
 
   it('fails fast when MUCHEN_REGION_API_BASE_URL is missing', async () => {

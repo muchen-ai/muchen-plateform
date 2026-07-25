@@ -98,7 +98,7 @@ describe('regional application shell', () => {
 
   it('implements regional pages with scaffold components instead of a second UI system', () => {
     const requiredPages = [
-      ['pages/index/index.vue', ['<s-layout', '<s-title-block', '<s-menu-grid']],
+      ['pages/index/index.vue', ['<s-layout', '<s-block', '<s-menu-grid', '<uni-card']],
       ['pages/region/indicators.vue', ['<s-layout', '<su-tabs', '<uni-card', '<s-empty']],
       ['pages/region/alerts.vue', ['<s-layout', '<su-tabs', '<uni-card', '<s-empty']],
       ['pages/region/departments.vue', ['<s-layout', '<s-menu-grid', '<s-empty']],

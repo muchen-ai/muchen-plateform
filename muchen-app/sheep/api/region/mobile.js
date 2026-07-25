@@ -16,11 +16,13 @@ const MobileApi = {
   getIndicators: (params, custom) => get('/mobile/indicators', { ...params }, custom),
   getIndicator: (code, periodValue, custom) =>
     get(resourcePath('indicators', code), { periodValue }, custom),
-  getAlerts: (params) => get('/mobile/alerts', { ...params }),
-  getAlert: (id, periodValue) => get(resourcePath('alerts', id), { periodValue }),
-  getDepartments: (periodValue) => get('/mobile/departments', { periodValue }),
-  getDepartment: (id, periodValue) => get(resourcePath('departments', id), { periodValue }),
-  getBrief: (periodValue) => get('/mobile/brief', { periodValue }),
+  getAlerts: (params, custom) => get('/mobile/alerts', { ...params }, custom),
+  getAlert: (id, periodValue, custom) =>
+    get(resourcePath('alerts', id), { periodValue }, custom),
+  getDepartments: (periodValue, custom) => get('/mobile/departments', { periodValue }, custom),
+  getDepartment: (id, periodValue, custom) =>
+    get(resourcePath('departments', id), { periodValue }, custom),
+  getBrief: (periodValue, custom) => get('/mobile/brief', { periodValue }, custom),
 };
 
 export default MobileApi;

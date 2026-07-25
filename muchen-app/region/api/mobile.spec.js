@@ -42,6 +42,51 @@ describe('regional mobile read API', () => {
 
   it.each([
     [
+      'getAlerts',
+      [{ periodValue: '2026-06', current: 1, size: 10 }, { showError: false }],
+      '/mobile/alerts',
+      { periodValue: '2026-06', current: 1, size: 10 },
+    ],
+    [
+      'getAlert',
+      ['alert-1', '2026-06', { showError: false }],
+      '/mobile/alerts/alert-1',
+      { periodValue: '2026-06' },
+    ],
+    [
+      'getDepartments',
+      ['2026-06', { showError: false }],
+      '/mobile/departments',
+      { periodValue: '2026-06' },
+    ],
+    [
+      'getDepartment',
+      ['dept-1', '2026-06', { showError: false }],
+      '/mobile/departments/dept-1',
+      { periodValue: '2026-06' },
+    ],
+    [
+      'getBrief',
+      ['2026-06', { showError: false }],
+      '/mobile/brief',
+      { periodValue: '2026-06' },
+    ],
+  ])('allows %s to suppress transport error toasts', async (method, args, url, params) => {
+    const request = vi.fn().mockResolvedValue({ code: 200, msg: 'ok', data: null });
+    const api = await importApiWithRequest(request);
+
+    await api[method](...args);
+
+    expect(request).toHaveBeenCalledWith({
+      url,
+      method: 'GET',
+      params,
+      custom: { auth: true, showError: false },
+    });
+  });
+
+  it.each([
+    [
       'getIndicators',
       [{ periodValue: '2026-06', current: 2, size: 10, keyword: '生产总值' }],
       '/mobile/indicators',
