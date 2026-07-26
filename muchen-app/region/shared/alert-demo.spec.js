@@ -32,6 +32,7 @@ describe('alert demo fallback', () => {
       time: '09:36',
       title: '部分房地产项目去化周期延长',
       departmentName: '住建局',
+      impactScope: '兰州市全域',
       duplicateIndicator: '商品房去化周期',
     });
   });

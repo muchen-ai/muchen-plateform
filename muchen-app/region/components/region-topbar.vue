@@ -6,7 +6,7 @@
     </view>
     <view class="region-topbar__actions">
       <view class="region-topbar__city">
-        <text>某市</text>
+        <text>兰州市</text>
         <uni-icons type="down" size="9" color="#d7e6ff" />
       </view>
       <view class="region-topbar__divider"></view>

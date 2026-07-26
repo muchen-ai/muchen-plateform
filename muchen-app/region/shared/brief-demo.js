@@ -103,7 +103,7 @@ export function createDemoBrief(periodValue = '2026-06') {
     available: true,
     periodValue,
     periodLabel: formatPeriodLabel(periodValue),
-    title: '某市经济运行简报',
+    title: '兰州市经济运行简报',
     summary:
       '6月全市经济运行总体平稳，主要指标稳中有进。工业增长较快，投资持续扩大，消费市场保持活力。',
     metrics: DEMO_METRICS.map(cloneMetric),

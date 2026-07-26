@@ -26,7 +26,7 @@
           </view>
           <view class="hero-controls">
             <view class="hero-city">
-              <text>某市</text>
+              <text>兰州市</text>
               <uni-icons type="down" size="10" color="#d8e8ff" />
             </view>
             <picker mode="date" fields="month" :value="periodValue" @change="changePeriod">

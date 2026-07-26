@@ -24,8 +24,12 @@ describe('regional collection reference visual contract', () => {
     });
 
     const topbar = readSource('region/components/region-topbar.vue');
+    const overview = readSource('pages/index/index.vue');
     expect(topbar).toContain('区域智能问数');
-    expect(topbar).toContain('某市');
+    expect(topbar).toContain('兰州市');
+    expect(overview).toContain('兰州市');
+    expect(topbar).not.toContain('某市');
+    expect(overview).not.toContain('某市');
     expect(topbar).toContain('notification');
   });
 

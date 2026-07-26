@@ -17,7 +17,7 @@ describe('brief presentation fallback', () => {
     expect(demo).toMatchObject({
       isDemo: true,
       available: true,
-      title: '某市经济运行简报',
+      title: '兰州市经济运行简报',
       periodLabel: '2026年6月',
     });
     expect(demo.metrics).toHaveLength(3);

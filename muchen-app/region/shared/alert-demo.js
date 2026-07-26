@@ -7,7 +7,7 @@ const DEMO_ALERTS = Object.freeze([
     severity: 'critical',
     title: '部分房地产项目去化周期延长',
     departmentName: '住建局',
-    impactScope: '某市全域',
+    impactScope: '兰州市全域',
     description: '近三月商品房去化周期持续上升，库存去化压力较大，需关注市场风险。',
     duplicateIndicator: '商品房去化周期',
     indicatorName: '商品房去化周期（月）',
