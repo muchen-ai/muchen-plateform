@@ -153,7 +153,7 @@ describe('alert demo fallback', () => {
 });
 
 describe('alert prototype page contract', () => {
-  it('renders the reference timeline list and a recognizable demo-data notice', () => {
+  it('renders labeled demo records when the authenticated API returns an empty collection', () => {
     const source = readSource('pages/region/alerts.vue');
 
     [
@@ -175,7 +175,7 @@ describe('alert prototype page contract', () => {
       'isAuthorizationError',
       "records.value = []",
     ].forEach((fragment) => expect(source).toContain(fragment));
-    expect(source).not.toContain("useDemoData('本期暂无真实预警");
+    expect(source).toContain("useDemoData('本期暂无真实预警，当前展示演示数据')");
   });
 
   it('renders the reference summary, metric strip, trend and disposal advice', () => {

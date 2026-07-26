@@ -174,9 +174,7 @@
         isDemoData.value = false;
         fallbackNotice.value = '';
       } else {
-        records.value = [];
-        isDemoData.value = false;
-        fallbackNotice.value = '';
+        useDemoData('本期暂无真实预警，当前展示演示数据');
       }
     } catch (error) {
       if (!userStore.isLogin) {
