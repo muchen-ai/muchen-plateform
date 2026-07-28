@@ -124,6 +124,258 @@
       }
     },
     {
+      "path": "pages/region/sector-detail",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "板块详情"
+      },
+      "meta": {
+        "auth": true,
+        "title": "板块详情",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/department-category",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "部门分类"
+      },
+      "meta": {
+        "auth": true,
+        "title": "部门分类",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/news",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "新闻动态"
+      },
+      "meta": {
+        "auth": true,
+        "title": "新闻动态",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/news-detail",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "资讯详情"
+      },
+      "meta": {
+        "auth": true,
+        "title": "资讯详情",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/announcement-detail",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "公告详情"
+      },
+      "meta": {
+        "auth": true,
+        "title": "公告详情",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/reporting-progress",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "填报进度"
+      },
+      "meta": {
+        "auth": true,
+        "title": "填报进度",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/reporting-department",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "部门填报详情"
+      },
+      "meta": {
+        "auth": true,
+        "title": "部门填报详情",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/report-reminder",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "催办确认"
+      },
+      "meta": {
+        "auth": true,
+        "title": "催办确认",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/reminder-success",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "催办成功"
+      },
+      "meta": {
+        "auth": true,
+        "title": "催办成功",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/alert-receipt",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "预警处置回执"
+      },
+      "meta": {
+        "auth": true,
+        "title": "预警处置回执",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/ai-assistant",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "智能问数"
+      },
+      "meta": {
+        "auth": true,
+        "title": "智能问数",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/ai-chat",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "智能分析"
+      },
+      "meta": {
+        "auth": true,
+        "title": "智能分析",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/ai-sources",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "回答依据"
+      },
+      "meta": {
+        "auth": true,
+        "title": "回答依据",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/policy-detail",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "政策原文"
+      },
+      "meta": {
+        "auth": true,
+        "title": "政策原文",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/messages",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "消息中心"
+      },
+      "meta": {
+        "auth": true,
+        "title": "消息中心",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/message-detail",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "消息详情"
+      },
+      "meta": {
+        "auth": true,
+        "title": "消息详情",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/reporting-tasks",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "我的填报"
+      },
+      "meta": {
+        "auth": true,
+        "title": "我的填报",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/reporting-form",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "指标填报"
+      },
+      "meta": {
+        "auth": true,
+        "title": "指标填报",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/ocr-camera",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "拍照识别"
+      },
+      "meta": {
+        "auth": true,
+        "title": "拍照识别",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/ocr-review",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "识别校对"
+      },
+      "meta": {
+        "auth": true,
+        "title": "识别校对",
+        "group": "应用"
+      }
+    },
+    {
+      "path": "pages/region/report-success",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "提交成功"
+      },
+      "meta": {
+        "auth": true,
+        "title": "提交成功",
+        "group": "应用"
+      }
+    },
+    {
       "path": "pages/index/login",
       "style": {
         "navigationBarTitleText": "登录"

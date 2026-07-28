@@ -1,4 +1,11 @@
 .region-page {
+  --prototype-canvas-width: 853px;
+  --prototype-brand-navy: #0a2b61;
+  --prototype-primary-blue: #1769e8;
+  --prototype-page-background: #f3f6fb;
+  --prototype-card-radius: 18rpx;
+  --prototype-card-shadow: 0 10rpx 32rpx rgba(22, 67, 124, 0.08);
+  --prototype-safe-bottom: env(safe-area-inset-bottom);
   --region-reference-navy: #102d4d;
   --region-reference-blue: #1769e8;
   --region-reference-cyan: #2d97cf;
