@@ -8,3 +8,9 @@ deploy.sh
 yarn.lock
 package-lock.json
 *.keystore
+playwright-report/
+test-results/
+e2e/visual/actual/
+e2e/visual/diff/
+e2e/visual/comparison/
+e2e/visual/results/
