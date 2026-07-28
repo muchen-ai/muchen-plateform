@@ -4,6 +4,7 @@ import { clone } from 'lodash-es';
 import app from './app';
 import { showAuthModal } from '@/sheep/hooks/useModal';
 import UserApi from '@/sheep/api/member/user';
+import { createDemoSession } from '@/region/mock';
 
 const defaultUserInfo = {
   avatar: '',
@@ -11,16 +12,33 @@ const defaultUserInfo = {
   gender: 0,
   mobile: '',
 };
+const isPrototypeMockMode = import.meta.env.MUCHEN_REGION_DATA_MODE === 'mock';
 
 const user = defineStore('user', {
-  state: () => ({
-    userInfo: clone(defaultUserInfo),
-    isLogin: !!uni.getStorageSync('token'),
-    lastUpdateTime: 0,
-  }),
+  state: () =>
+    isPrototypeMockMode
+      ? createDemoSession()
+      : {
+          userInfo: clone(defaultUserInfo),
+          isLogin: !!uni.getStorageSync('token'),
+          lastUpdateTime: 0,
+        },
 
   actions: {
+    applyPrototypeDemoSession() {
+      const session = createDemoSession();
+      this.$patch({
+        userInfo: { ...session.userInfo },
+        isLogin: session.isLogin,
+        lastUpdateTime: session.lastUpdateTime,
+      });
+      return this.userInfo;
+    },
+
     async getInfo() {
+      if (isPrototypeMockMode) {
+        return this.applyPrototypeDemoSession();
+      }
       const result = await UserApi.getUserInfo();
       if (!result) {
         return false;
@@ -83,6 +101,9 @@ const user = defineStore('user', {
     },
 
     async updateUserData() {
+      if (isPrototypeMockMode) {
+        return this.applyPrototypeDemoSession();
+      }
       if (!this.isLogin) {
         this.resetUserData();
         return;
