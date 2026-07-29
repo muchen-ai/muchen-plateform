@@ -4,6 +4,13 @@ const summaryTemplate = Object.freeze({
   lowConfidenceCount: 1,
 });
 
+const correctedSummaryTemplate = Object.freeze({
+  recognizedCount: 4,
+  overallConfidence: 99,
+  lowConfidenceCount: 0,
+  correctionStatus: '人工校验完成',
+});
+
 const fieldTemplates = Object.freeze([
   Object.freeze({
     key: 'indicator',
@@ -46,9 +53,24 @@ const overlayTemplates = Object.freeze([
   }),
 ]);
 
-export const createOcrReviewFixture = () =>
+const correctedFieldTemplates = Object.freeze(
+  fieldTemplates.map((field) =>
+    Object.freeze({
+      ...field,
+      lowConfidence: false,
+      manuallyConfirmed: field.key === 'yearOnYear',
+    }),
+  ),
+);
+
+const createFixture = (summary, fields) =>
   Object.freeze({
-    summary: Object.freeze({ ...summaryTemplate }),
-    fields: Object.freeze(fieldTemplates.map((field) => Object.freeze({ ...field }))),
+    summary: Object.freeze({ ...summary }),
+    fields: Object.freeze(fields.map((field) => Object.freeze({ ...field }))),
     overlays: Object.freeze(overlayTemplates.map((overlay) => Object.freeze({ ...overlay }))),
   });
+
+export const createOcrReviewFixture = () => createFixture(summaryTemplate, fieldTemplates);
+
+export const createCorrectedOcrReviewFixture = () =>
+  createFixture(correctedSummaryTemplate, correctedFieldTemplates);

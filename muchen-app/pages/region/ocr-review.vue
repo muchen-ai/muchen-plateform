@@ -1,6 +1,9 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f8f9fc' }">
-    <view v-if="prototypeScene === 'review'" class="ocr-review-page">
+    <view
+      v-if="prototypeScene === 'review' || prototypeScene === 'corrected'"
+      :class="['ocr-review-page', { 'ocr-review-page--corrected': prototypeScene === 'corrected' }]"
+    >
       <view class="ocr-review-header">
         <view class="ocr-review-header__back" aria-label="返回" role="button" @tap="goBack">
           <uni-icons type="back" size="36" color="#10233f" />
@@ -9,7 +12,14 @@
           <text class="ocr-review-header__title">识别校对</text>
           <text class="ocr-review-header__subtitle">核对后回填正式表单</text>
         </view>
-        <text class="ocr-review-header__tag">需核对1项</text>
+        <text
+          :class="[
+            'ocr-review-header__tag',
+            { 'ocr-review-header__tag--corrected': prototypeScene === 'corrected' },
+          ]"
+        >
+          {{ prototypeScene === 'corrected' ? '已校验' : '需核对1项' }}
+        </text>
       </view>
 
       <view class="ocr-review-content">
@@ -38,9 +48,14 @@
           <uni-icons type="staff" size="42" color="#286ce9" />
           <view class="ocr-review-summary__copy">
             <text class="ocr-review-summary__title">已识别4个字段</text>
-            <text class="ocr-review-summary__hint">整体置信度 94%</text>
+            <text class="ocr-review-summary__hint">
+              整体置信度 {{ fixture.summary.overallConfidence }}%
+            </text>
           </view>
-          <text class="ocr-review-summary__low">1项低置信度</text>
+          <text v-if="prototypeScene === 'corrected'" class="ocr-review-summary__low">
+            人工校验完成
+          </text>
+          <text v-else class="ocr-review-summary__low">1项低置信度</text>
         </view>
 
         <view class="ocr-review-fields">
@@ -63,9 +78,10 @@
               :class="[
                 'ocr-review-field__confidence',
                 { 'ocr-review-field__confidence--warning': field.lowConfidence },
+                { 'ocr-review-field__confidence--confirmed': field.manuallyConfirmed },
               ]"
             >
-              {{ field.confidence }}%
+              {{ field.manuallyConfirmed ? '已人工确认' : `${field.confidence}%` }}
             </text>
             <view
               class="ocr-review-field__edit"
@@ -82,9 +98,13 @@
           </view>
         </view>
 
-        <view class="ocr-review-warning">
+        <view v-if="prototypeScene === 'review'" class="ocr-review-warning">
           <uni-icons type="info-filled" size="31" color="#b76529" />
           <text>“同比增速”识别置信度较低，请对照原图核验。</text>
+        </view>
+        <view v-else class="ocr-review-success">
+          <uni-icons type="checkbox-filled" size="31" color="#55b59f" />
+          <text>低置信度字段已人工确认，整体校验通过</text>
         </view>
 
         <view class="ocr-review-actions">
@@ -95,9 +115,9 @@
           <view
             class="ocr-review-action ocr-review-action--confirm"
             role="button"
-            @tap="confirmFields"
+            @tap="handlePrimaryAction"
           >
-            <text>人工确认字段</text>
+            <text>{{ prototypeScene === 'corrected' ? '确认并回填' : '人工确认字段' }}</text>
             <view class="ocr-review-action__checks">
               <uni-icons type="checkmarkempty" size="26" color="#ffffff" />
               <uni-icons type="checkmarkempty" size="26" color="#ffffff" />
@@ -110,17 +130,26 @@
 </template>
 
 <script setup>
-  import { nextTick, ref } from 'vue';
+  import { computed, nextTick, ref } from 'vue';
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
-  import { createOcrReviewFixture } from '@/region/mock/ocr-review';
+  import {
+    createCorrectedOcrReviewFixture,
+    createOcrReviewFixture,
+  } from '@/region/mock/ocr-review';
 
-  const fixture = createOcrReviewFixture();
+  const reviewFixture = createOcrReviewFixture();
+  const correctedFixture = createCorrectedOcrReviewFixture();
 
   const prototypeScene = ref('review');
+  const fixture = computed(() =>
+    prototypeScene.value === 'corrected' ? correctedFixture : reviewFixture,
+  );
   const focusedFieldKey = ref('');
   const values = ref(
-    Object.freeze(Object.fromEntries(fixture.fields.map((field) => [field.key, field.value]))),
+    Object.freeze(
+      Object.fromEntries(reviewFixture.fields.map((field) => [field.key, field.value])),
+    ),
   );
 
   const updateValue = (key, event) => {
@@ -138,7 +167,21 @@
   };
 
   const confirmFields = () => {
+    prototypeScene.value = 'corrected';
     uni.showToast({ title: '字段已确认', icon: 'none' });
+  };
+
+  const confirmAndBackfill = () => {
+    uni.showToast({ title: '已回填正式表单', icon: 'none' });
+  };
+
+  const handlePrimaryAction = () => {
+    if (prototypeScene.value === 'corrected') {
+      confirmAndBackfill();
+      return;
+    }
+
+    confirmFields();
   };
 
   const retake = () => {
@@ -218,6 +261,12 @@
     color: #c56f3d;
     font-size: 18rpx;
     font-weight: 600;
+  }
+
+  .ocr-review-header__tag--corrected {
+    border-color: #cde8df;
+    background: #f2fbf8;
+    color: #438b7b;
   }
 
   .ocr-review-content {
@@ -355,6 +404,10 @@
     color: #e8793a;
   }
 
+  .ocr-review-field__confidence--confirmed {
+    color: #55ad98;
+  }
+
   .ocr-review-field__edit {
     display: flex;
     width: 34rpx;
@@ -376,6 +429,26 @@
     color: #9d582e;
     font-size: 17rpx;
     gap: 14rpx;
+  }
+
+  .ocr-review-success {
+    display: flex;
+    height: 75rpx;
+    box-sizing: border-box;
+    align-items: center;
+    margin-top: 24rpx;
+    padding: 0 23rpx;
+    border: 2rpx solid #cce7de;
+    border-radius: 17rpx;
+    background: #effaf7;
+    color: #54ad99;
+    font-size: 17rpx;
+    gap: 14rpx;
+  }
+
+  .ocr-review-page--corrected .ocr-review-success {
+    height: 73rpx;
+    margin-top: 23rpx;
   }
 
   .ocr-review-actions {
@@ -410,6 +483,16 @@
     color: #fff;
     font-size: 26rpx;
     gap: 12rpx;
+  }
+
+  .ocr-review-page--corrected .ocr-review-actions {
+    height: 79rpx;
+    margin-top: 22rpx;
+  }
+
+  .ocr-review-page--corrected .ocr-review-action--confirm {
+    background: #eb7239;
+    box-shadow: 0 15rpx 25rpx rgba(235, 114, 57, 0.19);
   }
 
   .ocr-review-action__checks {
