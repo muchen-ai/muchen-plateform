@@ -31,6 +31,7 @@ describe('prototype data gateway contract', () => {
         'getDepartment',
         'getHome',
         'getIndicator',
+        'getMessages',
         'getNews',
         'getReportingProgress',
         'getReportingTasks',

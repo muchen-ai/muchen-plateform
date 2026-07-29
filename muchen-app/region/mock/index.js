@@ -1,6 +1,6 @@
 export { createAiFixture } from './ai';
 export { createAlertFixture, submitAlertReceipt } from './alerts';
-export { createNewsFixture } from './content';
+export { createMessageCenterFixture, createNewsFixture } from './content';
 export {
   createDepartmentFixture,
   createIndicatorFixture,

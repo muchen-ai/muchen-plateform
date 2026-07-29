@@ -1,6 +1,6 @@
 import { createAiFixture } from './ai';
 import { createAlertFixture, submitAlertReceipt as disposeAlert } from './alerts';
-import { createNewsFixture } from './content';
+import { createMessageCenterFixture, createNewsFixture } from './content';
 import {
   createDepartmentFixture,
   createIndicatorFixture,
@@ -24,6 +24,7 @@ export const PrototypeGateway = Object.freeze({
   getDepartment: (department) => resolveValue(() => createDepartmentFixture(department)),
   getIndicator: (code) =>
     resolveValue(() => createIndicatorFixture().find((item) => item.code === code) || null),
+  getMessages: () => resolveValue(createMessageCenterFixture),
   getNews: () => resolveValue(createNewsFixture),
   getReportingTasks: () => resolveValue(createReportingFixture),
   saveReportDraft: (fixture, draft) => resolveValue(() => persistReportDraft(fixture, draft)),
