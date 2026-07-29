@@ -1,9 +1,21 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f8f9fc' }">
-    <view v-if="isEmptyScene" class="reporting-form-page">
+    <view
+      v-if="isReportingScene"
+      class="reporting-form-page"
+      :class="{ 'reporting-form-page--validation': hasValidationErrors }"
+    >
       <view class="reporting-form-header">
-        <view class="reporting-form-header__back" aria-label="返回" @tap="goBack">
-          <uni-icons type="back" size="36" color="#10233f" />
+        <view
+          class="reporting-form-header__back"
+          aria-label="返回"
+          role="button"
+          tabindex="0"
+          @tap="goBack"
+          @keydown.enter.prevent="goBack"
+          @keydown.space.prevent="goBack"
+        >
+          <uni-icons type="arrowthinleft" size="36" color="#10233f" />
         </view>
         <view class="reporting-form-header__copy">
           <text class="reporting-form-header__title">指标填报</text>
@@ -28,20 +40,29 @@
           </view>
         </view>
 
-        <view class="reporting-form-card reporting-form-data-card">
+        <view
+          class="reporting-form-card reporting-form-data-card"
+          :class="{ 'reporting-form-data-card--validation': hasValidationErrors }"
+        >
           <view class="reporting-form-section-title">
             <view class="reporting-form-section-title__bar" />
             <text>本期数据</text>
           </view>
 
           <template v-for="(field, index) in fixture.fields" :key="field.key">
-            <view class="reporting-form-field">
+            <view class="reporting-form-field" :class="`reporting-form-field--${field.key}`">
               <view class="reporting-form-field__label">
                 <text>{{ field.label }}</text>
                 <text v-if="field.required" class="reporting-form-field__required">*</text>
               </view>
 
-              <view v-if="field.type === 'number'" class="reporting-form-control">
+              <view
+                v-if="field.type === 'number'"
+                class="reporting-form-control"
+                :class="{
+                  'reporting-form-control--invalid': validationErrors[field.key],
+                }"
+              >
                 <input
                   class="reporting-form-input"
                   type="number"
@@ -59,18 +80,24 @@
                 :range="field.key === 'period' ? fixture.periods : fixture.sources"
                 @change="selectOption(field.key, $event)"
               >
-                <view class="reporting-form-control reporting-form-control--picker">
+                <view
+                  class="reporting-form-control reporting-form-control--picker"
+                  :class="{
+                    'reporting-form-control--invalid': validationErrors[field.key],
+                  }"
+                >
                   <text :class="{ 'is-placeholder': !formValues[field.key] }">
                     {{ formValues[field.key] || field.placeholder }}
                   </text>
                   <uni-icons type="bottom" size="28" color="#10233f" />
                 </view>
               </picker>
+              <view v-if="validationErrors[field.key]" class="reporting-form-field-error">
+                <uni-icons type="info-filled" size="33" color="#db594c" />
+                <text>{{ validationErrors[field.key] }}</text>
+              </view>
             </view>
-            <view
-              v-if="index < fixture.fields.length - 1"
-              class="reporting-form-field-separator"
-            />
+            <view v-if="index < fixture.fields.length - 1" class="reporting-form-field-separator" />
           </template>
         </view>
 
@@ -89,8 +116,18 @@
               @input="updateValue('note', $event)"
             />
           </view>
-          <view class="reporting-form-upload" role="button" @tap="showUploadFeedback">
-            <uni-icons type="upload" size="42" color="#276dec" />
+          <view
+            class="reporting-form-upload"
+            aria-label="上传来源附件"
+            role="button"
+            tabindex="0"
+            @tap="showUploadFeedback"
+            @keydown.enter.prevent="showUploadFeedback"
+            @keydown.space.prevent="showUploadFeedback"
+          >
+            <view class="reporting-form-upload__icon">
+              <uni-icons type="upload" size="42" color="#276dec" />
+            </view>
             <text class="reporting-form-upload__title">上传来源附件</text>
             <text class="reporting-form-upload__hint">支持图片、PDF，单个文件不超过20MB</text>
           </view>
@@ -110,6 +147,18 @@
           <uni-icons type="checkmarkempty" size="31" color="#ffffff" />
           <uni-icons type="checkmarkempty" size="31" color="#ffffff" />
         </button>
+        <view
+          v-if="hasValidationErrors"
+          class="reporting-form-example"
+          aria-label="使用已填写示例"
+          role="button"
+          tabindex="0"
+          @tap="useFilledExample"
+          @keydown.enter.prevent="useFilledExample"
+          @keydown.space.prevent="useFilledExample"
+        >
+          使用已填写示例
+        </view>
       </view>
     </view>
   </s-layout>
@@ -122,11 +171,14 @@
   import {
     createEmptyReportingFormFixture,
     getReportingSubmissionFeedback,
+    getReportingValidationErrors,
   } from '@/region/mock/reporting';
 
   const fixture = Object.freeze(createEmptyReportingFormFixture());
   const prototypeScene = ref('empty');
   const isEmptyScene = computed(() => prototypeScene.value === 'empty');
+  const isValidationScene = computed(() => prototypeScene.value === 'validation');
+  const isReportingScene = computed(() => isEmptyScene.value || isValidationScene.value);
   const formValues = ref(
     Object.freeze({
       currentValue: '',
@@ -136,21 +188,33 @@
       note: '',
     }),
   );
+  const validationErrors = ref(Object.freeze({}));
+  const validationActive = ref(false);
+  const hasValidationErrors = computed(() => Object.keys(validationErrors.value).length > 0);
+
+  const revalidateActiveForm = (nextValues) => {
+    if (!validationActive.value) return;
+    validationErrors.value = Object.freeze(getReportingValidationErrors(nextValues));
+  };
 
   const updateValue = (key, event) => {
-    formValues.value = Object.freeze({
+    const nextValues = Object.freeze({
       ...formValues.value,
       [key]: event.detail.value,
     });
+    formValues.value = nextValues;
+    revalidateActiveForm(nextValues);
   };
 
   const selectOption = (key, event) => {
     const options = key === 'period' ? fixture.periods : fixture.sources;
     const selected = options[Number(event.detail.value)] || '';
-    formValues.value = Object.freeze({
+    const nextValues = Object.freeze({
       ...formValues.value,
       [key]: selected,
     });
+    formValues.value = nextValues;
+    revalidateActiveForm(nextValues);
   };
 
   const showFeedback = (title) => {
@@ -159,12 +223,30 @@
 
   const saveDraft = () => showFeedback('草稿已保存');
   const openCamera = () => showFeedback('拍照智能填报功能准备中');
-  const submitForm = () => showFeedback(getReportingSubmissionFeedback(formValues.value));
+  const submitForm = () => {
+    validationActive.value = true;
+    validationErrors.value = Object.freeze(getReportingValidationErrors(formValues.value));
+    showFeedback(getReportingSubmissionFeedback(formValues.value));
+  };
+  const useFilledExample = () => {
+    formValues.value = Object.freeze({
+      currentValue: '138.6',
+      yearOnYear: '6.8',
+      period: fixture.periods[0],
+      source: fixture.sources[0],
+      note: '数据经部门复核。',
+    });
+    validationErrors.value = Object.freeze({});
+  };
   const showUploadFeedback = () => showFeedback('附件上传功能准备中');
   const goBack = () => sheep.$router.back();
 
   onLoad((options) => {
     prototypeScene.value = options?.prototypeScene || 'empty';
+    if (prototypeScene.value === 'validation') {
+      validationActive.value = true;
+      validationErrors.value = Object.freeze(getReportingValidationErrors(formValues.value));
+    }
   });
 </script>
 
@@ -174,10 +256,7 @@
     box-sizing: border-box;
     background: #f8f9fc;
     color: #10233f;
-    font-family:
-      'PingFang SC',
-      'Microsoft YaHei',
-      sans-serif;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
   }
 
   .reporting-form-header {
@@ -200,16 +279,23 @@
     align-items: center;
   }
 
+  .reporting-form-header__back:focus-visible,
+  .reporting-form-upload:focus-visible,
+  .reporting-form-example:focus-visible {
+    outline: 3rpx solid rgba(45, 111, 241, 0.55);
+    outline-offset: 3rpx;
+  }
+
   .reporting-form-header__copy {
     display: flex;
     flex-direction: column;
     align-items: center;
-    transform: translateX(-36rpx);
+    transform: translate(-34rpx, 2rpx);
   }
 
   .reporting-form-header__title {
     font-size: 31rpx;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: 1rpx;
     line-height: 46rpx;
   }
@@ -293,6 +379,15 @@
     margin-top: 20rpx;
   }
 
+  .reporting-form-data-card--validation {
+    height: 840rpx;
+    padding-top: 34rpx;
+  }
+
+  .reporting-form-data-card .reporting-form-section-title {
+    transform: translateY(3rpx);
+  }
+
   .reporting-form-section-title {
     display: flex;
     height: 62rpx;
@@ -300,7 +395,7 @@
     gap: 16rpx;
     border-bottom: 2rpx solid #e0e5eb;
     font-size: 30rpx;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 36rpx;
   }
 
@@ -320,7 +415,7 @@
     height: 28rpx;
     align-items: center;
     color: #59677b;
-    font-size: 19rpx;
+    font-size: 18rpx;
     gap: 5rpx;
   }
 
@@ -363,6 +458,44 @@
     font-size: 21rpx;
   }
 
+  .reporting-form-control--picker,
+  .reporting-form-control--picker .is-placeholder {
+    font-size: 19rpx;
+  }
+
+  .reporting-form-control--invalid {
+    height: 77rpx;
+    margin-right: 0.5rpx;
+    margin-left: 0.5rpx;
+    border-color: #df5b50;
+    background: #fef9f6;
+  }
+
+  .reporting-form-page--validation
+    .reporting-form-field--currentValue
+    .reporting-form-control--invalid {
+    transform: translateY(1rpx);
+  }
+
+  .reporting-form-field--yearOnYear .reporting-form-control {
+    transform: translate(1rpx, 2rpx);
+  }
+
+  .reporting-form-field-error {
+    display: flex;
+    height: 22rpx;
+    align-items: center;
+    gap: 8rpx;
+    margin-top: 12rpx;
+    color: #db594c;
+    font-size: 14rpx;
+    line-height: 25rpx;
+  }
+
+  .reporting-form-field-error :deep(.uni-icons) {
+    transform: translateX(-1rpx);
+  }
+
   .reporting-form-field-separator {
     height: 2rpx;
     margin-top: 20rpx;
@@ -372,6 +505,10 @@
   .reporting-form-note-card {
     height: 541rpx;
     margin-top: 22rpx;
+  }
+
+  .reporting-form-page--validation .reporting-form-note-card {
+    margin-top: 24rpx;
   }
 
   .reporting-form-note {
@@ -386,6 +523,7 @@
   .reporting-form-note__label {
     color: #59677b;
     font-size: 17rpx;
+    transform: translate(1rpx, -1rpx);
   }
 
   .reporting-form-textarea {
@@ -398,8 +536,9 @@
     border-radius: 13rpx;
     background: #fafbfd;
     color: #10233f;
-    font-size: 19rpx;
+    font-size: 17rpx;
     line-height: 31rpx;
+    transform: translateY(-1rpx);
   }
 
   .reporting-form-upload {
@@ -413,19 +552,30 @@
     border: 2rpx dashed #cad5e3;
     border-radius: 13rpx;
     background: #fafbfd;
+    transform: translate(2rpx, -2rpx);
   }
 
   .reporting-form-upload__title {
     margin-top: 5rpx;
     color: #10233f;
-    font-size: 18rpx;
+    font-size: 17rpx;
     font-weight: 600;
+  }
+
+  .reporting-form-upload__icon {
+    display: flex;
+    width: 38rpx;
+    height: 38rpx;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4rpx;
+    background: #eef2ff;
   }
 
   .reporting-form-upload__hint {
     margin-top: 5rpx;
     color: #8c929c;
-    font-size: 14rpx;
+    font-size: 13rpx;
   }
 
   .reporting-form-actions {
@@ -434,6 +584,7 @@
     grid-template-columns: 240rpx 1fr;
     gap: 15rpx;
     margin-top: 26rpx;
+    transform: translate(1rpx, -1rpx);
   }
 
   .reporting-form-action,
@@ -447,7 +598,7 @@
     padding: 0;
     border-radius: 12rpx;
     background: #fff;
-    font-size: 20rpx;
+    font-size: 19rpx;
     line-height: 1;
   }
 
@@ -471,10 +622,25 @@
     box-shadow: 0 10rpx 22rpx rgba(235, 114, 57, 0.22);
     color: #fff;
     font-size: 25rpx;
-    font-weight: 650;
+    font-weight: 600;
   }
 
   .reporting-form-submit :deep(.uni-icons:last-child) {
     margin-left: -17rpx;
+  }
+
+  .reporting-form-example {
+    display: flex;
+    height: 68rpx;
+    align-items: center;
+    justify-content: center;
+    margin: 18rpx 0 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #1d63e9;
+    font-size: 20rpx;
+    line-height: 68rpx;
+    transform: translate(2rpx, 2rpx);
   }
 </style>

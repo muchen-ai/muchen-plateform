@@ -30,13 +30,16 @@ describe('prototype 35 empty reporting form page', () => {
     expect(fixture.sources).toEqual(['部门统计报表', '业务系统']);
   });
 
-  it('returns isolated immutable-friendly fixture copies', () => {
+  it('returns isolated deeply immutable fixture copies', () => {
     const first = createEmptyReportingFormFixture();
     const second = createEmptyReportingFormFixture();
 
-    first.fields[0] = { ...first.fields[0], value: '100' };
-    first.periods.push('2026年4月');
+    expect(() => {
+      first.fields[0] = { ...first.fields[0], value: '100' };
+    }).toThrow(TypeError);
+    expect(() => first.periods.push('2026年4月')).toThrow(TypeError);
 
+    expect(first.fields[0].value).toBe('');
     expect(second.fields[0].value).toBe('');
     expect(second.periods).toEqual(['2026年6月', '2026年5月']);
   });

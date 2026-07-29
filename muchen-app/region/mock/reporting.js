@@ -96,25 +96,46 @@ const emptyReportingFields = Object.freeze([
   }),
 ]);
 
-export const createEmptyReportingFormFixture = () => ({
-  task: {
-    title: '工业投资完成额',
-    status: '待填报',
-    department: '市工业和信息化局',
-    deadline: '2026-07-27 18:00',
-  },
-  fields: emptyReportingFields.map((field) => ({ ...field })),
-  periods: ['2026年6月', '2026年5月'],
-  sources: ['部门统计报表', '业务系统'],
-  note: '',
+const emptyReportingTask = Object.freeze({
+  title: '工业投资完成额',
+  status: '待填报',
+  department: '市工业和信息化局',
+  deadline: '2026-07-27 18:00',
 });
+
+const emptyReportingPeriods = Object.freeze(['2026年6月', '2026年5月']);
+const emptyReportingSources = Object.freeze(['部门统计报表', '业务系统']);
+
+export const createEmptyReportingFormFixture = () =>
+  Object.freeze({
+    task: Object.freeze({ ...emptyReportingTask }),
+    fields: Object.freeze(
+      emptyReportingFields.map((field) => Object.freeze({ ...field })),
+    ),
+    periods: Object.freeze([...emptyReportingPeriods]),
+    sources: Object.freeze([...emptyReportingSources]),
+    note: '',
+  });
 
 const requiredReportingFormKeys = Object.freeze(['currentValue', 'period', 'source']);
 
-export const getReportingSubmissionFeedback = (values) => {
-  const isComplete = requiredReportingFormKeys.every(
-    (key) => String(values?.[key] ?? '').trim().length > 0,
+const reportingValidationMessages = Object.freeze({
+  currentValue: '请输入本期数值',
+  period: '请选择统计周期',
+  source: '请选择数据来源',
+});
+
+export const getReportingValidationErrors = (values) =>
+  requiredReportingFormKeys.reduce(
+    (errors, key) =>
+      String(values?.[key] ?? '').trim().length > 0
+        ? errors
+        : { ...errors, [key]: reportingValidationMessages[key] },
+    {},
   );
+
+export const getReportingSubmissionFeedback = (values) => {
+  const isComplete = Object.keys(getReportingValidationErrors(values)).length === 0;
 
   return isComplete ? '演示环境暂未接入正式提交' : '请先完成必填项';
 };
