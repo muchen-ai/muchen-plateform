@@ -59,6 +59,66 @@ export const createEmptyDraft = () => ({
   },
 });
 
+const emptyReportingFields = Object.freeze([
+  Object.freeze({
+    key: 'currentValue',
+    label: '本期数值',
+    type: 'number',
+    required: true,
+    placeholder: '请输入数值',
+    suffix: '万元',
+    value: '',
+  }),
+  Object.freeze({
+    key: 'yearOnYear',
+    label: '同比增速',
+    type: 'number',
+    required: false,
+    placeholder: '请输入同比增速',
+    suffix: '%',
+    value: '',
+  }),
+  Object.freeze({
+    key: 'period',
+    label: '统计周期',
+    type: 'picker',
+    required: true,
+    placeholder: '请选择统计周期',
+    value: '',
+  }),
+  Object.freeze({
+    key: 'source',
+    label: '数据来源',
+    type: 'picker',
+    required: true,
+    placeholder: '请选择数据来源',
+    value: '',
+  }),
+]);
+
+export const createEmptyReportingFormFixture = () => ({
+  task: {
+    title: '工业投资完成额',
+    status: '待填报',
+    department: '市工业和信息化局',
+    deadline: '2026-07-27 18:00',
+  },
+  fields: emptyReportingFields.map((field) => ({ ...field })),
+  periods: ['2026年6月', '2026年5月'],
+  sources: ['部门统计报表', '业务系统'],
+  note: '',
+});
+
+const requiredReportingFormKeys = Object.freeze(['currentValue', 'period', 'source']);
+
+export const getReportingSubmissionFeedback = (values) => {
+  const isComplete = requiredReportingFormKeys.every(
+    (key) => String(values?.[key] ?? '').trim().length > 0,
+  );
+
+  return isComplete ? '演示环境暂未接入正式提交' : '请先完成必填项';
+};
+
 export const submitReport = (fixture, taskId) => ({
   ...fixture,
   tasks: fixture.tasks.map((task) =>

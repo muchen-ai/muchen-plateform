@@ -1,2 +1,480 @@
-<template><prototype-page-scaffold title="指标填报" /></template>
-<script setup>import PrototypePageScaffold from '@/region/components/prototype-page-scaffold.vue';</script>
+<template>
+  <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f8f9fc' }">
+    <view v-if="isEmptyScene" class="reporting-form-page">
+      <view class="reporting-form-header">
+        <view class="reporting-form-header__back" aria-label="返回" @tap="goBack">
+          <uni-icons type="back" size="36" color="#10233f" />
+        </view>
+        <view class="reporting-form-header__copy">
+          <text class="reporting-form-header__title">指标填报</text>
+          <text class="reporting-form-header__subtitle">{{ fixture.task.title }}</text>
+        </view>
+        <text class="reporting-form-header__tag">{{ fixture.task.status }}</text>
+      </view>
+
+      <view class="reporting-form-content">
+        <view class="reporting-task-summary">
+          <view class="reporting-task-summary__row">
+            <text class="reporting-task-summary__label">统计周期</text>
+            <text class="reporting-task-summary__value">请选择</text>
+          </view>
+          <view class="reporting-task-summary__row">
+            <text class="reporting-task-summary__label">责任部门</text>
+            <text class="reporting-task-summary__value">{{ fixture.task.department }}</text>
+          </view>
+          <view class="reporting-task-summary__deadline">
+            <uni-icons type="refreshempty" size="27" color="#eb6b3d" />
+            <text>截止时间：{{ fixture.task.deadline }}</text>
+          </view>
+        </view>
+
+        <view class="reporting-form-card reporting-form-data-card">
+          <view class="reporting-form-section-title">
+            <view class="reporting-form-section-title__bar" />
+            <text>本期数据</text>
+          </view>
+
+          <template v-for="(field, index) in fixture.fields" :key="field.key">
+            <view class="reporting-form-field">
+              <view class="reporting-form-field__label">
+                <text>{{ field.label }}</text>
+                <text v-if="field.required" class="reporting-form-field__required">*</text>
+              </view>
+
+              <view v-if="field.type === 'number'" class="reporting-form-control">
+                <input
+                  class="reporting-form-input"
+                  type="number"
+                  :value="formValues[field.key]"
+                  :placeholder="field.placeholder"
+                  placeholder-class="reporting-form-placeholder"
+                  @input="updateValue(field.key, $event)"
+                />
+                <text class="reporting-form-control__suffix">{{ field.suffix }}</text>
+              </view>
+
+              <picker
+                v-else
+                class="reporting-form-picker"
+                :range="field.key === 'period' ? fixture.periods : fixture.sources"
+                @change="selectOption(field.key, $event)"
+              >
+                <view class="reporting-form-control reporting-form-control--picker">
+                  <text :class="{ 'is-placeholder': !formValues[field.key] }">
+                    {{ formValues[field.key] || field.placeholder }}
+                  </text>
+                  <uni-icons type="bottom" size="28" color="#10233f" />
+                </view>
+              </picker>
+            </view>
+            <view
+              v-if="index < fixture.fields.length - 1"
+              class="reporting-form-field-separator"
+            />
+          </template>
+        </view>
+
+        <view class="reporting-form-card reporting-form-note-card">
+          <view class="reporting-form-section-title">
+            <view class="reporting-form-section-title__bar" />
+            <text>补充说明</text>
+          </view>
+          <view class="reporting-form-note">
+            <text class="reporting-form-note__label">数据说明</text>
+            <textarea
+              class="reporting-form-textarea"
+              :value="formValues.note"
+              placeholder="请说明数据变化原因或口径信息"
+              placeholder-class="reporting-form-placeholder"
+              @input="updateValue('note', $event)"
+            />
+          </view>
+          <view class="reporting-form-upload" role="button" @tap="showUploadFeedback">
+            <uni-icons type="upload" size="42" color="#276dec" />
+            <text class="reporting-form-upload__title">上传来源附件</text>
+            <text class="reporting-form-upload__hint">支持图片、PDF，单个文件不超过20MB</text>
+          </view>
+        </view>
+
+        <view class="reporting-form-actions">
+          <button class="reporting-form-action reporting-form-action--draft" @tap="saveDraft">
+            保存草稿
+          </button>
+          <button class="reporting-form-action reporting-form-action--camera" @tap="openCamera">
+            <uni-icons type="camera" size="30" color="#e77a3f" />
+            <text>拍照智能填报</text>
+          </button>
+        </view>
+        <button class="reporting-form-submit" @tap="submitForm">
+          <text>提交审核</text>
+          <uni-icons type="checkmarkempty" size="31" color="#ffffff" />
+          <uni-icons type="checkmarkempty" size="31" color="#ffffff" />
+        </button>
+      </view>
+    </view>
+  </s-layout>
+</template>
+
+<script setup>
+  import { computed, ref } from 'vue';
+  import { onLoad } from '@dcloudio/uni-app';
+  import sheep from '@/sheep';
+  import {
+    createEmptyReportingFormFixture,
+    getReportingSubmissionFeedback,
+  } from '@/region/mock/reporting';
+
+  const fixture = Object.freeze(createEmptyReportingFormFixture());
+  const prototypeScene = ref('empty');
+  const isEmptyScene = computed(() => prototypeScene.value === 'empty');
+  const formValues = ref(
+    Object.freeze({
+      currentValue: '',
+      yearOnYear: '',
+      period: '',
+      source: '',
+      note: '',
+    }),
+  );
+
+  const updateValue = (key, event) => {
+    formValues.value = Object.freeze({
+      ...formValues.value,
+      [key]: event.detail.value,
+    });
+  };
+
+  const selectOption = (key, event) => {
+    const options = key === 'period' ? fixture.periods : fixture.sources;
+    const selected = options[Number(event.detail.value)] || '';
+    formValues.value = Object.freeze({
+      ...formValues.value,
+      [key]: selected,
+    });
+  };
+
+  const showFeedback = (title) => {
+    uni.showToast({ title, icon: 'none' });
+  };
+
+  const saveDraft = () => showFeedback('草稿已保存');
+  const openCamera = () => showFeedback('拍照智能填报功能准备中');
+  const submitForm = () => showFeedback(getReportingSubmissionFeedback(formValues.value));
+  const showUploadFeedback = () => showFeedback('附件上传功能准备中');
+  const goBack = () => sheep.$router.back();
+
+  onLoad((options) => {
+    prototypeScene.value = options?.prototypeScene || 'empty';
+  });
+</script>
+
+<style lang="scss" scoped>
+  .reporting-form-page {
+    min-height: 1936rpx;
+    box-sizing: border-box;
+    background: #f8f9fc;
+    color: #10233f;
+    font-family:
+      'PingFang SC',
+      'Microsoft YaHei',
+      sans-serif;
+  }
+
+  .reporting-form-header {
+    position: relative;
+    display: flex;
+    height: 118rpx;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 2rpx solid #e3e7ed;
+    background: #fff;
+  }
+
+  .reporting-form-header__back {
+    position: absolute;
+    left: 24rpx;
+    display: flex;
+    width: 58rpx;
+    height: 64rpx;
+    align-items: center;
+  }
+
+  .reporting-form-header__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform: translateX(-36rpx);
+  }
+
+  .reporting-form-header__title {
+    font-size: 31rpx;
+    font-weight: 650;
+    letter-spacing: 1rpx;
+    line-height: 46rpx;
+  }
+
+  .reporting-form-header__subtitle {
+    color: #858d99;
+    font-size: 19rpx;
+    line-height: 28rpx;
+  }
+
+  .reporting-form-header__tag {
+    position: absolute;
+    right: 23rpx;
+    display: flex;
+    height: 38rpx;
+    align-items: center;
+    padding: 0 16rpx;
+    border: 2rpx solid #f2d9c7;
+    border-radius: 22rpx;
+    background: #fff8f2;
+    color: #c67849;
+    font-size: 20rpx;
+    font-weight: 600;
+  }
+
+  .reporting-form-content {
+    padding: 28rpx 23rpx 26rpx;
+  }
+
+  .reporting-task-summary,
+  .reporting-form-card {
+    box-sizing: border-box;
+    border: 2rpx solid #dce3eb;
+    border-radius: 22rpx;
+    background: #fff;
+    box-shadow: 0 5rpx 15rpx rgba(36, 64, 97, 0.025);
+  }
+
+  .reporting-task-summary {
+    height: 218rpx;
+    padding: 22rpx 22rpx 18rpx;
+  }
+
+  .reporting-task-summary__row {
+    display: flex;
+    height: 61rpx;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2rpx solid #e0e5eb;
+  }
+
+  .reporting-task-summary__label {
+    color: #7d8592;
+    font-size: 18rpx;
+  }
+
+  .reporting-task-summary__value {
+    color: #12233d;
+    font-size: 18rpx;
+    font-weight: 600;
+  }
+
+  .reporting-task-summary__deadline {
+    display: flex;
+    height: 54rpx;
+    align-items: center;
+    gap: 8rpx;
+    color: #e86d3d;
+    font-size: 17rpx;
+    transform: translateY(3rpx);
+  }
+
+  .reporting-form-card {
+    margin-top: 24rpx;
+    padding: 36rpx 24rpx 24rpx;
+  }
+
+  .reporting-form-data-card {
+    height: 733rpx;
+    margin-top: 20rpx;
+  }
+
+  .reporting-form-section-title {
+    display: flex;
+    height: 62rpx;
+    align-items: flex-start;
+    gap: 16rpx;
+    border-bottom: 2rpx solid #e0e5eb;
+    font-size: 30rpx;
+    font-weight: 650;
+    line-height: 36rpx;
+  }
+
+  .reporting-form-section-title__bar {
+    width: 6rpx;
+    height: 36rpx;
+    border-radius: 4rpx;
+    background: #2d6ff1;
+  }
+
+  .reporting-form-field {
+    padding-top: 18rpx;
+  }
+
+  .reporting-form-field__label {
+    display: flex;
+    height: 28rpx;
+    align-items: center;
+    color: #59677b;
+    font-size: 19rpx;
+    gap: 5rpx;
+  }
+
+  .reporting-form-field__required {
+    color: #ea6d47;
+  }
+
+  .reporting-form-control {
+    display: flex;
+    height: 75rpx;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 9rpx;
+    padding: 0 23rpx;
+    border: 2rpx solid #dce3eb;
+    border-radius: 13rpx;
+    background: #fafbfd;
+    color: #10233f;
+    font-size: 20rpx;
+  }
+
+  .reporting-form-input {
+    width: auto;
+    height: 70rpx;
+    flex: 1;
+    color: #10233f;
+    font-size: 21rpx;
+    line-height: 70rpx;
+  }
+
+  .reporting-form-control__suffix {
+    white-space: nowrap;
+  }
+
+  .reporting-form-control__suffix,
+  .reporting-form-control .is-placeholder,
+  :deep(.reporting-form-placeholder) {
+    color: #848b96;
+    font-size: 21rpx;
+  }
+
+  .reporting-form-field-separator {
+    height: 2rpx;
+    margin-top: 20rpx;
+    background: #e0e5eb;
+  }
+
+  .reporting-form-note-card {
+    height: 541rpx;
+    margin-top: 22rpx;
+  }
+
+  .reporting-form-note {
+    padding-top: 7rpx;
+  }
+
+  .reporting-form-note-card .reporting-form-section-title {
+    height: 42rpx;
+    border-bottom: 0;
+  }
+
+  .reporting-form-note__label {
+    color: #59677b;
+    font-size: 17rpx;
+  }
+
+  .reporting-form-textarea {
+    width: 100%;
+    height: 183rpx;
+    box-sizing: border-box;
+    margin-top: 7rpx;
+    padding: 19rpx 20rpx 22rpx;
+    border: 2rpx solid #dce3eb;
+    border-radius: 13rpx;
+    background: #fafbfd;
+    color: #10233f;
+    font-size: 19rpx;
+    line-height: 31rpx;
+  }
+
+  .reporting-form-upload {
+    display: flex;
+    height: 175rpx;
+    box-sizing: border-box;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 25rpx;
+    border: 2rpx dashed #cad5e3;
+    border-radius: 13rpx;
+    background: #fafbfd;
+  }
+
+  .reporting-form-upload__title {
+    margin-top: 5rpx;
+    color: #10233f;
+    font-size: 18rpx;
+    font-weight: 600;
+  }
+
+  .reporting-form-upload__hint {
+    margin-top: 5rpx;
+    color: #8c929c;
+    font-size: 14rpx;
+  }
+
+  .reporting-form-actions {
+    display: grid;
+    height: 73rpx;
+    grid-template-columns: 240rpx 1fr;
+    gap: 15rpx;
+    margin-top: 26rpx;
+  }
+
+  .reporting-form-action,
+  .reporting-form-submit {
+    display: flex;
+    height: 100%;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border-radius: 12rpx;
+    background: #fff;
+    font-size: 20rpx;
+    line-height: 1;
+  }
+
+  .reporting-form-action--draft {
+    border: 2rpx solid #cbd5e0;
+    color: #56647a;
+  }
+
+  .reporting-form-action--camera {
+    gap: 10rpx;
+    border: 2rpx solid #e4b081;
+    color: #df7740;
+  }
+
+  .reporting-form-submit {
+    height: 80rpx;
+    gap: 0;
+    margin-top: 23rpx;
+    border: 0;
+    background: #eb7239;
+    box-shadow: 0 10rpx 22rpx rgba(235, 114, 57, 0.22);
+    color: #fff;
+    font-size: 25rpx;
+    font-weight: 650;
+  }
+
+  .reporting-form-submit :deep(.uni-icons:last-child) {
+    margin-left: -17rpx;
+  }
+</style>
