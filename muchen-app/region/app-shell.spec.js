@@ -12,7 +12,7 @@ describe('regional application shell', () => {
     setActivePinia(createPinia());
   });
 
-  it('uses a local regional product configuration with five scaffold tabbar items', async () => {
+  it('uses a local regional product configuration with the three reference tabbar items', async () => {
     const { createRegionalAppConfig, createRegionalTemplate } = await import(
       './shared/app-config.js'
     );
@@ -22,10 +22,12 @@ describe('regional application shell', () => {
       share: { title: '区域智能问数' },
     });
     expect(createRegionalTemplate().basic.tabbar.items).toEqual([
-      expect.objectContaining({ text: '总览', url: '/pages/index/index' }),
-      expect.objectContaining({ text: '指标', url: '/pages/region/indicators' }),
-      expect.objectContaining({ text: '预警', url: '/pages/region/alerts' }),
-      expect.objectContaining({ text: '专题', url: '/pages/region/departments', icon: 'map' }),
+      expect.objectContaining({ text: '首页', url: '/pages/index/index' }),
+      expect.objectContaining({
+        text: 'AI问数',
+        url: '/pages/region/ai-assistant',
+        icon: 'chat',
+      }),
       expect.objectContaining({ text: '我的', url: '/pages/index/user' }),
     ]);
   });

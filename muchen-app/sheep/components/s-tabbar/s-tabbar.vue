@@ -32,7 +32,7 @@
             v-else-if="item.icon"
             :type="item.icon"
             :color="tabbar.style.activeColor"
-            size="20"
+            size="44"
           />
         </template>
         <template v-slot:inactive-icon>
@@ -45,7 +45,7 @@
             v-else-if="item.icon"
             :type="item.icon"
             :color="tabbar.style.color"
-            size="20"
+            size="44"
           />
         </template>
       </su-tabbar-item>
@@ -109,6 +109,7 @@
         width: 25px;
         height: 25px;
       }
+
     }
   }
 </style>

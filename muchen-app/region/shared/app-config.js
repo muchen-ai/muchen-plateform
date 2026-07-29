@@ -3,10 +3,8 @@ const PRODUCT_DESCRIPTION = '宏观经济数据决策服务';
 const DEFAULT_LOGO = '/static/logo.png';
 
 export const REGION_TABBAR_ITEMS = Object.freeze([
-  Object.freeze({ text: '总览', url: '/pages/index/index', icon: 'home' }),
-  Object.freeze({ text: '指标', url: '/pages/region/indicators', icon: 'list' }),
-  Object.freeze({ text: '预警', url: '/pages/region/alerts', icon: 'notification' }),
-  Object.freeze({ text: '专题', url: '/pages/region/departments', icon: 'map' }),
+  Object.freeze({ text: '首页', url: '/pages/index/index', icon: 'home' }),
+  Object.freeze({ text: 'AI问数', url: '/pages/region/ai-assistant', icon: 'chat' }),
   Object.freeze({ text: '我的', url: '/pages/index/user', icon: 'person' }),
 ]);
 

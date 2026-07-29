@@ -11,7 +11,6 @@ describe('regional collection reference visual contract', () => {
       'pages/region/indicators.vue',
       'pages/region/alerts.vue',
       'pages/region/departments.vue',
-      'pages/index/user.vue',
     ];
 
     primaryPages.forEach((file) => {
@@ -31,6 +30,20 @@ describe('regional collection reference visual contract', () => {
     expect(topbar).not.toContain('某市');
     expect(overview).not.toContain('某市');
     expect(topbar).toContain('notification');
+  });
+
+  it('uses the prototype 30 profile hero instead of the legacy regional topbar', () => {
+    const source = readSource('pages/index/user.vue');
+
+    [
+      'profile-hero',
+      'profile-identity',
+      'profile-stat-grid',
+      'urgent-task',
+      'service-card',
+      'navbar="none"',
+    ].forEach((fragment) => expect(source).toContain(fragment));
+    expect(source).not.toContain('<region-topbar');
   });
 
   it('uses the collection platform visual tokens and compact data primitives', () => {

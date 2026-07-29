@@ -206,7 +206,7 @@
       box-shadow: 0px -2px 4px 0px rgba(51, 51, 51, 0.06);
 
       &__item-wrapper {
-        height: 50px;
+        height: 110rpx;
         display: flex;
         justify-content: space-around;
         align-items: center;

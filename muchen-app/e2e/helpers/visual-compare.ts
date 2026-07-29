@@ -10,7 +10,10 @@ type ComparePrototypeImagesInput = {
   referenceName: string;
   consoleErrors: string[];
   unexpectedBackendRequests: string[];
+  maxDiffPixelRatio?: number;
 };
+
+const DEFAULT_MAX_DIFF_PIXEL_RATIO = 0.005;
 
 const ensureDirectory = (directory: string) => {
   fs.mkdirSync(directory, { recursive: true });
@@ -42,6 +45,7 @@ export const comparePrototypeImages = async ({
   referenceName,
   consoleErrors,
   unexpectedBackendRequests,
+  maxDiffPixelRatio = DEFAULT_MAX_DIFF_PIXEL_RATIO,
 }: ComparePrototypeImagesInput) => {
   const outputRoot = path.resolve(process.cwd(), 'e2e/visual');
   const actualDirectory = path.resolve(outputRoot, 'actual');
@@ -79,7 +83,7 @@ export const comparePrototypeImages = async ({
 
   const finalResult =
     sameSize &&
-    diffPixelRatio <= 0.005 &&
+    diffPixelRatio <= maxDiffPixelRatio &&
     consoleErrors.length === 0 &&
     unexpectedBackendRequests.length === 0
       ? 'passed'
@@ -90,6 +94,7 @@ export const comparePrototypeImages = async ({
     referenceSize: [reference.width, reference.height],
     actualSize: [actual.width, actual.height],
     diffPixelRatio,
+    maxDiffPixelRatio,
     consoleErrors: [...consoleErrors],
     unexpectedBackendRequests: [...unexpectedBackendRequests],
     finalResult,

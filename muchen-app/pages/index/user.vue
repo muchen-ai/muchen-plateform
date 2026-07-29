@@ -3,107 +3,104 @@
     title="我的"
     tabbar="/pages/index/user"
     navbar="none"
-    :bgStyle="pageBackground"
+    :bgStyle="{ backgroundColor: '#f5f7fb' }"
     onShareAppMessage
   >
-    <view class="region-page user-page">
+    <view class="profile-page">
       <view class="profile-hero">
-        <region-topbar
-          :period-value="regionStore.periodValue"
-          :show-notice-dot="false"
-          @period-change="changePeriod"
-          @notice="goRoute('/pages/region/alerts')"
-        />
-
-        <view class="profile-hero__identity">
-          <image class="avatar" :src="avatar" mode="aspectFill" />
-          <view class="profile-hero__copy">
-            <view class="nickname">{{ userName }}</view>
-            <view class="department">{{ department }}</view>
-            <view class="profile-hero__role">{{ roleText }}</view>
+        <view class="profile-hero__heading">
+          <text class="profile-hero__title">我的</text>
+          <view class="profile-notice" @tap="goRoute('/pages/region/messages')">
+            <uni-icons type="notification" size="34" color="#ffffff" />
+            <text class="profile-notice__badge">{{ profile.unreadMessages }}</text>
           </view>
-          <view class="profile-hero__readonly">
-            <uni-icons type="locked-filled" size="13" color="#143e73" />
-            <text>领导端只读</text>
+        </view>
+
+        <view class="profile-identity" @tap="goRoute('/pages/user/info')">
+          <view class="profile-avatar">
+            <uni-icons type="person" size="64" color="#ffffff" />
+          </view>
+          <view class="profile-identity__copy">
+            <text class="profile-identity__name">新星管理员</text>
+            <text class="profile-identity__role">区发改委 · 数据员</text>
+            <text class="profile-identity__workspace">白银市数据工作台</text>
+          </view>
+          <uni-icons type="right" size="25" color="#ffffff" />
+        </view>
+
+        <view class="profile-stat-grid">
+          <view v-for="item in profileStats" :key="item.label" class="profile-stat">
+            <text class="profile-stat__value">{{ item.value }}</text>
+            <text class="profile-stat__label">{{ item.label }}</text>
           </view>
         </view>
       </view>
 
       <view class="profile-content">
-        <view class="profile-section permission-section">
-          <view class="profile-section__title">我的权限</view>
-          <view v-if="permissionItems.length" class="permission-grid">
+        <view class="urgent-task">
+          <view class="urgent-task__heading">
+            <view class="urgent-task__label">
+              <text class="profile-glyph profile-glyph--urgent cicon-flash-on"></text>
+              <text>紧急任务</text>
+            </view>
+            <prototype-status-tag label="今日截止" tone="danger" />
+          </view>
+          <text class="urgent-task__title">工业投资完成额（2026年上半年）</text>
+          <text class="urgent-task__meta">市工业和信息化局 · 截止 18:00</text>
+          <button class="urgent-task__button" @tap="goRoute('/pages/region/reporting-form')">
+            <text>立即填报</text>
+            <uni-icons type="right" size="18" color="#ffffff" />
+          </button>
+        </view>
+
+        <view class="service-card">
+          <view class="service-card__heading">
+            <view class="service-card__marker"></view>
+            <text>常用服务</text>
+          </view>
+          <view class="service-list">
             <view
-              v-for="permission in permissionItems"
-              :key="permission.label"
-              class="permission-item"
+              v-for="item in commonServices"
+              :key="item.title"
+              class="service-row"
+              @tap="goRoute(item.url)"
             >
-              <view class="permission-item__icon">
-                <uni-icons :type="permission.icon" size="22" color="#476585" />
+              <view class="service-row__icon is-primary">
+                <text
+                  class="profile-glyph profile-glyph--service"
+                  :class="item.icon"
+                ></text>
               </view>
-              <view class="permission-item__label">{{ permission.label }}</view>
-              <view class="permission-item__value">{{ permission.value }}</view>
+              <view class="service-row__copy">
+                <text class="service-row__title">{{ item.title }}</text>
+                <text class="service-row__note">{{ item.note }}</text>
+              </view>
+              <uni-icons type="right" size="22" color="#102b4d" />
             </view>
           </view>
-          <s-empty
-            v-else
-            icon="/static/data-empty.png"
-            text="当前账号暂无权限信息"
-            paddingTop="30"
-          />
         </view>
 
-        <view class="profile-section">
-          <view class="profile-section__title">常用功能</view>
-          <uni-card class="profile-list-card" margin="0" padding="0" :is-shadow="false">
-            <uni-list :border="false">
-              <uni-list-item
-                v-for="item in commonFunctions"
-                :key="item.url"
-                :title="item.title"
-                :note="item.note"
-                :show-extra-icon="true"
-                :extra-icon="{ type: item.icon, color: '#476585', size: 17 }"
-                clickable
-                show-arrow
-                @click="goRoute(item.url)"
-              />
-            </uni-list>
-          </uni-card>
-        </view>
-
-        <view class="profile-section system-section">
-          <view class="profile-section__title">系统设置</view>
-          <uni-card class="profile-list-card" margin="0" padding="0" :is-shadow="false">
-            <uni-list :border="false">
-              <uni-list-item
-                title="登录账号"
-                :right-text="userName"
-                :show-extra-icon="true"
-                :extra-icon="{ type: 'person-filled', color: '#476585', size: 17 }"
-              />
-              <uni-list-item
-                title="所属部门"
-                :right-text="department"
-                :show-extra-icon="true"
-                :extra-icon="{ type: 'staff-filled', color: '#476585', size: 17 }"
-              />
-              <uni-list-item
-                title="关于本应用"
-                right-text="版本 1.0.0"
-                :show-extra-icon="true"
-                :extra-icon="{ type: 'info-filled', color: '#476585', size: 17 }"
-              />
-              <uni-list-item
-                title="退出当前账号"
-                :show-extra-icon="true"
-                :extra-icon="{ type: 'undo-filled', color: '#b34842', size: 17 }"
-                clickable
-                show-arrow
-                @click="logout"
-              />
-            </uni-list>
-          </uni-card>
+        <view class="service-card service-card--secondary">
+          <view class="service-list">
+            <view
+              v-for="item in settingsServices"
+              :key="item.title"
+              class="service-row"
+              @tap="goRoute(item.url)"
+            >
+              <view class="service-row__icon">
+                <text
+                  class="profile-glyph profile-glyph--service is-muted"
+                  :class="item.icon"
+                ></text>
+              </view>
+              <view class="service-row__copy">
+                <text class="service-row__title">{{ item.title }}</text>
+                <text class="service-row__note">{{ item.note }}</text>
+              </view>
+              <uni-icons type="right" size="22" color="#102b4d" />
+            </view>
+          </view>
         </view>
       </view>
     </view>
@@ -111,64 +108,66 @@
 </template>
 
 <script setup>
-  import { computed } from 'vue';
-  import { onShow, onPullDownRefresh } from '@dcloudio/uni-app';
+  import { onShow } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { showAuthModal } from '@/sheep/hooks/useModal';
-  import RegionTopbar from '@/region/components/region-topbar.vue';
-  import { normalizeRoleNames } from '@/region/shared/view-state';
+  import PrototypeStatusTag from '@/region/components/prototype-status-tag.vue';
+  import { createProfileFixture } from '@/region/mock/profile';
 
   uni.hideTabBar({ fail: () => {} });
 
-  const pageBackground = { backgroundColor: '#f4f7fb' };
   const userStore = sheep.$store('user');
-  const regionStore = sheep.$store('region');
-  const avatar = computed(() => userStore.userInfo.avatar || '/static/logo.png');
-  const userName = computed(
-    () =>
-      userStore.userInfo.nickname ||
-      userStore.userInfo.userName ||
-      userStore.userInfo.username ||
-      '系统管理员',
-  );
-  const department = computed(() => userStore.userInfo.deptName || '未分配部门');
-  const roleText = computed(
-    () => normalizeRoleNames(userStore.userInfo.roles).join('、') || '系统管理员',
-  );
-  const permissionItems = computed(() =>
-    userStore.isLogin
-      ? [
-          { label: '数据权限', value: '领导端只读', icon: 'locked-filled' },
-          { label: '指标权限', value: '按账号授权范围', icon: 'bars' },
-          { label: '部门权限', value: department.value, icon: 'staff-filled' },
-          { label: '预警权限', value: '仅查看已授权', icon: 'notification-filled' },
-        ]
-      : [],
-  );
-  const commonFunctions = Object.freeze([
+  const profile = Object.freeze(createProfileFixture());
+  const profileStats = Object.freeze([
+    Object.freeze({ label: '待填报', value: profile.pendingReports }),
+    Object.freeze({ label: '待审核', value: profile.pendingReviews }),
+    Object.freeze({ label: '待处置', value: profile.pendingDisposals }),
+    Object.freeze({ label: '本月完成', value: profile.completedThisMonth }),
+  ]);
+  const commonServices = Object.freeze([
     Object.freeze({
-      title: '数据简报',
-      note: '查看本期经济运行简报',
-      icon: 'compose',
-      url: '/pages/region/brief',
+      title: '消息中心',
+      note: '3条未读消息',
+      icon: 'cicon-mail-o',
+      url: '/pages/region/messages',
     }),
     Object.freeze({
-      title: '指标台账',
-      note: '查看指标数据和趋势',
-      icon: 'bars',
+      title: '我的填报',
+      note: '3项待填 · 2项待审核',
+      icon: 'cicon-event-list',
+      url: '/pages/region/reporting-tasks',
+    }),
+    Object.freeze({
+      title: '我的收藏',
+      note: '6个常用指标',
+      icon: 'cicon-equalizer',
       url: '/pages/region/indicators',
     }),
     Object.freeze({
-      title: '风险预警',
-      note: '查看风险记录与依据',
-      icon: 'notification-filled',
-      url: '/pages/region/alerts',
+      title: '知识库',
+      note: '政策与指标口径',
+      icon: 'cicon-book',
+      url: '/pages/region/news',
+    }),
+  ]);
+  const settingsServices = Object.freeze([
+    Object.freeze({
+      title: '数据权限',
+      note: '当前可查看市级授权数据',
+      icon: 'cicon-lock-o',
+      url: '/pages/region/indicators',
     }),
     Object.freeze({
-      title: '部门专题',
-      note: '查看部门专题与报送状态',
-      icon: 'map-filled',
-      url: '/pages/region/departments',
+      title: '反馈与帮助',
+      note: '产品问题与使用指南',
+      icon: 'cicon-info-o',
+      url: '/pages/public/richtext',
+    }),
+    Object.freeze({
+      title: '设置',
+      note: '通知、隐私与账号安全',
+      icon: 'cicon-settings-o',
+      url: '/pages/public/setting',
     }),
   ]);
 
@@ -181,184 +180,328 @@
   const goRoute = (url) => {
     if (ensureLogin()) sheep.$router.go(url);
   };
-  const changePeriod = (value) => regionStore.setPeriodValue(value);
-
-  const logout = async () => {
-    await userStore.logout();
-    showAuthModal('accountLogin');
-  };
 
   onShow(() => {
     if (ensureLogin()) userStore.updateUserData();
   });
-
-  onPullDownRefresh(async () => {
-    if (ensureLogin()) await userStore.updateUserData();
-    uni.stopPullDownRefresh();
-  });
 </script>
 
 <style lang="scss" scoped>
-  @import '@/region/shared/page.scss';
-
-  .user-page {
-    padding-top: 0;
-    padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  .profile-page {
+    min-height: 1840rpx;
+    box-sizing: border-box;
+    background: #fafbff;
+    color: #102646;
+    font-family:
+      'PingFang SC',
+      'Microsoft YaHei',
+      sans-serif;
   }
 
   .profile-hero {
-    position: relative;
-    min-height: 250rpx;
-    margin: 0 -20rpx;
-    overflow: hidden;
-    background: radial-gradient(circle at 100% 100%, rgba(32, 105, 202, 0.5), transparent 46%),
-      linear-gradient(135deg, #062357 0%, #0a3f85 100%);
+    height: 420rpx;
+    box-sizing: border-box;
+    padding: 47rpx 29rpx 32rpx;
+    background:
+      radial-gradient(ellipse 68% 52% at 50% 84%, rgba(111, 124, 201, 0.29) 0%, transparent 76%),
+      radial-gradient(ellipse 58% 62% at 0% 100%, rgba(56, 62, 151, 0.27) 0%, transparent 77%),
+      radial-gradient(ellipse 27% 49% at 73% 17%, rgba(38, 101, 190, 0.38) 0%, transparent 74%),
+      radial-gradient(ellipse 63% 92% at 59% 65%, rgba(20, 58, 153, 0.86) 0%, transparent 68%),
+      radial-gradient(ellipse 35% 70% at 94% 35%, rgba(57, 72, 135, 0.42) 0%, transparent 72%),
+      linear-gradient(122deg, #020a39 0%, #061753 49%, #293a6b 100%);
+    color: #fff;
   }
 
-  .profile-hero::after {
-    position: absolute;
-    right: -50rpx;
-    bottom: -112rpx;
-    width: 310rpx;
-    height: 210rpx;
-    border: 2rpx solid rgba(123, 190, 255, 0.2);
-    border-radius: 50%;
-    content: '';
-  }
-
-  .profile-hero__identity,
-  .profile-hero__readonly {
+  .profile-hero__heading,
+  .profile-identity,
+  .profile-notice,
+  .urgent-task__heading,
+  .urgent-task__label,
+  .service-card__heading,
+  .service-row,
+  .urgent-task__button {
     display: flex;
     align-items: center;
   }
 
-  .profile-hero__identity {
-    position: relative;
-    z-index: 2;
-    padding: 26rpx 28rpx 34rpx;
+  .profile-hero__heading {
+    justify-content: space-between;
   }
 
-  .avatar {
-    width: 92rpx;
-    height: 92rpx;
-    flex: none;
-    border: 5rpx solid rgba(255, 255, 255, 0.88);
-    border-radius: 50%;
-    background: #e8eef6;
-  }
-
-  .profile-hero__copy {
-    min-width: 0;
-    margin-left: 18rpx;
-  }
-
-  .nickname {
-    overflow: hidden;
-    color: #fff;
-    font-size: 30rpx;
+  .profile-hero__title {
+    font-size: 36rpx;
     font-weight: 700;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    letter-spacing: 2.5rpx;
   }
 
-  .department,
-  .profile-hero__role {
-    margin-top: 6rpx;
-    color: #d6e6fa;
+  .profile-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .profile-glyph--urgent {
+    color: #f47731;
+    font-size: 29rpx;
+  }
+
+  .profile-glyph--service {
+    color: #2363ee;
+    font-size: 39rpx;
+  }
+
+  .profile-glyph--service.is-muted {
+    color: #7d8eaa;
+  }
+
+  .profile-notice {
+    position: relative;
+    justify-content: center;
+    width: 56rpx;
+    height: 56rpx;
+  }
+
+  .profile-notice__badge {
+    position: absolute;
+    top: -12rpx;
+    right: -7rpx;
+    display: flex;
+    width: 34rpx;
+    height: 34rpx;
+    align-items: center;
+    justify-content: center;
+    border: 3rpx solid #1842a5;
+    border-radius: 50%;
+    background: #ea573c;
+    color: #fff;
+    font-size: 18rpx;
+    font-weight: 700;
+  }
+
+  .profile-identity {
+    margin-top: 33rpx;
+    align-items: flex-start;
+  }
+
+  .profile-avatar {
+    display: flex;
+    width: 101rpx;
+    height: 101rpx;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border: 2rpx solid rgba(255, 255, 255, 0.26);
+    border-radius: 30rpx;
+    background: rgba(255, 255, 255, 0.1);
+    margin-top: 7rpx;
+  }
+
+  .profile-identity__copy {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    margin-left: 26rpx;
+    margin-top: 0;
+  }
+
+  .profile-identity__name {
+    font-size: 32rpx;
+    font-weight: 600;
+    line-height: 46rpx;
+  }
+
+  .profile-identity__role {
+    margin-top: 2rpx;
+    color: rgba(255, 255, 255, 0.79);
     font-size: 20rpx;
   }
 
-  .profile-hero__readonly {
-    max-width: 190rpx;
-    gap: 6rpx;
-    margin-left: auto;
-    padding: 9rpx 14rpx;
-    border-radius: 999rpx;
-    background: #d9e9ff;
-    color: #143e73;
-    font-size: 19rpx;
-    white-space: nowrap;
+  .profile-identity__workspace {
+    margin-top: 14rpx;
+    color: rgba(255, 255, 255, 0.49);
+    font-size: 20rpx;
   }
 
-  .profile-content {
-    position: relative;
-    z-index: 3;
-    margin: -18rpx -4rpx 0;
-    padding: 0 4rpx;
-    border-radius: 20rpx 20rpx 0 0;
-    background: #f4f7fb;
-  }
-
-  .profile-section {
-    padding-top: 20rpx;
-  }
-
-  .profile-section__title {
-    margin-bottom: 12rpx;
-    padding-left: 4rpx;
-    color: #1d3959;
-    font-size: 24rpx;
-    font-weight: 700;
-  }
-
-  .permission-grid {
+  .profile-stat-grid {
     display: grid;
+    height: 99rpx;
+    margin-top: 32rpx;
     overflow: hidden;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    border: 1rpx solid #dce5ef;
-    border-radius: 12rpx;
-    background: #fff;
-    box-shadow: 0 7rpx 18rpx rgba(25, 61, 104, 0.06);
+    border: 2rpx solid rgba(255, 255, 255, 0.16);
+    border-radius: 22rpx;
+    background: rgba(255, 255, 255, 0.08);
   }
 
-  .permission-item {
-    min-width: 0;
-    padding: 20rpx 7rpx 17rpx;
-    border-right: 1rpx solid #e7edf4;
-    text-align: center;
-  }
-
-  .permission-item:last-child {
-    border-right: 0;
-  }
-
-  .permission-item__icon {
+  .profile-stat {
+    position: relative;
     display: flex;
-    height: 42rpx;
+    min-width: 0;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
   }
 
-  .permission-item__label {
-    margin-top: 6rpx;
-    color: #344e6b;
+  .profile-stat + .profile-stat {
+    border-left: 1rpx solid rgba(255, 255, 255, 0.17);
+  }
+
+  .profile-stat__value {
+    font-size: 34rpx;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .profile-stat__label {
+    margin-top: 10rpx;
+    color: rgba(255, 255, 255, 0.62);
     font-size: 19rpx;
+  }
+
+  .profile-content {
+    padding: 28rpx 23rpx 85rpx;
+  }
+
+  .urgent-task {
+    min-height: 229rpx;
+    box-sizing: border-box;
+    padding: 21rpx 25rpx 25rpx;
+    border: 2rpx solid #edcfb3;
+    border-radius: 20rpx;
+    background:
+      radial-gradient(circle at 0% 5%, rgba(237, 226, 216, 0.33), transparent 38%),
+      linear-gradient(112deg, #faf9f7 0%, #fffaf6 60%, #fff8ec 100%);
+  }
+
+  .urgent-task__heading {
+    justify-content: space-between;
+  }
+
+  .urgent-task__label {
+    gap: 9rpx;
+    color: #e16e33;
+    font-size: 23rpx;
+    font-weight: 500;
+  }
+
+  .urgent-task__title,
+  .urgent-task__meta {
+    display: block;
+  }
+
+  .urgent-task__title {
+    margin-top: 21rpx;
+    font-size: 25rpx;
+    font-weight: 500;
+  }
+
+  .urgent-task__meta {
+    margin-top: 8rpx;
+    color: #8a929e;
+    font-size: 19rpx;
+  }
+
+  .urgent-task__button {
+    width: 143rpx;
+    height: 53rpx;
+    margin: 12rpx 0 0;
+    justify-content: center;
+    gap: 5rpx;
+    border: 0;
+    border-radius: 11rpx;
+    background: #f17333;
+    color: #fff;
+    font-size: 20rpx;
+    line-height: 53rpx;
+  }
+
+  .urgent-task__button::after {
+    border: 0;
+  }
+
+  .service-card {
+    margin-top: 23rpx;
+    overflow: hidden;
+    border: 2rpx solid #e1e8f0;
+    border-radius: 22rpx;
+    background: #fff;
+  }
+
+  .service-card--secondary {
+    margin-top: 24rpx;
+  }
+
+  .service-card--secondary .service-list {
+    padding-top: 24rpx;
+    padding-bottom: 18rpx;
+  }
+
+  .service-card__heading {
+    height: 94rpx;
+    padding: 0 24rpx;
+    gap: 14rpx;
+    font-size: 30rpx;
+    font-weight: 500;
+  }
+
+  .service-card__marker {
+    width: 6rpx;
+    height: 35rpx;
+    border-radius: 4rpx;
+    background: #2f6cff;
+  }
+
+  .service-list {
+    padding: 0 33rpx;
+  }
+
+  .service-card:not(.service-card--secondary) .service-list {
+    padding-bottom: 21rpx;
+  }
+
+  .service-row {
+    min-height: 107rpx;
+    box-sizing: border-box;
+    border-bottom: 1rpx solid #dce4ec;
+  }
+
+  .service-row:last-child {
+    border-bottom: 0;
+  }
+
+  .service-row__icon {
+    display: flex;
+    width: 67rpx;
+    height: 67rpx;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 17rpx;
+    background: #f3f5f8;
+  }
+
+  .service-row__icon.is-primary {
+    background: #f1f5ff;
+  }
+
+  .service-row__copy {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    margin-left: 22rpx;
+  }
+
+  .service-row__title {
+    font-size: 21rpx;
     font-weight: 600;
   }
 
-  .permission-item__value {
-    overflow: hidden;
-    margin-top: 5rpx;
-    color: #8492a3;
-    font-size: 16rpx;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .system-section {
-    padding-bottom: 0;
-  }
-
-  :deep(.profile-list-card .uni-card) {
-    overflow: hidden;
-    border-color: #dce5ef;
-    border-radius: 12rpx;
-    box-shadow: 0 7rpx 18rpx rgba(25, 61, 104, 0.05);
-  }
-
-  :deep(.profile-list-card .uni-list-item__container) {
-    min-height: 70rpx;
-    padding-top: 13rpx;
-    padding-bottom: 13rpx;
+  .service-row__note {
+    margin-top: 6rpx;
+    color: #8a94a2;
+    font-size: 17rpx;
   }
 </style>

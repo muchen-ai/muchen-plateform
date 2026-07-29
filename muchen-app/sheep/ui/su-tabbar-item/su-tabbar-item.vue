@@ -221,8 +221,8 @@
     }
 
     &__text {
-      margin-top: 2px;
-      font-size: 12px;
+      margin-top: 5rpx;
+      font-size: 20rpx;
       color: var(--textSize);
     }
   }
