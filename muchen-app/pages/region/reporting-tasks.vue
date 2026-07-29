@@ -32,22 +32,33 @@
             v-for="task in visibleTasks"
             :key="task.id"
             class="reporting-task-card"
+            :class="{ 'reporting-review-card': task.status === 'review' }"
           >
             <view class="reporting-task-card__meta">
               <text
                 class="reporting-task-card__tag"
-                :class="{ 'is-urgent': task.severity === '紧急' }"
+                :class="{
+                  'is-urgent': task.severity === '紧急',
+                  'is-review': task.status === 'review',
+                }"
               >
-                {{ task.severity }}
+                {{ task.status === 'review' ? task.reviewStatus : task.severity }}
               </text>
               <text class="reporting-task-card__period">{{ task.period }}</text>
             </view>
             <text class="reporting-task-card__title">{{ task.title }}</text>
             <view class="reporting-task-card__deadline">
               <uni-icons type="calendar" size="27" color="#7c8491" />
-              <text>{{ task.deadline }}</text>
+              <text>{{ task.status === 'review' ? `提交于 ${task.submittedAt}` : task.deadline }}</text>
             </view>
-            <button class="reporting-task-card__button" @tap="openReportingForm(task)">
+            <view v-if="task.status === 'review'" class="reporting-review-card__progress">
+              <text class="reporting-review-card__step is-complete">已提交</text>
+              <view class="reporting-review-card__connector" />
+              <text class="reporting-review-card__step is-current">部门审核</text>
+              <view class="reporting-review-card__connector" />
+              <text class="reporting-review-card__step">归集入库</text>
+            </view>
+            <button v-else class="reporting-task-card__button" @tap="openReportingForm(task)">
               <text>进入填报</text>
               <uni-icons type="right" size="25" color="#ffffff" />
             </button>
@@ -257,6 +268,12 @@
     color: #d54b4b;
   }
 
+  .reporting-task-card__tag.is-review {
+    border-color: #cbdafa;
+    background: #f1f5ff;
+    color: #2164df;
+  }
+
   .reporting-task-card__period {
     color: #7e8793;
     font-size: 16rpx;
@@ -301,4 +318,39 @@
   .reporting-task-card__button::after {
     border: 0;
   }
+
+  .reporting-review-card {
+    height: 220rpx;
+  }
+
+  .reporting-review-card__progress {
+    display: grid;
+    align-items: center;
+    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr) max-content;
+    gap: 8rpx;
+    margin-top: 20rpx;
+  }
+
+  .reporting-review-card__step {
+    color: #7e8793;
+    font-size: 17rpx;
+    line-height: 26rpx;
+    white-space: nowrap;
+  }
+
+  .reporting-review-card__step.is-complete {
+    color: #4d9c88;
+  }
+
+  .reporting-review-card__step.is-current {
+    color: #2364df;
+    font-weight: 600;
+  }
+
+  .reporting-review-card__connector {
+    height: 4rpx;
+    border-radius: 2rpx;
+    background: #dce3eb;
+  }
+
 </style>

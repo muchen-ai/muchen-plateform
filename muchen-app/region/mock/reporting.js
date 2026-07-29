@@ -27,11 +27,20 @@ const reportingTasks = Object.freeze([
     deadline: '截止 07-31 18:00',
   }),
   Object.freeze({
-    id: 'task-2026-06-development',
-    title: '2026 年 6 月重点项目投资填报',
-    department: '兰州市发展和改革委员会',
+    id: 'task-2026-06-industry-growth',
+    title: '规上工业增加值增速',
     status: 'review',
-    deadline: '2026-07-24 18:00',
+    reviewStatus: '部门审核中',
+    period: '2026年6月',
+    submittedAt: '07-26 16:20',
+  }),
+  Object.freeze({
+    id: 'task-2026-06-market-entities',
+    title: '市场主体新增数量',
+    status: 'review',
+    reviewStatus: '预计今日完成',
+    period: '2026年6月',
+    submittedAt: '07-25 10:12',
   }),
 ]);
 
