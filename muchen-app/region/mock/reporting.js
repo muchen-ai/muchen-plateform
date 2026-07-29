@@ -1,10 +1,30 @@
 const reportingTasks = Object.freeze([
   Object.freeze({
     id: 'task-2026-06-statistics',
-    title: '2026 年 6 月宏观经济指标填报',
+    title: '工业投资完成额',
     department: '兰州市统计局',
     status: 'pending',
-    deadline: '2026-07-25 18:00',
+    severity: '紧急',
+    period: '2026年上半年',
+    deadline: '截止 今日 18:00',
+  }),
+  Object.freeze({
+    id: 'task-2026-06-budget',
+    title: '一般公共预算收入',
+    department: '兰州市财政局',
+    status: 'pending',
+    severity: '待填',
+    period: '2026年6月',
+    deadline: '截止 07-29 18:00',
+  }),
+  Object.freeze({
+    id: 'task-2026-06-major-project',
+    title: '省列重大项目完成投资',
+    department: '兰州市发展和改革委员会',
+    status: 'pending',
+    severity: '待填',
+    period: '2026年6月',
+    deadline: '截止 07-31 18:00',
   }),
   Object.freeze({
     id: 'task-2026-06-development',
@@ -17,6 +37,7 @@ const reportingTasks = Object.freeze([
 
 export const createReportingFixture = () => ({
   tasks: reportingTasks.map((task) => ({ ...task })),
+  counts: { pending: 3, review: 2, completed: 12 },
   drafts: {},
   reminder: null,
 });
