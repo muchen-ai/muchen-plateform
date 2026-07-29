@@ -1,17 +1,17 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f8f9fc' }">
-    <view class="reporting-tasks-page">
+    <view class="reporting-tasks-page" :class="{ 'is-submitted-scene': isSubmittedScene }">
       <view class="reporting-header">
         <view class="reporting-header__back" @tap="goBack">
-          <uni-icons type="left" size="34" color="#10233f" />
+          <uni-icons :type="isSubmittedScene ? 'arrow-left' : 'left'" size="34" color="#10233f" />
         </view>
         <view class="reporting-header__copy">
           <text class="reporting-header__title">我的填报</text>
-          <text class="reporting-header__subtitle">当前账号的指标填报任务</text>
+          <text class="reporting-header__subtitle">{{ headerSubtitle }}</text>
         </view>
       </view>
 
-      <view class="reporting-content">
+      <view class="reporting-content" :class="{ 'is-submitted-scene': isSubmittedScene }">
         <view class="reporting-tabs" role="tablist">
           <view
             v-for="tab in tabs"
@@ -27,12 +27,21 @@
           </view>
         </view>
 
-        <view class="reporting-task-list">
+        <view v-if="isSubmittedScene" class="reporting-submitted-notice">
+          <view class="reporting-submitted-notice__icon">
+            <uni-icons type="checkmarkempty" size="25" color="#ffffff" />
+          </view>
+          <text>“工业投资完成额”已提交，待填报从3项变为2项，待审核增至3项。</text>
+        </view>
+
+        <view class="reporting-task-list" :class="{ 'is-submitted-scene': isSubmittedScene }">
           <view
             v-for="task in visibleTasks"
             :key="task.id"
             class="reporting-task-card"
             :class="{ 'reporting-review-card': task.status === 'review' }"
+            :role="task.status === 'review' ? 'button' : undefined"
+            @tap="openTaskDetail(task)"
           >
             <view class="reporting-task-card__meta">
               <text
@@ -48,8 +57,13 @@
             </view>
             <text class="reporting-task-card__title">{{ task.title }}</text>
             <view class="reporting-task-card__deadline">
-              <uni-icons type="calendar" size="27" color="#7c8491" />
-              <text>{{ task.status === 'review' ? `提交于 ${task.submittedAt}` : task.deadline }}</text>
+              <uni-icons v-if="isSubmittedScene" type="calendar" size="30" color="#7c8491" />
+              <template v-else>
+                <uni-icons type="calendar" size="27" color="#7c8491" />
+              </template>
+              <text>{{
+                task.status === 'review' ? `提交于 ${task.submittedAt}` : task.deadline
+              }}</text>
             </view>
             <view v-if="task.status === 'review'" class="reporting-review-card__progress">
               <text class="reporting-review-card__step is-complete">已提交</text>
@@ -58,7 +72,11 @@
               <view class="reporting-review-card__connector" />
               <text class="reporting-review-card__step">归集入库</text>
             </view>
-            <button v-else class="reporting-task-card__button" @tap="openReportingForm(task)">
+            <button
+              v-else-if="task.status === 'pending'"
+              class="reporting-task-card__button"
+              @tap="openReportingForm(task)"
+            >
               <text>进入填报</text>
               <uni-icons type="right" size="25" color="#ffffff" />
             </button>
@@ -74,21 +92,31 @@
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { PrototypeGateway } from '@/region/mock';
+  import { createSubmittedTaskListFixture } from '@/region/mock/submitted-tasks';
 
   const tabs = Object.freeze([
     Object.freeze({ value: 'pending', label: '待填报' }),
     Object.freeze({ value: 'review', label: '待审核' }),
     Object.freeze({ value: 'completed', label: '已完成' }),
   ]);
+  const supportedPrototypeScenes = Object.freeze(['pending', 'review', 'completed', 'submitted']);
   const tasks = ref([]);
   const taskCounts = ref({ pending: 0, review: 0, completed: 0 });
   const activeStatus = ref('pending');
+  const prototypeScene = ref('pending');
+  const isSubmittedScene = computed(() => prototypeScene.value === 'submitted');
+  const headerSubtitle = computed(() =>
+    isSubmittedScene.value ? '提交后任务状态已同步' : '当前账号的指标填报任务',
+  );
   const visibleTasks = computed(() =>
     tasks.value.filter((task) => task.status === activeStatus.value),
   );
 
-  const loadTasks = async () => {
-    const fixture = await PrototypeGateway.getReportingTasks();
+  const loadTasks = async (scene) => {
+    const fixture =
+      scene === 'submitted'
+        ? createSubmittedTaskListFixture()
+        : await PrototypeGateway.getReportingTasks();
     tasks.value = fixture.tasks.map((task) => Object.freeze({ ...task }));
     taskCounts.value = { ...fixture.counts };
   };
@@ -104,14 +132,24 @@
     });
   };
 
+  const openTaskDetail = (task) => {
+    if (task.status !== 'review') return;
+
+    sheep.$router.go('/pages/region/reporting-form', {
+      taskId: task.id,
+      prototypeScene: task.detailScene || 'empty',
+    });
+  };
+
   const goBack = () => sheep.$router.back();
 
-  onLoad((options) => {
-    if (['pending', 'review', 'completed'].includes(options?.prototypeScene)) {
-      activeStatus.value = options.prototypeScene;
-    }
+  onLoad(async (options) => {
+    const requestedScene = options?.prototypeScene || 'pending';
+    const scene = supportedPrototypeScenes.includes(requestedScene) ? requestedScene : 'pending';
+    prototypeScene.value = scene;
+    activeStatus.value = scene === 'submitted' ? 'review' : scene;
+    await loadTasks(scene);
   });
-  loadTasks();
 </script>
 
 <style lang="scss" scoped>
@@ -120,10 +158,7 @@
     box-sizing: border-box;
     background: #f8f9fc;
     color: #10233f;
-    font-family:
-      'PingFang SC',
-      'Microsoft YaHei',
-      sans-serif;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
   }
 
   .reporting-header {
@@ -167,6 +202,24 @@
 
   .reporting-content {
     padding: 28rpx 23rpx 100rpx;
+  }
+
+  .reporting-content.is-submitted-scene {
+    padding-top: 26rpx;
+  }
+
+  .reporting-tasks-page.is-submitted-scene .reporting-header__copy {
+    transform: translate(-35rpx, 2rpx);
+  }
+
+  .reporting-tasks-page.is-submitted-scene .reporting-header__title {
+    font-size: 32rpx;
+    font-weight: 600;
+    transform: translate(3rpx, -3rpx);
+  }
+
+  .reporting-tasks-page.is-submitted-scene .reporting-header__subtitle {
+    font-weight: 300;
   }
 
   .reporting-tabs {
@@ -231,6 +284,100 @@
     flex-direction: column;
     gap: 20rpx;
     margin-top: 24rpx;
+  }
+
+  .reporting-task-list.is-submitted-scene {
+    gap: 17rpx;
+    margin-top: 23rpx;
+  }
+
+  .reporting-submitted-notice {
+    display: flex;
+    height: 80rpx;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 14rpx;
+    margin-top: 21rpx;
+    padding: 0 24rpx;
+    border: 2rpx solid #cce2db;
+    border-radius: 17rpx;
+    background: #effaf7;
+    color: #4d9c88;
+    font-size: 17rpx;
+    line-height: 28rpx;
+  }
+
+  .reporting-submitted-notice__icon {
+    display: flex;
+    width: 30rpx;
+    height: 30rpx;
+    flex: 0 0 30rpx;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #4fb19d;
+  }
+
+  .reporting-submitted-notice > text {
+    font-weight: 300;
+    transform: translateY(2rpx);
+  }
+
+  .reporting-content.is-submitted-scene .reporting-tab {
+    font-size: 19rpx;
+    font-weight: 300;
+  }
+
+  .reporting-content.is-submitted-scene .reporting-tab.is-active {
+    font-weight: 600;
+  }
+
+  .reporting-content.is-submitted-scene .reporting-tab::after {
+    right: 45rpx;
+    left: 45rpx;
+  }
+
+  .reporting-content.is-submitted-scene .reporting-tab__count {
+    font-size: 16rpx;
+    font-weight: 400;
+  }
+
+  .reporting-content.is-submitted-scene .reporting-task-card {
+    padding: 23rpx 23rpx 22rpx;
+  }
+
+  .reporting-content.is-submitted-scene .reporting-task-card__tag {
+    padding: 0 13rpx;
+    font-size: 17rpx;
+  }
+
+  .reporting-content.is-submitted-scene .reporting-task-card__period {
+    font-size: 15rpx;
+    font-weight: 300;
+  }
+
+  .reporting-content.is-submitted-scene .reporting-task-card__title {
+    margin-top: 18rpx;
+    font-size: 25rpx;
+    font-weight: 600;
+  }
+
+  .reporting-content.is-submitted-scene .reporting-task-card__deadline {
+    font-size: 16rpx;
+    font-weight: 300;
+  }
+
+  .reporting-content.is-submitted-scene .reporting-review-card__progress {
+    margin-top: 20rpx;
+  }
+
+  .reporting-content.is-submitted-scene .reporting-review-card__step {
+    font-size: 14rpx;
+    font-weight: 300;
+  }
+
+  .reporting-content.is-submitted-scene .reporting-review-card__step.is-current {
+    font-weight: 500;
   }
 
   .reporting-task-card {
@@ -352,5 +499,4 @@
     border-radius: 2rpx;
     background: #dce3eb;
   }
-
 </style>
