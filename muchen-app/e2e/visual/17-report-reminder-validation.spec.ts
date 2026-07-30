@@ -92,6 +92,12 @@ test('prototype 17 restores channels and returns with keyboard only', async ({ p
   const diagnostics = attachDiagnostics(page);
   await openPrototypeScene(page, '17-reminder-validation');
 
+  const confirmButton = page.getByRole('button', { name: '确认发送催办' });
+  await confirmButton.focus();
+  await page.keyboard.press('Space');
+  await expect(page).toHaveURL(/\/pages\/region\/report-reminder\?.*prototypeScene=validation/);
+  await expect(page.getByText('请至少选择一种通知方式', { exact: true })).toBeVisible();
+
   const restoreButton = page.getByRole('button', { name: '恢复已选择渠道' });
   await restoreButton.focus();
   await page.keyboard.press('Enter');
