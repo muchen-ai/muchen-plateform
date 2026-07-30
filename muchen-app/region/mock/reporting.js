@@ -117,6 +117,36 @@ export const createEmptyReportingFormFixture = () =>
     note: '',
   });
 
+const completedReportingTask = Object.freeze({
+  title: '工业投资完成额',
+  status: '校验通过',
+  period: '2026年上半年',
+  department: '市工业和信息化局',
+  deadline: '2026-07-27 18:00',
+});
+
+const completedReportingFields = Object.freeze([
+  Object.freeze({ ...emptyReportingFields[0], value: '85640' }),
+  Object.freeze({ ...emptyReportingFields[1], value: '8.4' }),
+  Object.freeze({ ...emptyReportingFields[2], value: '2026年上半年' }),
+  Object.freeze({ ...emptyReportingFields[3], value: '工业投资统计月报' }),
+]);
+
+const completedReportingPeriods = Object.freeze(['2026年上半年', '2026年6月']);
+const completedReportingSources = Object.freeze(['工业投资统计月报', '部门统计报表']);
+
+export const createCompletedReportingFormFixture = () =>
+  Object.freeze({
+    task: Object.freeze({ ...completedReportingTask }),
+    fields: Object.freeze(
+      completedReportingFields.map((field) => Object.freeze({ ...field })),
+    ),
+    periods: Object.freeze([...completedReportingPeriods]),
+    sources: Object.freeze([...completedReportingSources]),
+    note: '已完成内部核验，数据与统计月报一致。',
+    validationMessage: '格式校验通过：数值、周期、来源均已填写',
+  });
+
 const requiredReportingFormKeys = Object.freeze(['currentValue', 'period', 'source']);
 
 const reportingValidationMessages = Object.freeze({

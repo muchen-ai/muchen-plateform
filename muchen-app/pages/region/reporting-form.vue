@@ -3,7 +3,10 @@
     <view
       v-if="isReportingScene"
       class="reporting-form-page"
-      :class="{ 'reporting-form-page--validation': hasValidationErrors }"
+      :class="{
+        'reporting-form-page--validation': hasValidationErrors,
+        'reporting-form-page--completed': isCompletedScene,
+      }"
     >
       <view class="reporting-form-header">
         <view
@@ -21,14 +24,19 @@
           <text class="reporting-form-header__title">指标填报</text>
           <text class="reporting-form-header__subtitle">{{ fixture.task.title }}</text>
         </view>
-        <text class="reporting-form-header__tag">{{ fixture.task.status }}</text>
+        <text
+          class="reporting-form-header__tag"
+          :class="{ 'reporting-form-header__tag--completed': isCompletedScene }"
+        >
+          {{ fixture.task.status }}
+        </text>
       </view>
 
       <view class="reporting-form-content">
         <view class="reporting-task-summary">
           <view class="reporting-task-summary__row">
             <text class="reporting-task-summary__label">统计周期</text>
-            <text class="reporting-task-summary__value">请选择</text>
+            <text class="reporting-task-summary__value">{{ summaryPeriod }}</text>
           </view>
           <view class="reporting-task-summary__row">
             <text class="reporting-task-summary__label">责任部门</text>
@@ -133,16 +141,41 @@
           </view>
         </view>
 
+        <view v-if="isCompletedScene" class="reporting-form-validation-status">
+          <view class="reporting-form-validation-status__icon">
+            <uni-icons type="checkmarkempty" size="24" color="#ffffff" />
+          </view>
+          <text>{{ fixture.validationMessage }}</text>
+        </view>
+
         <view class="reporting-form-actions">
-          <button class="reporting-form-action reporting-form-action--draft" @tap="saveDraft">
+          <button
+            class="reporting-form-action reporting-form-action--draft"
+            tabindex="0"
+            @tap="saveDraft"
+            @keydown.enter.prevent="saveDraft"
+            @keydown.space.prevent="saveDraft"
+          >
             保存草稿
           </button>
-          <button class="reporting-form-action reporting-form-action--camera" @tap="openCamera">
+          <button
+            class="reporting-form-action reporting-form-action--camera"
+            tabindex="0"
+            @tap="openCamera"
+            @keydown.enter.prevent="openCamera"
+            @keydown.space.prevent="openCamera"
+          >
             <uni-icons type="camera" size="30" color="#e77a3f" />
             <text>拍照智能填报</text>
           </button>
         </view>
-        <button class="reporting-form-submit" @tap="submitForm">
+        <button
+          class="reporting-form-submit"
+          tabindex="0"
+          @tap="submitForm"
+          @keydown.enter.prevent="submitForm"
+          @keydown.space.prevent="submitForm"
+        >
           <text>提交审核</text>
           <uni-icons type="checkmarkempty" size="31" color="#ffffff" />
           <uni-icons type="checkmarkempty" size="31" color="#ffffff" />
@@ -169,28 +202,34 @@
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import {
+    createCompletedReportingFormFixture,
     createEmptyReportingFormFixture,
     getReportingSubmissionFeedback,
     getReportingValidationErrors,
   } from '@/region/mock/reporting';
 
-  const fixture = Object.freeze(createEmptyReportingFormFixture());
+  const emptyFixture = createEmptyReportingFormFixture();
+  const completedFixture = createCompletedReportingFormFixture();
   const prototypeScene = ref('empty');
   const isEmptyScene = computed(() => prototypeScene.value === 'empty');
   const isValidationScene = computed(() => prototypeScene.value === 'validation');
-  const isReportingScene = computed(() => isEmptyScene.value || isValidationScene.value);
-  const formValues = ref(
-    Object.freeze({
-      currentValue: '',
-      yearOnYear: '',
-      period: '',
-      source: '',
-      note: '',
-    }),
+  const isCompletedScene = computed(() => prototypeScene.value === 'manual-complete');
+  const isReportingScene = computed(
+    () => isEmptyScene.value || isValidationScene.value || isCompletedScene.value,
   );
+  const fixture = computed(() =>
+    isCompletedScene.value ? completedFixture : emptyFixture,
+  );
+  const createFormValues = (targetFixture) =>
+    Object.freeze({
+      ...Object.fromEntries(targetFixture.fields.map((field) => [field.key, field.value])),
+      note: targetFixture.note,
+    });
+  const formValues = ref(createFormValues(emptyFixture));
   const validationErrors = ref(Object.freeze({}));
   const validationActive = ref(false);
   const hasValidationErrors = computed(() => Object.keys(validationErrors.value).length > 0);
+  const summaryPeriod = computed(() => fixture.value.task.period || '请选择');
 
   const revalidateActiveForm = (nextValues) => {
     if (!validationActive.value) return;
@@ -207,7 +246,7 @@
   };
 
   const selectOption = (key, event) => {
-    const options = key === 'period' ? fixture.periods : fixture.sources;
+    const options = key === 'period' ? fixture.value.periods : fixture.value.sources;
     const selected = options[Number(event.detail.value)] || '';
     const nextValues = Object.freeze({
       ...formValues.value,
@@ -225,15 +264,29 @@
   const openCamera = () => showFeedback('拍照智能填报功能准备中');
   const submitForm = () => {
     validationActive.value = true;
-    validationErrors.value = Object.freeze(getReportingValidationErrors(formValues.value));
+    const nextValidationErrors = Object.freeze(
+      getReportingValidationErrors(formValues.value),
+    );
+    validationErrors.value = nextValidationErrors;
+    if (Object.keys(nextValidationErrors).length > 0) {
+      showFeedback(getReportingSubmissionFeedback(formValues.value));
+      return;
+    }
+    if (isCompletedScene.value) {
+      sheep.$router.go('/pages/region/report-success', {
+        prototypeScene: 'success',
+        prototypeVisual: '1',
+      });
+      return;
+    }
     showFeedback(getReportingSubmissionFeedback(formValues.value));
   };
   const useFilledExample = () => {
     formValues.value = Object.freeze({
       currentValue: '138.6',
       yearOnYear: '6.8',
-      period: fixture.periods[0],
-      source: fixture.sources[0],
+      period: fixture.value.periods[0],
+      source: fixture.value.sources[0],
       note: '数据经部门复核。',
     });
     validationErrors.value = Object.freeze({});
@@ -246,6 +299,11 @@
     if (prototypeScene.value === 'validation') {
       validationActive.value = true;
       validationErrors.value = Object.freeze(getReportingValidationErrors(formValues.value));
+    }
+    if (prototypeScene.value === 'manual-complete') {
+      validationActive.value = true;
+      formValues.value = createFormValues(completedFixture);
+      validationErrors.value = Object.freeze({});
     }
   });
 </script>
@@ -321,6 +379,12 @@
     font-weight: 600;
   }
 
+  .reporting-form-header__tag--completed {
+    border-color: #cce6dd;
+    background: #f2faf7;
+    color: #4e9e88;
+  }
+
   .reporting-form-content {
     padding: 28rpx 23rpx 26rpx;
   }
@@ -377,6 +441,10 @@
   .reporting-form-data-card {
     height: 733rpx;
     margin-top: 20rpx;
+  }
+
+  .reporting-form-page--completed .reporting-form-data-card {
+    transform: translateY(-2rpx);
   }
 
   .reporting-form-data-card--validation {
@@ -578,6 +646,36 @@
     font-size: 13rpx;
   }
 
+  .reporting-form-validation-status {
+    display: flex;
+    height: 70rpx;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 14rpx;
+    margin-top: 24rpx;
+    padding: 0 22rpx;
+    border: 2rpx solid #cee7de;
+    border-radius: 13rpx;
+    background: #effaf6;
+    color: #55a690;
+    font-size: 17rpx;
+  }
+
+  .reporting-form-page--completed .reporting-form-validation-status {
+    margin-top: 27rpx;
+  }
+
+  .reporting-form-validation-status__icon {
+    display: flex;
+    width: 30rpx;
+    height: 30rpx;
+    flex: 0 0 30rpx;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #55b39d;
+  }
+
   .reporting-form-actions {
     display: grid;
     height: 73rpx;
@@ -585,6 +683,10 @@
     gap: 15rpx;
     margin-top: 26rpx;
     transform: translate(1rpx, -1rpx);
+  }
+
+  .reporting-form-page--completed .reporting-form-actions {
+    margin-top: 24rpx;
   }
 
   .reporting-form-action,
