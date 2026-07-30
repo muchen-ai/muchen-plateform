@@ -155,7 +155,7 @@
   import sheep from '@/sheep';
   import {
     createAiAssistantFixture,
-    normalizeAiQuestion,
+    encodeAiQuestionForRoute,
   } from '@/region/mock/ai-assistant';
 
   uni.hideTabBar({ fail: () => {} });
@@ -165,12 +165,12 @@
   const visibleRecentQuestions = ref([...fixture.value.recentQuestions]);
 
   const openQuestion = (value, scene = 'indicator-answer') => {
-    const normalizedQuestion = normalizeAiQuestion(value);
-    if (!normalizedQuestion) return;
+    const encodedQuestion = encodeAiQuestionForRoute(value);
+    if (!encodedQuestion) return;
 
     sheep.$router.go('/pages/region/ai-chat', {
       prototypeScene: scene,
-      question: normalizedQuestion,
+      question: encodedQuestion,
     });
   };
 

@@ -78,6 +78,11 @@ export const normalizeAiQuestion = (value) => {
   return question;
 };
 
+export const encodeAiQuestionForRoute = (value) => {
+  const question = normalizeAiQuestion(value);
+  return question ? encodeURIComponent(question) : '';
+};
+
 export const createAiAssistantFixture = (options = {}) => {
   const query = options && typeof options === 'object' ? options : {};
   const questionId = getOwnString(query, 'questionId');

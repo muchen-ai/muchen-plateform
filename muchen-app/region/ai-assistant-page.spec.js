@@ -122,6 +122,20 @@ describe('prototype 24 AI assistant home', () => {
     expect(normalizeAiQuestion('问'.repeat(200))).toHaveLength(200);
   });
 
+  it('encodes reserved route characters without changing the accepted question', async () => {
+    expect(fs.existsSync(fixturePath)).toBe(true);
+    if (!fs.existsSync(fixturePath)) return;
+
+    const { encodeAiQuestionForRoute } = await import('./mock/ai-assistant');
+    const question = '工业&投资=增长#重点%';
+
+    expect(encodeAiQuestionForRoute(question)).toBe(
+      '%E5%B7%A5%E4%B8%9A%26%E6%8A%95%E8%B5%84%3D%E5%A2%9E%E9%95%BF%23%E9%87%8D%E7%82%B9%25',
+    );
+    expect(decodeURIComponent(encodeAiQuestionForRoute(question))).toBe(question);
+    expect(encodeAiQuestionForRoute('问题\u0000注入')).toBe('');
+  });
+
   it('renders every approved section with project components and icons', () => {
     [
       '<s-layout',
@@ -137,7 +151,7 @@ describe('prototype 24 AI assistant home', () => {
       'cicon-magic',
       'cicon-android',
       'createAiAssistantFixture',
-      'normalizeAiQuestion',
+      'encodeAiQuestionForRoute',
     ].forEach((fragment) => expect(pageSource).toContain(fragment));
     expect(pageSource).not.toContain('prototype-page-scaffold');
   });

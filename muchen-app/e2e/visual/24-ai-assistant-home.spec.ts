@@ -137,3 +137,24 @@ test('prototype 24 keyboard interactions remain local and audited', async ({ pag
   await expect(page.getByText('暂无最近提问', { exact: true })).toBeVisible();
   expectCleanDiagnostics(diagnostics);
 });
+
+test('prototype 24 safely transports reserved characters in a typed question', async ({ page }) => {
+  const diagnostics = attachDiagnostics(page);
+  await page.setViewportSize({ width: 853, height: 1897 });
+  await openPrototypeScene(page, '24-ai-assistant-home');
+  const prototypeOrigin = new URL(page.url()).origin;
+  const question = '工业&投资=增长#重点%';
+
+  await page.getByRole('textbox').fill(question);
+  await page.getByRole('textbox').press('Enter');
+  await expect(page).toHaveURL(/\/pages\/region\/ai-chat(?:\?|$)/);
+
+  const destination = new URL(page.url());
+  expect(destination.origin).toBe(prototypeOrigin);
+  const transportedQuestion = destination.searchParams.get('question');
+  expect(transportedQuestion).toBe(encodeURIComponent(question));
+  expect(decodeURIComponent(transportedQuestion ?? '')).toBe(question);
+  expect(destination.searchParams.get('投资')).toBeNull();
+  expect(destination.hash).toBe('');
+  expectCleanDiagnostics(diagnostics);
+});
