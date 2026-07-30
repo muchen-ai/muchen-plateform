@@ -2,8 +2,16 @@
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f8f9fc' }">
     <view class="message-center-page">
       <view class="message-header">
-        <view class="message-header__back" @tap="goBack">
-          <uni-icons type="left" size="34" color="#10233f" />
+        <view
+          class="message-header__back"
+          role="button"
+          aria-label="返回"
+          tabindex="0"
+          @tap="goBack"
+          @keydown.enter.stop.prevent="goBack"
+          @keydown.space.stop.prevent="goBack"
+        >
+          <uni-icons type="arrow-left" size="34" color="#10233f" />
         </view>
         <view class="message-header__copy">
           <text class="message-header__title">消息中心</text>
@@ -21,7 +29,10 @@
             :class="{ 'is-active': activeCategory === category }"
             role="tab"
             :aria-selected="activeCategory === category"
+            tabindex="0"
             @tap="selectCategory(category)"
+            @keydown.enter.stop.prevent="selectCategory(category)"
+            @keydown.space.stop.prevent="selectCategory(category)"
           >
             {{ category }}
           </view>
@@ -32,7 +43,12 @@
             v-for="message in filteredMessages"
             :key="message.id"
             class="message-row"
+            role="button"
+            :aria-label="`查看${message.title}`"
+            tabindex="0"
             @tap="openMessage(message)"
+            @keydown.enter.stop.prevent="openMessage(message)"
+            @keydown.space.stop.prevent="openMessage(message)"
           >
             <view class="message-row__icon" :class="`is-${message.tone}`">
               <uni-icons :type="message.icon" size="38" :color="iconColors[message.tone]" />
@@ -74,9 +90,7 @@
     blue: '#4d7eea',
   });
 
-  const unreadCount = computed(
-    () => messages.value.filter((message) => message.unread).length,
-  );
+  const unreadCount = computed(() => messages.value.filter((message) => message.unread).length);
   const unreadLabel = computed(() => `${unreadCount.value}条未读消息`);
   const filteredMessages = computed(() =>
     activeCategory.value === '全部'
@@ -95,9 +109,7 @@
   };
 
   const markAllRead = () => {
-    messages.value = messages.value.map((message) =>
-      Object.freeze({ ...message, unread: false }),
-    );
+    messages.value = messages.value.map((message) => Object.freeze({ ...message, unread: false }));
   };
 
   const openMessage = (message) => {
@@ -115,10 +127,9 @@
     box-sizing: border-box;
     background: #f8f9fc;
     color: #10233f;
-    font-family:
-      'PingFang SC',
-      'Microsoft YaHei',
-      sans-serif;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
   }
 
   .message-header {
@@ -191,7 +202,7 @@
     border-radius: 28rpx;
     background: #fff;
     color: #7d8490;
-    font-size: 20rpx;
+    font-size: 19rpx;
   }
 
   .message-tab.is-active {
@@ -211,9 +222,9 @@
 
   .message-row {
     display: flex;
-    min-height: 150rpx;
+    min-height: 146rpx;
     box-sizing: border-box;
-    padding: 22rpx 23rpx 21rpx;
+    padding: 22rpx 22rpx 21rpx;
     border-bottom: 2rpx solid #e3e8ee;
   }
 
@@ -254,7 +265,7 @@
   .message-row__body {
     min-width: 0;
     flex: 1;
-    margin-left: 22rpx;
+    margin-left: 18rpx;
   }
 
   .message-row__heading,
@@ -269,19 +280,19 @@
 
   .message-row__title {
     color: #172a48;
-    font-size: 23rpx;
-    font-weight: 600;
+    font-size: 20rpx;
+    font-weight: 400;
   }
 
   .message-row__time {
     gap: 4rpx;
     color: #a2a7af;
-    font-size: 16rpx;
+    font-size: 13rpx;
   }
 
   .message-row__dot {
-    width: 12rpx;
-    height: 12rpx;
+    width: 8rpx;
+    height: 8rpx;
     border-radius: 50%;
     background: #ef564b;
   }
@@ -295,7 +306,7 @@
     overflow: hidden;
     margin-top: 9rpx;
     color: #6e7786;
-    font-size: 20rpx;
+    font-size: 16rpx;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
