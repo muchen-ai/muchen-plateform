@@ -222,6 +222,7 @@
     createOcrBackfilledReportingFormFixture,
     getReportingSubmissionFeedback,
     getReportingValidationErrors,
+    readPrototypeScene,
   } from '@/region/mock/reporting';
 
   const emptyFixture = createEmptyReportingFormFixture();
@@ -257,8 +258,6 @@
   const validationActive = ref(false);
   const hasValidationErrors = computed(() => Object.keys(validationErrors.value).length > 0);
   const summaryPeriod = computed(() => fixture.value.task.period || '请选择');
-  const readPrototypeScene = (options = {}) =>
-    Object.hasOwn(options, 'prototypeScene') ? options.prototypeScene : 'empty';
 
   const revalidateActiveForm = (nextValues) => {
     if (!validationActive.value) return;

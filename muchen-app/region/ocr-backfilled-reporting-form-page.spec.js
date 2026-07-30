@@ -1,10 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createOcrBackfilledReportingFormFixture } from './mock/reporting';
+import {
+  createOcrBackfilledReportingFormFixture,
+  readPrototypeScene,
+} from './mock/reporting';
 
 const source = fs.readFileSync(
   path.resolve(process.cwd(), 'pages/region/reporting-form.vue'),
+  'utf8',
+);
+const fixtureSource = fs.readFileSync(
+  path.resolve(process.cwd(), 'region/mock/reporting.js'),
   'utf8',
 );
 
@@ -62,6 +69,14 @@ describe('prototype 41 OCR backfilled reporting form page', () => {
   });
 
   it('reuses the reporting form for the local OCR scene and successful submit flow', () => {
+    const inherited = Object.create({ prototypeScene: 'ocr-filled' });
+
+    expect(readPrototypeScene(inherited)).toBe('empty');
+    expect(readPrototypeScene(null)).toBe('empty');
+    expect(readPrototypeScene({ prototypeScene: 41 })).toBe('empty');
+    expect(readPrototypeScene({ prototypeScene: { value: 'ocr-filled' } })).toBe('empty');
+    expect(readPrototypeScene({ prototypeScene: 'ocr-filled' })).toBe('ocr-filled');
+
     [
       "prototypeScene.value === 'ocr-filled'",
       'reporting-form-page--ocr-filled',
@@ -71,10 +86,15 @@ describe('prototype 41 OCR backfilled reporting form page', () => {
       'fixture.attachment.name',
       'createOcrBackfilledReportingFormFixture',
       'readPrototypeScene',
-      "Object.hasOwn(options, 'prototypeScene')",
       '/pages/region/report-success',
       '<style lang="scss" scoped src="./reporting-form-ocr.scss"></style>',
     ].forEach((fragment) => expect(source).toContain(fragment));
+
+    [
+      "typeof options === 'object'",
+      "Object.hasOwn(options, 'prototypeScene')",
+      "typeof options.prototypeScene === 'string'",
+    ].forEach((fragment) => expect(fixtureSource).toContain(fragment));
 
     expect(source).not.toMatch(/prototypeScene\.value = options\?\.prototypeScene/);
     expect(source).not.toMatch(/\/app-api\/eco(?:\/|["'`])/);

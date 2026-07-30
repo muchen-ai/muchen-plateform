@@ -166,6 +166,14 @@ export const createOcrBackfilledReportingFormFixture = () =>
     validationMessage: '格式校验通过：数值、周期、来源均已填写',
   });
 
+export const readPrototypeScene = (options) =>
+  options !== null &&
+  typeof options === 'object' &&
+  Object.hasOwn(options, 'prototypeScene') &&
+  typeof options.prototypeScene === 'string'
+    ? options.prototypeScene
+    : 'empty';
+
 const requiredReportingFormKeys = Object.freeze(['currentValue', 'period', 'source']);
 
 const reportingValidationMessages = Object.freeze({
