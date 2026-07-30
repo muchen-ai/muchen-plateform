@@ -1,0 +1,369 @@
+.reporting-progress-page {
+  min-height: 1623rpx;
+  box-sizing: border-box;
+  background: #fafbff;
+  color: #10233f;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+.reporting-progress-header {
+  position: relative;
+  display: flex;
+  height: 118rpx;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 2rpx solid #e4e8ed;
+  background: #ffffff;
+}
+
+.reporting-progress-header__back {
+  position: absolute;
+  left: 33rpx;
+  display: flex;
+  width: 56rpx;
+  height: 70rpx;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.reporting-progress-header__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-33rpx, 1rpx);
+}
+
+.reporting-progress-header__title {
+  font-size: 31.5rpx;
+  font-weight: 650;
+  letter-spacing: 1rpx;
+  line-height: 46rpx;
+}
+
+.reporting-progress-header__subtitle {
+  margin-top: 2rpx;
+  color: #7f8794;
+  font-size: 19rpx;
+  font-weight: 400;
+  line-height: 28rpx;
+}
+
+.reporting-progress-header__tag {
+  position: absolute;
+  right: 23rpx;
+  display: flex;
+  height: 43rpx;
+  box-sizing: border-box;
+  align-items: center;
+  padding: 0 14rpx;
+  border: 2rpx solid #cbd9ec;
+  border-radius: 13rpx;
+  background: #f3f7fd;
+  color: #2465d8;
+  font-size: 19rpx;
+  font-weight: 600;
+  line-height: 39rpx;
+}
+
+.reporting-progress-content {
+  padding: 26rpx 22rpx 145rpx;
+}
+
+.reporting-progress-summary {
+  height: 440rpx;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding-top: 46rpx;
+  border-radius: 26rpx;
+  background: #ffffff;
+  box-shadow: 0 14rpx 28rpx rgba(33, 56, 89, 0.06);
+}
+
+.reporting-progress-ring {
+  position: relative;
+  width: 214rpx;
+  height: 214rpx;
+  margin: 0 auto;
+  transform: translateX(-1px);
+}
+
+.reporting-progress-ring__canvas {
+  width: 214rpx;
+  height: 214rpx;
+}
+
+.reporting-progress-ring__copy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+
+.reporting-progress-ring__value {
+  color: #f2682e;
+  font-size: 44rpx;
+  font-weight: 650;
+  letter-spacing: -1rpx;
+  line-height: 56rpx;
+}
+
+.reporting-progress-ring__label {
+  color: #8b919c;
+  font-size: 17rpx;
+  line-height: 25rpx;
+}
+
+.reporting-progress-summary__counts {
+  display: grid;
+  margin-top: 23rpx;
+  padding: 0 33rpx;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.reporting-progress-count {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8rpx;
+}
+
+.reporting-progress-count:nth-child(1) {
+  transform: translate(2px, -1px);
+}
+
+.reporting-progress-count:nth-child(2),
+.reporting-progress-count:nth-child(3) {
+  transform: translate(4px, -1px);
+}
+
+.reporting-progress-count__value {
+  font-size: 33rpx;
+  font-weight: 650;
+  line-height: 44rpx;
+}
+
+.reporting-progress-count__label {
+  color: #8b919c;
+  font-size: 17rpx;
+  line-height: 25rpx;
+}
+
+.reporting-progress-count--danger .reporting-progress-count__value {
+  color: #dc5148;
+}
+
+.reporting-progress-countdown {
+  display: flex;
+  height: 69rpx;
+  box-sizing: border-box;
+  align-items: center;
+  margin: 17rpx 29rpx 0;
+  padding: 0 22rpx;
+  border-radius: 15rpx;
+  background: #fff6ee;
+  color: #e8733e;
+}
+
+.reporting-progress-countdown__label {
+  margin-left: 13rpx;
+  font-size: 19rpx;
+}
+
+.reporting-progress-countdown__icon {
+  color: #ef7136;
+  font-size: 29rpx;
+  line-height: 1;
+}
+
+.reporting-progress-countdown__value {
+  margin-left: auto;
+  font-size: 20rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+}
+
+.reporting-progress-departments {
+  height: 769rpx;
+  box-sizing: border-box;
+  margin-top: 24rpx;
+  overflow: hidden;
+  border: 2rpx solid #dce3eb;
+  border-radius: 24rpx;
+  background: #ffffff;
+}
+
+.reporting-progress-departments__header {
+  display: flex;
+  height: 101rpx;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 25rpx;
+  transform: translate(-1px, 1px);
+}
+
+.reporting-progress-departments__title {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  font-size: 30.5rpx;
+  font-weight: 650;
+  transform: translateY(2rpx);
+}
+
+.reporting-progress-departments__bar {
+  width: 6rpx;
+  height: 35rpx;
+  border-radius: 4rpx;
+  background: #246bf2;
+}
+
+.reporting-progress-filter {
+  display: flex;
+  min-width: 82rpx;
+  height: 58rpx;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9rpx;
+  color: #7d8490;
+  font-size: 18rpx;
+  transform: translateY(2rpx);
+}
+
+.reporting-progress-filter__icon {
+  color: #7d8490;
+  font-size: 30rpx;
+  line-height: 1;
+}
+
+.reporting-progress-department {
+  position: relative;
+  height: 129.75rpx;
+  box-sizing: border-box;
+  margin: 0 27rpx;
+  padding-top: 15rpx;
+  border-bottom: 2rpx solid #e1e5e9;
+  outline: none;
+  transform: translateX(-1px);
+}
+
+.reporting-progress-department:last-child {
+  border-bottom: 0;
+}
+
+.reporting-progress-department__topline {
+  display: flex;
+  height: 37rpx;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reporting-progress-department__name {
+  font-size: 19rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+}
+
+.reporting-progress-department__meta {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  color: #7f8794;
+  font-size: 15.5rpx;
+}
+
+.reporting-progress-department__status {
+  display: flex;
+  min-width: 62rpx;
+  height: 38rpx;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12rpx;
+  border: 2rpx solid #ecd2bd;
+  border-radius: 21rpx;
+  background: #fff8f2;
+  color: #7c7380;
+  font-size: 14rpx;
+  font-weight: 600;
+}
+
+.reporting-progress-department__status.is-normal {
+  border-color: #cde8e0;
+  background: #f3fbf8;
+  color: #677b78;
+}
+
+.reporting-progress-department__status.is-overdue {
+  border-color: #f1cccc;
+  background: #fff7f7;
+  color: #7f7075;
+}
+
+.reporting-progress-department__track {
+  height: 9rpx;
+  overflow: hidden;
+  margin-top: 12rpx;
+  border-radius: 7rpx;
+  background: #e9edf3;
+  transform: translateY(2.5rpx);
+}
+
+.reporting-progress-department__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #f47b3c;
+}
+
+.reporting-progress-department__completion {
+  display: block;
+  margin-top: 10rpx;
+  color: #8b919c;
+  font-size: 15.5rpx;
+  line-height: 22rpx;
+}
+
+.reporting-progress-actions {
+  display: grid;
+  height: 80rpx;
+  margin: 26rpx 1rpx 0;
+  grid-template-columns: 276rpx 1fr;
+  gap: 16rpx;
+}
+
+.reporting-progress-action__icon {
+  color: #ee7138;
+  font-size: 34rpx;
+  line-height: 1;
+}
+
+.reporting-progress-action {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  outline: none;
+}
+
+.reporting-progress-action--secondary {
+  gap: 12rpx;
+  border: 2rpx solid #eab787;
+  background: #ffffff;
+  color: #e66f39;
+  transform: translateY(-1px);
+}
+
+.reporting-progress-action--primary {
+  gap: 12rpx;
+  background: #eb7239;
+  box-shadow: 0 13rpx 24rpx rgba(236, 108, 50, 0.2);
+  color: #ffffff;
+  font-size: 23rpx;
+  transform: translateX(-1px);
+}
