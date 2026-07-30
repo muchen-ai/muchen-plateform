@@ -7,6 +7,10 @@ const pagePath = path.resolve(process.cwd(), 'pages/region/report-reminder.vue')
 const pageSource = fs.readFileSync(pagePath, 'utf8');
 const e2ePath = path.resolve(process.cwd(), 'e2e/visual/16-report-reminder.spec.ts');
 const e2eSource = fs.readFileSync(e2ePath, 'utf8');
+const validationE2ePath = path.resolve(
+  process.cwd(),
+  'e2e/visual/17-report-reminder-validation.spec.ts',
+);
 
 describe('prototype 16 report reminder confirmation', () => {
   it('provides an isolated deeply frozen reminder fixture', async () => {
@@ -196,5 +200,23 @@ describe('prototype 16 report reminder confirmation', () => {
     expect(e2eSource).toContain('maxDiffPixelRatio: 0.0285');
     expect(e2eSource).toContain('expect(result.diffPixelRatio).toBeLessThan(0.0285)');
     expect(e2eSource.match(/attachDiagnostics\(page\)/g)?.length || 0).toBe(5);
+  });
+
+  it('defines a dedicated visual gate for the validation prompt state', () => {
+    expect(fs.existsSync(validationE2ePath)).toBe(true);
+    if (!fs.existsSync(validationE2ePath)) return;
+
+    const validationE2eSource = fs.readFileSync(validationE2ePath, 'utf8');
+    [
+      "'17-reminder-validation'",
+      "'17-催办确认-校验提示.png'",
+      '请至少选择一种通知方式',
+      '恢复已选择渠道',
+      "page.keyboard.press('Enter')",
+      "page.keyboard.press('Space')",
+      "finalResult).toBe('passed')",
+    ].forEach((fragment) => expect(validationE2eSource).toContain(fragment));
+    expect(validationE2eSource).toContain("pathname === '/app-api'");
+    expect(validationE2eSource).toContain("pathname.startsWith('/app-api/')");
   });
 });
