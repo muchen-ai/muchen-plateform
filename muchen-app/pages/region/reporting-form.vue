@@ -5,7 +5,8 @@
       class="reporting-form-page"
       :class="{
         'reporting-form-page--validation': hasValidationErrors,
-        'reporting-form-page--completed': isCompletedScene,
+        'reporting-form-page--completed': hasCompletedValues,
+        'reporting-form-page--ocr-filled': isOcrFilledScene,
       }"
     >
       <view class="reporting-form-header">
@@ -26,7 +27,7 @@
         </view>
         <text
           class="reporting-form-header__tag"
-          :class="{ 'reporting-form-header__tag--completed': isCompletedScene }"
+          :class="{ 'reporting-form-header__tag--completed': hasCompletedValues }"
         >
           {{ fixture.task.status }}
         </text>
@@ -46,6 +47,13 @@
             <uni-icons type="refreshempty" size="27" color="#eb6b3d" />
             <text>截止时间：{{ fixture.task.deadline }}</text>
           </view>
+        </view>
+
+        <view v-if="isOcrFilledScene" class="reporting-form-recognition">
+          <view class="reporting-form-recognition__icon">
+            <uni-icons type="camera" size="24" color="#ffffff" />
+          </view>
+          <text>{{ fixture.recognitionMessage }}</text>
         </view>
 
         <view
@@ -126,7 +134,8 @@
           </view>
           <view
             class="reporting-form-upload"
-            aria-label="上传来源附件"
+            :class="{ 'reporting-form-upload--linked': isOcrFilledScene }"
+            :aria-label="isOcrFilledScene ? 'OCR原始图片' : '上传来源附件'"
             role="button"
             tabindex="0"
             @tap="showUploadFeedback"
@@ -136,12 +145,18 @@
             <view class="reporting-form-upload__icon">
               <uni-icons type="upload" size="42" color="#276dec" />
             </view>
-            <text class="reporting-form-upload__title">上传来源附件</text>
-            <text class="reporting-form-upload__hint">支持图片、PDF，单个文件不超过20MB</text>
+            <template v-if="isOcrFilledScene">
+              <text class="reporting-form-upload__title">{{ fixture.attachment.name }}</text>
+              <text class="reporting-form-upload__hint">{{ fixture.attachment.meta }}</text>
+            </template>
+            <template v-else>
+              <text class="reporting-form-upload__title">上传来源附件</text>
+              <text class="reporting-form-upload__hint">支持图片、PDF，单个文件不超过20MB</text>
+            </template>
           </view>
         </view>
 
-        <view v-if="isCompletedScene" class="reporting-form-validation-status">
+        <view v-if="hasCompletedValues" class="reporting-form-validation-status">
           <view class="reporting-form-validation-status__icon">
             <uni-icons type="checkmarkempty" size="24" color="#ffffff" />
           </view>
@@ -204,22 +219,34 @@
   import {
     createCompletedReportingFormFixture,
     createEmptyReportingFormFixture,
+    createOcrBackfilledReportingFormFixture,
     getReportingSubmissionFeedback,
     getReportingValidationErrors,
   } from '@/region/mock/reporting';
 
   const emptyFixture = createEmptyReportingFormFixture();
   const completedFixture = createCompletedReportingFormFixture();
+  const ocrBackfilledFixture = createOcrBackfilledReportingFormFixture();
   const prototypeScene = ref('empty');
   const isEmptyScene = computed(() => prototypeScene.value === 'empty');
   const isValidationScene = computed(() => prototypeScene.value === 'validation');
   const isCompletedScene = computed(() => prototypeScene.value === 'manual-complete');
+  const isOcrFilledScene = computed(() => prototypeScene.value === 'ocr-filled');
+  const hasCompletedValues = computed(
+    () => isCompletedScene.value || isOcrFilledScene.value,
+  );
   const isReportingScene = computed(
-    () => isEmptyScene.value || isValidationScene.value || isCompletedScene.value,
+    () =>
+      isEmptyScene.value ||
+      isValidationScene.value ||
+      isCompletedScene.value ||
+      isOcrFilledScene.value,
   );
-  const fixture = computed(() =>
-    isCompletedScene.value ? completedFixture : emptyFixture,
-  );
+  const fixture = computed(() => {
+    if (isOcrFilledScene.value) return ocrBackfilledFixture;
+    if (isCompletedScene.value) return completedFixture;
+    return emptyFixture;
+  });
   const createFormValues = (targetFixture) =>
     Object.freeze({
       ...Object.fromEntries(targetFixture.fields.map((field) => [field.key, field.value])),
@@ -230,6 +257,8 @@
   const validationActive = ref(false);
   const hasValidationErrors = computed(() => Object.keys(validationErrors.value).length > 0);
   const summaryPeriod = computed(() => fixture.value.task.period || '请选择');
+  const readPrototypeScene = (options = {}) =>
+    Object.hasOwn(options, 'prototypeScene') ? options.prototypeScene : 'empty';
 
   const revalidateActiveForm = (nextValues) => {
     if (!validationActive.value) return;
@@ -272,7 +301,7 @@
       showFeedback(getReportingSubmissionFeedback(formValues.value));
       return;
     }
-    if (isCompletedScene.value) {
+    if (hasCompletedValues.value) {
       sheep.$router.go('/pages/region/report-success', {
         prototypeScene: 'success',
         prototypeVisual: '1',
@@ -291,11 +320,12 @@
     });
     validationErrors.value = Object.freeze({});
   };
-  const showUploadFeedback = () => showFeedback('附件上传功能准备中');
+  const showUploadFeedback = () =>
+    showFeedback(isOcrFilledScene.value ? '已关联OCR原始图片' : '附件上传功能准备中');
   const goBack = () => sheep.$router.back();
 
   onLoad((options) => {
-    prototypeScene.value = options?.prototypeScene || 'empty';
+    prototypeScene.value = readPrototypeScene(options);
     if (prototypeScene.value === 'validation') {
       validationActive.value = true;
       validationErrors.value = Object.freeze(getReportingValidationErrors(formValues.value));
@@ -303,6 +333,11 @@
     if (prototypeScene.value === 'manual-complete') {
       validationActive.value = true;
       formValues.value = createFormValues(completedFixture);
+      validationErrors.value = Object.freeze({});
+    }
+    if (prototypeScene.value === 'ocr-filled') {
+      validationActive.value = true;
+      formValues.value = createFormValues(ocrBackfilledFixture);
       validationErrors.value = Object.freeze({});
     }
   });
@@ -746,3 +781,4 @@
     transform: translate(2rpx, 2rpx);
   }
 </style>
+<style lang="scss" scoped src="./reporting-form-ocr.scss"></style>

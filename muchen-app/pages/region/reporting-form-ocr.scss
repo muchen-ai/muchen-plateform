@@ -1,0 +1,61 @@
+.reporting-form-recognition {
+  display: flex;
+  height: 76rpx;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 14rpx;
+  margin-top: 21rpx;
+  padding: 0 24rpx;
+  border: 2rpx solid #d4e1f5;
+  border-radius: 18rpx;
+  background: #f3f7ff;
+  color: #2868d9;
+  font-size: 18rpx;
+}
+
+.reporting-form-recognition__icon {
+  display: flex;
+  width: 26rpx;
+  height: 26rpx;
+  flex: 0 0 26rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4rpx;
+  background: #2868e7;
+}
+
+.reporting-form-page--ocr-filled .reporting-form-data-card {
+  transform: none;
+}
+
+.reporting-form-page--ocr-filled .reporting-form-note-card {
+  margin-top: 25rpx;
+}
+
+.reporting-form-upload--linked .reporting-form-upload__icon {
+  width: 44rpx;
+  height: 44rpx;
+  background: transparent;
+}
+
+.reporting-form-upload--linked .reporting-form-upload__title {
+  margin-top: 8rpx;
+}
+
+.reporting-form-upload--linked .reporting-form-upload__hint {
+  margin-top: 7rpx;
+}
+
+.reporting-form-page--ocr-filled .reporting-form-validation-status {
+  height: 72rpx;
+  margin-top: 25rpx;
+}
+
+.reporting-form-page--ocr-filled .reporting-form-actions {
+  grid-template-columns: 242rpx 1fr;
+  gap: 13rpx;
+}
+
+.reporting-form-page--ocr-filled .reporting-form-submit {
+  margin-top: 23rpx;
+}

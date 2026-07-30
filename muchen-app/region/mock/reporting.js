@@ -147,6 +147,25 @@ export const createCompletedReportingFormFixture = () =>
     validationMessage: '格式校验通过：数值、周期、来源均已填写',
   });
 
+const ocrBackfilledAttachment = Object.freeze({
+  name: '工业投资统计月报.jpg',
+  meta: '1.8MB · OCR原始图片',
+});
+
+export const createOcrBackfilledReportingFormFixture = () =>
+  Object.freeze({
+    task: Object.freeze({ ...completedReportingTask }),
+    fields: Object.freeze(
+      completedReportingFields.map((field) => Object.freeze({ ...field })),
+    ),
+    periods: Object.freeze([...completedReportingPeriods]),
+    sources: Object.freeze([...completedReportingSources]),
+    recognitionMessage: '以下内容由OCR识别回填，请核对后提交',
+    note: '根据2026年上半年工业投资统计月报识别回填。',
+    attachment: Object.freeze({ ...ocrBackfilledAttachment }),
+    validationMessage: '格式校验通过：数值、周期、来源均已填写',
+  });
+
 const requiredReportingFormKeys = Object.freeze(['currentValue', 'period', 'source']);
 
 const reportingValidationMessages = Object.freeze({
