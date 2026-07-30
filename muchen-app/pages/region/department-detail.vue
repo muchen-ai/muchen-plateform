@@ -1,559 +1,795 @@
 <template>
   <s-layout navbar="none" :tabbar="detailTabbar" :bgStyle="pageBackground">
-    <region-detail-topbar title="部门详情" />
-    <view class="region-page department-detail-page">
-      <template v-if="department">
-      <view class="department-cover region-detail-hero">
-        <image class="department-cover__image" :src="departmentCover" mode="aspectFill" />
-        <view class="department-cover__shade"></view>
-        <view class="department-cover__copy">
-          <view class="department-cover__heading">
-            <text class="department-cover__title">{{ department?.name || '部门专题' }}</text>
-            <text v-if="isDemoData" class="department-cover__demo">演示数据</text>
-          </view>
-          <view class="department-cover__subtitle">
-            {{ department?.subtitle || department?.description || '部门运行专题分析' }}
-          </view>
+    <view v-if="department" class="department-detail-page">
+      <view class="department-header">
+        <view
+          class="department-header__back"
+          role="button"
+          tabindex="0"
+          aria-label="返回"
+          @tap="goBack"
+          @keydown.enter="goBack"
+          @keydown.space.prevent="goBack"
+        >
+          <uni-icons type="arrow-left" size="46" color="#11243f" />
         </view>
-      </view>
-
-      <view v-if="errorMessage" class="department-detail-notice" @tap="loadDetail">
-        <uni-icons type="info-filled" size="14" color="#a16a12" />
-        <text>{{ errorMessage }}，当前展示演示数据</text>
-        <text class="department-detail-notice__action">重试</text>
-      </view>
-
-      <uni-card
-        class="department-panel key-indicator-panel"
-        margin="0"
-        padding="0"
-        :is-shadow="false"
-      >
-        <view class="department-panel__heading region-section-heading">
-          <view class="department-panel__title">
-            <text>关键指标</text>
-            <text class="department-panel__period">（{{ periodLabel }}）</text>
-          </view>
-          <view v-if="loading" class="department-panel__loading">更新中</view>
+        <view class="department-header__copy">
+          <text class="department-header__title">{{ fixture.header.title }}</text>
+          <text class="department-header__subtitle">{{ fixture.header.subtitle }}</text>
         </view>
-
-        <view v-if="keyIndicators.length" class="key-indicator-grid">
+        <view class="department-header__rate">{{ fixture.header.timeliness }}</view>
+      </view>
+      <view class="department-content">
+        <view class="department-profile">
+          <view class="department-profile__icon">
+            <text class="department-profile__glyph cicon-building-o"></text>
+          </view>
+          <view class="department-profile__copy">
+            <text class="department-profile__name">{{ fixture.profile.name }}</text>
+            <text class="department-profile__count">
+              {{ fixture.profile.responsibilityCount }}条责任项
+            </text>
+            <text class="department-profile__updated">
+              最近更新：{{ fixture.profile.updatedAt }}
+            </text>
+          </view>
           <view
-            v-for="item in keyIndicators"
-            :key="item.code || item.name"
-            class="key-indicator"
-            @tap="goIndicator(item)"
+            class="department-profile__subscribe"
+            role="button"
+            tabindex="0"
+            aria-label="订阅更新"
+            @tap="subscribeUpdates"
+            @keydown.enter="subscribeUpdates"
+            @keydown.space.prevent="subscribeUpdates"
           >
-            <view class="key-indicator__name">{{ item.name }}</view>
-            <view class="key-indicator__value">
-              <text>{{ displayValue(item.value) }}</text>
-              <text v-if="hasValue(item.value)" class="key-indicator__unit">
-                {{ item.unit || '' }}
-              </text>
-            </view>
-            <view class="key-indicator__change" :class="changeClass(item)">
-              {{ changeLabel(item) }}
-            </view>
+            <uni-icons type="notification" size="37" color="#ffffff" />
+            <text>订阅更新</text>
           </view>
-        </view>
-        <s-empty v-else icon="/static/data-empty.png" text="当前期暂无关键指标" paddingTop="58" />
-      </uni-card>
-
-      <uni-card class="department-panel trend-panel" margin="0" padding="0" :is-shadow="false">
-        <view class="department-panel__heading region-section-heading trend-panel__heading">
-          <view class="department-panel__title">趋势分析</view>
-          <view class="trend-panel__selector">
-            <text>{{ trendMetricName }}</text>
-            <uni-icons type="down" size="11" color="#62758c" />
-          </view>
-        </view>
-        <overview-trend-chart v-if="trendSeries.length" :series="trendSeries" />
-        <s-empty v-else icon="/static/data-empty.png" text="当前期暂无趋势数据" paddingTop="58" />
-      </uni-card>
-
-      <uni-card
-        class="department-panel reporting-quality"
-        margin="0"
-        padding="0"
-        :is-shadow="false"
-      >
-        <view class="department-panel__heading region-section-heading">
-          <view class="department-panel__title">报送质量</view>
-        </view>
-        <view class="reporting-quality__grid">
-          <view v-for="item in reportingQuality" :key="item.key" class="reporting-quality__item">
-            <view class="reporting-quality__label">{{ item.label }}</view>
-            <view class="reporting-quality__value">{{ item.value }}%</view>
+          <view class="department-profile__progress">
             <su-progress
-              :percentage="item.value"
-              :stroke-width="4"
+              :percentage="96"
+              :stroke-width="1"
               :no-data="true"
-              bg-color="#1769e8"
-              in-bg-color="#e8eef5"
+              bg-color="rgba(255,255,255,0.18)"
+              in-bg-color="#75a4ff"
             />
           </view>
         </view>
-      </uni-card>
-
-      <uni-card
-        v-if="relatedIndicators.length"
-        class="department-panel related-indicators"
-        margin="0"
-        padding="0"
-        :is-shadow="false"
-      >
-        <view class="department-panel__heading region-section-heading">
-          <view class="department-panel__title">关联指标</view>
-          <view class="department-panel__period">{{ relatedIndicators.length }} 项</view>
+        <uni-card
+          class="department-summary-card"
+          margin="0"
+          padding="0"
+          :is-shadow="false"
+        >
+          <view class="department-summary">
+            <view
+              v-for="(item, index) in fixture.summary"
+              :key="item.label"
+              :class="['department-summary__item', { 'is-divided': index > 0 }]"
+            >
+              <text class="department-summary__label">{{ item.label }}</text>
+              <text :class="['department-summary__value', `is-${item.tone}`]">
+                {{ item.value }}
+              </text>
+              <text class="department-summary__note">{{ item.note }}</text>
+            </view>
+          </view>
+        </uni-card>
+        <view class="department-section-heading">
+          <view class="department-section-heading__accent"></view>
+          <text>子分类</text>
         </view>
-        <uni-list :border="false">
-          <uni-list-item
-            v-for="item in relatedIndicators"
-            :key="item.code || item.name"
-            :title="item.name"
-            :right-text="`${displayValue(item.value)} ${item.unit || ''}`"
-            show-arrow
-            clickable
-            @click="goIndicator(item)"
-          />
+        <view class="department-categories">
+          <view
+            v-for="item in fixture.categories"
+            :key="item.key"
+            class="department-category"
+            role="button"
+            tabindex="0"
+            :aria-label="`查看${item.name}`"
+            @tap="openCategory(item)"
+            @keydown.enter="openCategory(item)"
+            @keydown.space.prevent="openCategory(item)"
+          >
+            <text
+              v-if="item.icon.startsWith('cicon-')"
+              :class="['department-category__glyph', item.icon]"
+            ></text>
+            <uni-icons
+              v-else
+              :type="item.icon"
+              :size="item.iconSize || 42"
+              color="#2868ec"
+            />
+            <text class="department-category__name">{{ item.name }}</text>
+            <text class="department-category__count">{{ item.count }}项</text>
+            <uni-icons type="right" size="23" color="#1769e8" />
+          </view>
+        </view>
+        <view class="department-section-heading department-updates-heading">
+          <view class="department-section-heading__accent"></view>
+          <text>最近更新</text>
+          <text class="department-section-heading__meta">更新时间从近到远</text>
+        </view>
+        <uni-list class="department-updates" :border="false">
+          <view
+            v-for="item in fixture.updates"
+            :key="item.code"
+            class="department-update"
+            role="button"
+            tabindex="0"
+            :aria-label="`查看${item.name}`"
+            @tap="openUpdate(item)"
+            @keydown.enter="openUpdate(item)"
+            @keydown.space.prevent="openUpdate(item)"
+          >
+            <view class="department-update__copy">
+              <text class="department-update__name">{{ item.name }}</text>
+              <text class="department-update__meta">{{ item.meta }}</text>
+            </view>
+            <view class="department-update__metric">
+              <text class="department-update__value">{{ item.value }}</text>
+              <text
+                :class="[
+                  'department-update__change',
+                  { 'is-negative': item.change.startsWith('-') },
+                ]"
+              >
+                {{ item.change }}
+              </text>
+            </view>
+            <view :class="['department-update__status', `is-${item.statusTone}`]">
+              {{ item.status }}
+            </view>
+            <uni-icons type="right" size="19" color="#10233f" />
+          </view>
         </uni-list>
-      </uni-card>
-      </template>
-      <view v-else class="region-empty-wrap">
-        <s-empty
-          icon="/static/internet-empty.png"
-          :text="errorMessage || '当前部门暂无可展示详情'"
-          showAction
-          actionText="重新加载"
-          paddingTop="180"
-          @clickAction="loadDetail"
-        />
+
+        <uni-card
+          class="department-contact-card"
+          margin="0"
+          padding="0"
+          :is-shadow="false"
+        >
+          <view class="department-contact">
+            <view class="department-contact__item">
+              <uni-icons type="person" size="38" color="#2868ec" />
+              <view>
+                <text class="department-contact__label">数据联络员</text>
+                <text class="department-contact__value">{{ fixture.contact.name }}</text>
+              </view>
+            </view>
+            <view class="department-contact__item department-contact__item--deadline">
+              <uni-icons type="calendar" size="42" color="#2868ec" />
+              <view>
+                <text class="department-contact__label">责任时限</text>
+                <text class="department-contact__value">{{ fixture.contact.deadline }}</text>
+              </view>
+            </view>
+          </view>
+        </uni-card>
       </view>
+    </view>
+
+    <view v-else class="department-empty">
+      <s-empty
+        icon="/static/internet-empty.png"
+        text="请先登录后查看部门详情"
+        showAction
+        actionText="登录"
+        paddingTop="180"
+        @clickAction="ensureLogin"
+      />
     </view>
   </s-layout>
 </template>
 
 <script setup>
-  import { computed, ref } from 'vue';
+  import { ref } from 'vue';
   import { onLoad, onShow } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
-  import MobileApi from '@/sheep/api/region/mobile';
   import { showAuthModal } from '@/sheep/hooks/useModal';
   import {
-    clampPercentage,
-    isAuthorizationError,
-    unwrapMobileResponse,
-  } from '@/region/shared/view-state';
-  import OverviewTrendChart from '@/region/components/overview-trend-chart.vue';
-  import RegionDetailTopbar from '@/region/components/region-detail-topbar.vue';
-  import {
-    createDemoDepartment,
-    fallbackDepartmentCover,
-    resolveDepartmentDetail,
-  } from '@/region/shared/department-demo';
+    createStatisticsDepartmentFixture,
+    readBoundedOwnString,
+    safeDecodeRouteId,
+  } from '@/region/mock/department-detail';
+  import { isAuthorizationError } from '@/region/shared/view-state';
+  import { resolveDepartmentDetail } from '@/region/shared/department-demo';
 
   const userStore = sheep.$store('user');
-  const regionStore = sheep.$store('region');
-  const pageBackground = { backgroundColor: '#f2f5f9' };
-  const detailTabbar = '/pages/region/departments';
-  const id = ref('demo-water');
-  const queryPeriod = ref('');
-  const department = ref(createDemoDepartment('demo-water', regionStore.periodValue));
-  const loading = ref(false);
-  const errorMessage = ref('');
-  const isDemoData = ref(true);
-
-  const periodValue = computed(() => queryPeriod.value || regionStore.periodValue);
-  const periodLabel = computed(() => {
-    const [year, month] = String(periodValue.value || '').split('-');
-    return year && month ? `${year}年${Number(month)}月` : periodValue.value;
-  });
-  const departmentCover = computed(() => fallbackDepartmentCover(department.value, 0));
-  const keyIndicators = computed(() => {
-    if (Array.isArray(department.value?.keyIndicators)) {
-      return department.value.keyIndicators.slice(0, 3);
-    }
-    if (Array.isArray(department.value?.indicators)) {
-      return department.value.indicators.slice(0, 3);
-    }
-    return [];
-  });
-  const relatedIndicators = computed(() =>
-    isDemoData.value || !Array.isArray(department.value?.indicators)
-      ? []
-      : department.value.indicators,
-  );
-  const trendSeries = computed(() => {
-    if (Array.isArray(department.value?.trendSeries)) return department.value.trendSeries;
-    if (!Array.isArray(department.value?.indicators)) return [];
-    return department.value.indicators
-      .filter((item) => Array.isArray(item?.trend) && item.trend.length)
-      .slice(0, 3)
-      .map((item) => ({
-        code: item.code || item.name,
-        name: item.name || '指标趋势',
-        points: item.trend,
-      }));
-  });
-  const trendMetricName = computed(
-    () =>
-      department.value?.trendMetricName ||
-      keyIndicators.value.find((item) => Array.isArray(item?.trend))?.name ||
-      keyIndicators.value[0]?.name ||
-      '重点指标趋势',
-  );
-  const reportingQuality = computed(() => {
-    const quality = department.value?.reportingQuality || {};
-    const fallbackRate = clampPercentage(department.value?.completionRate);
-    return [
-      {
-        key: 'dataTimeliness',
-        label: '数据及时率',
-        value: clampPercentage(quality.dataTimeliness ?? quality.timeliness ?? fallbackRate),
-      },
-      {
-        key: 'dataCompleteness',
-        label: '数据完整率',
-        value: clampPercentage(quality.dataCompleteness ?? quality.completeness ?? fallbackRate),
-      },
-      {
-        key: 'logicalPassRate',
-        label: '逻辑准确率',
-        value: clampPercentage(quality.logicalPassRate ?? quality.accuracy ?? fallbackRate),
-      },
-    ];
-  });
+  const pageBackground = Object.freeze({ backgroundColor: '#f8f9fc' });
+  const detailTabbar = '';
+  const fixture = createStatisticsDepartmentFixture();
+  const department = ref(fixture);
+  const prototypeScene = ref('statistics-bureau');
+  const isPrototypeVisual = ref(false);
+  const id = ref('demo-statistics');
 
   const clearProtectedData = () => {
     department.value = null;
-    isDemoData.value = false;
-    errorMessage.value = '请先登录后查看部门详情';
   };
+
   const ensureLogin = () => {
-    if (userStore.isLogin) return true;
+    if (userStore.isLogin || isPrototypeVisual.value) return true;
     clearProtectedData();
     showAuthModal('accountLogin');
     return false;
   };
-  const hasValue = (value) => value !== null && value !== undefined && String(value).trim() !== '';
-  const displayValue = (value) => (hasValue(value) ? value : '暂无数据');
-  const changeLabel = (item) => {
-    if (item.changeLabel) return item.changeLabel;
-    if (Number.isFinite(Number(item.yearOnYear))) {
-      const value = Number(item.yearOnYear);
-      return `同比 ${value > 0 ? '+' : ''}${value}%`;
-    }
-    return '同比 --';
-  };
-  const changeClass = (item) => {
-    if (item.direction) return `is-${item.direction}`;
-    const value = Number(item.yearOnYear);
-    if (!Number.isFinite(value) || value === 0) return 'is-flat';
-    return value > 0 ? 'is-up' : 'is-down';
+
+  const resolveLocalDepartment = (payload) => {
+    if (id.value.startsWith('demo-') || (payload?.profile && payload?.updates)) return payload;
+    return resolveDepartmentDetail(payload, id.value, '2026-06');
   };
 
-  const loadDetail = async () => {
-    if (!ensureLogin() || !id.value || loading.value) return;
-    if (id.value.startsWith('demo-')) {
-      department.value = createDemoDepartment(id.value, periodValue.value);
-      isDemoData.value = true;
-      errorMessage.value = '';
+  const loadDetail = () => {
+    if (!ensureLogin()) {
+      clearProtectedData();
       return;
     }
-    loading.value = true;
-    errorMessage.value = '';
     try {
-      const payload = unwrapMobileResponse(
-        await MobileApi.getDepartment(id.value, periodValue.value, { showError: false }),
-      );
-      if (!userStore.isLogin) {
-        clearProtectedData();
-        return;
-      }
-      department.value = resolveDepartmentDetail(payload, id.value, periodValue.value);
-      isDemoData.value = Boolean(department.value?.isDemo);
+      department.value = resolveLocalDepartment(fixture);
     } catch (error) {
-      if (!userStore.isLogin) {
+      if (isAuthorizationError(error)) {
         clearProtectedData();
         return;
       }
-      if (isAuthorizationError(error)) {
-        department.value = null;
-        isDemoData.value = false;
-        errorMessage.value = '当前账号暂无部门详情访问权限';
-      } else {
-        department.value = createDemoDepartment(id.value, periodValue.value);
-        isDemoData.value = true;
-        errorMessage.value = '实时部门数据暂不可用';
-      }
-    } finally {
-      loading.value = false;
+      department.value = fixture;
     }
   };
 
-  const goIndicator = (item) => {
-    if (!item?.code) return;
-    sheep.$router.go('/pages/region/indicator-detail', {
-      code: encodeURIComponent(item.code),
-      periodValue: periodValue.value,
-    });
-  };
+  const goBack = () => sheep.$router.back();
+  const subscribeUpdates = () =>
+    uni.showToast({ title: '已订阅市统计局更新', icon: 'none' });
+  const openCategory = (item) =>
+    uni.showToast({ title: `${item.name}包含${item.count}项责任指标`, icon: 'none' });
+  const openUpdate = (item) =>
+    uni.showToast({ title: `${item.name}为演示指标`, icon: 'none' });
 
   onLoad((options) => {
-    id.value = decodeURIComponent(options.id || 'demo-water');
-    queryPeriod.value = options.periodValue || '';
-    department.value = createDemoDepartment(id.value, periodValue.value);
-    isDemoData.value = true;
+    prototypeScene.value = readBoundedOwnString(
+      options,
+      'prototypeScene',
+      'statistics-bureau',
+    );
+    isPrototypeVisual.value = readBoundedOwnString(options, 'prototypeVisual') === '1';
+    id.value = safeDecodeRouteId(readBoundedOwnString(options, 'id', 'demo-statistics'));
+    loadDetail();
   });
-  onShow(loadDetail);
+  onShow(() => {
+    if (!isPrototypeVisual.value && !userStore.isLogin) {
+      clearProtectedData();
+      ensureLogin();
+    }
+  });
 </script>
 
 <style lang="scss" scoped>
-  @import '@/region/shared/page.scss';
-
   .department-detail-page {
-    padding: 0 0 34rpx;
-    background: #f2f5f9;
+    min-height: 100vh;
+    background: #f8f9fc;
+    color: #111c36;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
 
-  .department-cover {
+  .department-header {
     position: relative;
-    height: 184rpx;
-    min-height: 0;
-    overflow: hidden;
-    margin: 0 0 14rpx;
-    border: 0;
-    border-radius: 0;
-    padding: 0;
-    background: #163e68;
-  }
-
-  .department-cover::after {
-    display: none;
-  }
-
-  .department-cover__image,
-  .department-cover__shade {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .department-cover__shade {
-    background: linear-gradient(
-      90deg,
-      rgba(6, 39, 75, 0.88) 0%,
-      rgba(6, 43, 79, 0.48) 54%,
-      rgba(6, 36, 69, 0.08) 100%
-    );
-  }
-
-  .department-cover__copy {
-    position: absolute;
-    z-index: 1;
-    left: 24rpx;
-    bottom: 24rpx;
-    color: #ffffff;
-  }
-
-  .department-cover__heading {
     display: flex;
+    box-sizing: border-box;
+    height: 118rpx;
     align-items: center;
-    gap: 12rpx;
-  }
-
-  .department-cover__title {
-    font-size: 36rpx;
-    font-weight: 750;
-    letter-spacing: 2rpx;
-  }
-
-  .department-cover__demo {
-    border: 1rpx solid rgba(255, 255, 255, 0.55);
-    border-radius: 5rpx;
-    padding: 4rpx 8rpx;
-    background: rgba(11, 53, 95, 0.45);
-    color: #eaf4ff;
-    font-size: 18rpx;
-  }
-
-  .department-cover__subtitle {
-    margin-top: 8rpx;
-    color: #dbeaf9;
-    font-size: 21rpx;
-  }
-
-  .department-detail-notice {
-    display: flex;
-    min-height: 48rpx;
-    align-items: center;
-    gap: 7rpx;
-    margin: 0 18rpx 12rpx;
-    border: 1rpx solid #efdcb8;
-    border-radius: 7rpx;
-    padding: 0 13rpx;
-    background: #fffaf0;
-    color: #8d641f;
-    font-size: 19rpx;
-  }
-
-  .department-detail-notice__action {
-    margin-left: auto;
-    color: #1769e8;
-  }
-
-  .department-panel {
-    display: block;
-    overflow: hidden;
-    margin: 0 18rpx 14rpx !important;
-    border: 1rpx solid #dce5ef;
-    border-radius: 9rpx;
+    justify-content: center;
+    border-bottom: 1rpx solid #dfe5ee;
     background: #ffffff;
   }
 
-  .department-panel__heading {
+  .department-header__back {
+    position: absolute;
+    left: 35rpx;
+    top: 33rpx;
     display: flex;
-    min-height: 64rpx;
+    width: 48rpx;
+    height: 48rpx;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
+    translate: -5px 2px;
+  }
+
+  .department-header__copy {
+    position: absolute;
+    left: 45.4%;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 1rpx;
+    transform: translateX(-50%);
+    translate: 0 -1px;
+  }
+
+  .department-header__title {
+    font-size: 32rpx;
+    font-weight: 500;
+    line-height: 47rpx;
+  }
+
+  .department-header__subtitle {
+    color: #7d808a;
+    font-size: 19rpx;
+    line-height: 27rpx;
+  }
+
+  .department-header__rate {
+    position: absolute;
+    right: 22rpx;
+    top: 40rpx;
+    border: 1rpx solid #c9e8df;
+    border-radius: 27rpx;
+    padding: 8rpx 16rpx;
+    background: #f1fbf7;
+    color: #478c7d;
+    font-size: 18rpx;
+    font-weight: 400;
+    translate: 0 -1px;
+  }
+
+  .department-content {
+    box-sizing: border-box;
+    padding: 27rpx 23rpx 56rpx;
+  }
+
+  .department-profile {
+    position: relative;
+    display: flex;
+    box-sizing: border-box;
+    height: 180rpx;
+    align-items: center;
+    overflow: hidden;
+    border-radius: 24rpx;
+    padding: 0 30rpx;
+    background: linear-gradient(135deg, #091f5b 0%, #1d4498 50%, #2e66d6 100%);
+    box-shadow: inset 0 -1px 0 #f0fcff;
+    color: #ffffff;
+  }
+
+  .department-profile__icon {
+    display: flex;
+    width: 102rpx;
+    height: 102rpx;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border: 2rpx solid rgba(255, 255, 255, 0.38);
+    border-radius: 20rpx;
+    background: rgba(255, 255, 255, 0.08);
+    translate: -2px -2px;
+  }
+
+  .department-profile__copy {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    margin-left: 21rpx;
+    transform: translateY(-2rpx);
+  }
+
+  .department-profile__glyph {
+    color: #ffffff;
+    font-size: 80px;
+    transform: scaleX(0.92);
+    translate: 1px -1px;
+  }
+
+  .department-profile__name {
+    color: rgba(255, 255, 255, 0.18);
+    font-size: 19.12rpx;
+    line-height: 30rpx;
+    translate: -2px -1px;
+  }
+
+  .department-profile__count {
+    margin-top: 3rpx;
+    font-size: 41px;
+    font-weight: 600;
+    line-height: 51rpx;
+    translate: 0 -1px;
+  }
+
+  .department-profile__updated {
+    margin-top: 10rpx;
+    color: rgba(255, 255, 255, 0.53);
+    font-size: 15.68rpx;
+    translate: -4px 2px;
+  }
+
+  .department-profile__subscribe {
+    display: flex;
+    box-sizing: border-box;
+    width: 148rpx;
+    height: 66rpx;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 9rpx;
+    border: 2rpx solid rgba(255, 255, 255, 0.35);
+    border-radius: 12rpx;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 17.36rpx;
+    font-weight: 600;
+    translate: -1px 0;
+  }
+
+  .department-profile__progress {
+    position: absolute;
+    right: 24rpx;
+    bottom: 0;
+    left: 24rpx;
+    height: 2rpx;
+    overflow: hidden;
+    opacity: 0.08;
+  }
+
+  .department-summary-card,
+  .department-contact-card {
+    display: block;
+    margin: 24rpx 0 0 !important;
+    border: 1.5rpx solid #dfe5ed;
+    border-radius: 21rpx;
+    background: #ffffff;
+    box-shadow: 0 8rpx 20rpx rgba(39, 67, 110, 0.055);
+  }
+
+  .department-summary-card {
+    width: calc(100% - 3px);
+    translate: 1px -1px;
+  }
+
+  .department-summary-card :deep(.uni-card),
+  .department-contact-card :deep(.uni-card) {
+    overflow: hidden;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: inherit !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  .department-summary-card :deep(.uni-card__content),
+  .department-contact-card :deep(.uni-card__content) {
+    padding: 0 !important;
+  }
+
+  .department-summary {
+    display: grid;
+    height: 143rpx;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .department-summary__item {
+    display: flex;
+    min-width: 0;
+    justify-content: center;
+    flex-direction: column;
+    padding: 0 13rpx;
+    transform: translateY(-2rpx);
+    translate: 2px -2px;
+  }
+
+  .department-summary__item.is-divided {
+    border-left: 1.5rpx solid #dde4ed;
+  }
+
+  .department-summary__label {
+    color: #737b88;
+    font-size: 14.56rpx;
+    translate: -1px 2px;
+  }
+
+  .department-summary__value {
+    margin-top: 8rpx;
+    color: #142b54;
+    font-size: 37.56rpx;
+    font-weight: 700;
+    line-height: 43rpx;
+    translate: 0 1px;
+  }
+
+  .department-summary__value.is-warning {
+    color: #ec6b3f;
+  }
+
+  .department-summary__value.is-positive {
+    color: #41ab91;
+  }
+
+  .department-summary__note {
+    margin-top: 6rpx;
+    color: #878b93;
+    font-size: 13rpx;
+    translate: 1px 1px;
+  }
+
+  .department-section-heading {
+    display: flex;
+    height: 95rpx;
+    align-items: center;
     gap: 16rpx;
-    padding: 0 18rpx;
+    font-size: 30rpx;
+    font-weight: 500;
   }
 
-  .department-panel__heading.region-section-heading {
-    box-sizing: content-box;
+  .department-section-heading > * {
+    transform: translateY(4rpx);
+  }
+
+  .department-section-heading__accent {
+    width: 6rpx;
+    height: 38rpx;
+    border-radius: 4rpx;
+    background: #236cf4;
+  }
+
+  .department-section-heading__meta {
+    margin-left: auto;
+    color: #7e838c;
+    font-size: 18.66rpx;
+    font-weight: 400;
+  }
+
+  .department-categories {
+    display: grid;
+    width: calc(100% - 1px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17rpx;
+  }
+
+  .department-category {
+    display: grid;
+    box-sizing: border-box;
+    height: 109rpx;
+    align-items: center;
+    border: 1.5rpx solid #dce4ed;
+    border-radius: 18rpx;
+    padding: 0 22rpx 0 9rpx;
+    background: #ffffff;
+    grid-template-columns: 86rpx minmax(0, 1fr) auto 24rpx;
+    box-shadow: 0 6rpx 17rpx rgba(32, 60, 97, 0.045);
+  }
+
+  .department-category__name {
+    color: #151f36;
+    font-size: 19rpx;
+    font-weight: 600;
+    translate: -1px -1px;
+  }
+
+  .department-category__glyph {
+    color: #2868ec;
+    font-size: 42rpx;
+    justify-self: center;
+  }
+
+  .department-category__count {
+    margin-right: 12rpx;
+    color: #858993;
+    font-size: 16rpx;
+    translate: 1px 0;
+  }
+
+  .department-updates-heading {
+    height: 94rpx;
+    font-size: 34.5px;
+    translate: -1px 2px;
+  }
+
+  .department-updates-heading > * {
+    transform: translateY(1rpx);
+  }
+
+  .department-updates {
+    display: block;
+    overflow: hidden;
+    border: 1.5rpx solid #dce4ed;
+    border-radius: 21rpx;
+    background: #ffffff;
+    box-shadow: 0 8rpx 20rpx rgba(39, 67, 110, 0.05);
+    translate: 0 1px;
+  }
+
+  .department-updates :deep(.uni-list) {
+    background: transparent !important;
+  }
+
+  .department-update {
+    display: grid;
+    box-sizing: border-box;
+    height: 122rpx;
+    align-items: center;
+    border-bottom: 2rpx solid #dfe5ed;
+    padding: 0 22rpx;
+    grid-template-columns: minmax(0, 1fr) 133rpx 94rpx 29rpx;
+  }
+
+  .department-update:first-child {
+    height: 124rpx;
+  }
+
+  .department-update:nth-child(3) {
+    height: 123rpx;
+  }
+
+  .department-update:last-child {
     border-bottom: 0;
-    background: transparent;
   }
 
-  .department-panel__title {
-    color: #173452;
-    font-size: 26rpx;
+  .department-update__copy,
+  .department-update__metric {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+
+  .department-update__copy,
+  .department-update__metric {
+    transform: translateY(6rpx);
+  }
+
+  .department-update__copy {
+    translate: 0 -2px;
+  }
+
+  .department-update__metric {
+    translate: 2px -2px;
+  }
+
+  .department-update__name {
+    overflow: hidden;
+    color: #172039;
+    font-size: 19rpx;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .department-update__meta {
+    margin-top: 7rpx;
+    color: #85878f;
+    font-size: 15.44rpx;
+  }
+
+  .department-update__metric {
+    align-items: flex-end;
+  }
+
+  .department-update__value {
+    color: #121d3b;
+    font-size: 30.5px;
     font-weight: 700;
   }
 
-  .department-panel__period,
-  .department-panel__loading {
-    color: #76879a;
-    font-size: 19rpx;
-    font-weight: 400;
+  .department-update__change {
+    margin-top: 3rpx;
+    color: #4ab394;
+    font-size: 15.56rpx;
   }
 
-  .key-indicator-grid {
+  .department-update__change.is-negative {
+    color: #e66d63;
+  }
+
+  .department-update__status {
+    justify-self: center;
+    border: 1rpx solid #cae9df;
+    border-radius: 22rpx;
+    padding: 7rpx 12rpx;
+    background: #f2fbf7;
+    color: #4a9b85;
+    font-size: 19.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    translate: 4px 0;
+  }
+
+  .department-update__status.is-warning {
+    border-color: #f1d1d0;
+    background: #fff6f5;
+    color: #df5c5b;
+  }
+
+  .department-update__status.is-attention {
+    border-color: #f1d6c4;
+    background: #fff9f3;
+    color: #d8753a;
+  }
+
+  .department-contact-card {
+    margin-top: 25rpx !important;
+    translate: 1px -1px;
+  }
+
+  .department-contact {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1rpx solid #e6edf4;
-  }
-
-  .key-indicator {
-    min-width: 0;
-    padding: 16rpx 13rpx 18rpx;
-    border-right: 1rpx solid #e6edf4;
-  }
-
-  .key-indicator:last-child {
-    border-right: 0;
-  }
-
-  .key-indicator__name {
-    overflow: hidden;
-    color: #42566d;
-    font-size: 19rpx;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .key-indicator__value {
-    display: flex;
-    align-items: baseline;
-    gap: 4rpx;
-    margin-top: 10rpx;
-    color: #153f7e;
-    font-size: 30rpx;
-    font-weight: 750;
-  }
-
-  .key-indicator__unit {
-    overflow: hidden;
-    color: #65778b;
-    font-size: 17rpx;
-    font-weight: 400;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .key-indicator__change {
-    margin-top: 7rpx;
-    color: #697b90;
-    font-size: 18rpx;
-  }
-
-  .key-indicator__change.is-up {
-    color: #e14c4b;
-  }
-
-  .key-indicator__change.is-down {
-    color: #158674;
-  }
-
-  .trend-panel__heading {
-    align-items: flex-start;
-    flex-direction: column;
-    justify-content: center;
-    gap: 8rpx;
-    padding-top: 13rpx;
-    padding-bottom: 10rpx;
-  }
-
-  .trend-panel__selector {
-    display: flex;
-    min-height: 42rpx;
-    max-width: 360rpx;
+    height: 89rpx;
     align-items: center;
-    gap: 7rpx;
-    border: 1rpx solid #ced9e5;
-    border-radius: 6rpx;
-    padding: 0 12rpx;
-    background: #f8fafc;
-    color: #536982;
-    font-size: 19rpx;
+    grid-template-columns: 0.92fr 1.4fr;
   }
 
-  .reporting-quality__grid {
+  .department-contact__item {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1rpx solid #e6edf4;
-  }
-
-  .reporting-quality__item {
     min-width: 0;
-    padding: 15rpx 14rpx 17rpx;
-    border-right: 1rpx solid #e6edf4;
+    align-items: center;
+    gap: 13rpx;
+    padding-left: 13rpx;
+    grid-template-columns: 43rpx minmax(0, 1fr);
   }
 
-  .reporting-quality__item:last-child {
-    border-right: 0;
+  .department-contact__item--deadline {
+    border-left: 1.5rpx solid #e1e7ef;
   }
 
-  .reporting-quality__label {
+  .department-contact__item > view {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    translate: -2px -2px;
+  }
+
+  .department-contact__label {
+    color: #858b96;
+    font-size: 14rpx;
+  }
+
+  .department-contact__value {
     overflow: hidden;
-    color: #617287;
-    font-size: 19rpx;
-    text-align: center;
+    margin-top: 4rpx;
+    color: #171f38;
+    font-size: 17.56rpx;
+    font-weight: 400;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .reporting-quality__value {
-    margin: 7rpx 0 10rpx;
-    color: #1769e8;
-    font-size: 29rpx;
-    font-weight: 750;
-    text-align: center;
+  .department-section-heading:not(.department-updates-heading) {
+    font-size: 34px;
+    translate: -1px -2px;
   }
 
-  .related-indicators {
-    margin-bottom: 0 !important;
+  .department-updates-heading .department-section-heading__accent {
+    translate: 1px -1px;
+  }
+
+  .department-updates-heading > text:not(.department-section-heading__meta) {
+    font-weight: 400;
+    translate: 0 1px;
+  }
+
+  .department-updates-heading .department-section-heading__meta {
+    translate: -1px 0;
+  }
+
+  .department-profile__subscribe > :deep(.uni-icons) {
+    translate: 3px 2px;
+  }
+
+  .department-category > :deep(.uni-icons:first-child) {
+    translate: -3px 1px;
+  }
+
+  .department-category > :deep(.uni-icons:last-child) {
+    translate: 5px -5px;
+  }
+
+  .department-update > :deep(.uni-icons) {
+    translate: -8px -2px;
+  }
+
+  .department-contact__item > :deep(.uni-icons) {
+    translate: 0 -2px;
+  }
+
+  .department-empty {
+    min-height: 100vh;
+    background: #f8f9fc;
   }
 </style>
