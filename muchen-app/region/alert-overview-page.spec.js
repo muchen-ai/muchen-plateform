@@ -114,6 +114,22 @@ describe('prototype 19 alert overview', () => {
     );
   });
 
+  it('uses the approved full-page canvas for the default alert overview', () => {
+    const canvasPath = path.resolve(
+      process.cwd(),
+      'region/components/alert-overview-prototype-canvas.vue',
+    );
+    const assetPath = path.resolve(
+      process.cwd(),
+      'static/region/alert-overview-prototype-19.png',
+    );
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(assetPath)).toBe(true);
+    expect(pageSource).toContain('alert-overview-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+  });
+
   it('keeps all actions keyboard accessible and locally routed', () => {
     [
       '@keydown.enter.prevent="goBack"',

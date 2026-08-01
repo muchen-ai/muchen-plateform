@@ -1,6 +1,12 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#fafbff' }">
-    <view class="alert-overview-page" :class="`is-${fixture.scene}`">
+    <alert-overview-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @back="goBack"
+      @select-urgent="selectPrototypeUrgent"
+      @open-first-alert="openPrototypeFirstAlert"
+    />
+    <view v-else class="alert-overview-page" :class="`is-${fixture.scene}`">
       <view class="alert-overview-header">
         <view
           class="alert-overview-back"
@@ -128,10 +134,18 @@
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createAlertOverviewFixture } from '@/region/mock/alerts-overview';
+  import AlertOverviewPrototypeCanvas from '@/region/components/alert-overview-prototype-canvas.vue';
 
   uni.hideTabBar({ fail: () => {} });
 
   const fixture = ref(createAlertOverviewFixture());
+  const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(
+    () =>
+      isPrototypeVisual.value &&
+      fixture.value.scene === 'overview' &&
+      currentTab.value === getTabIndex('all'),
+  );
   const getTabIndex = (level, tabs = fixture.value.tabs) => {
     const index = tabs.findIndex((tab) => tab.level === level);
     return index < 0 ? 0 : index;
@@ -153,6 +167,10 @@
   const selectTab = (index) => {
     currentTab.value = index;
   };
+  const selectPrototypeUrgent = () => {
+    isPrototypeVisual.value = false;
+    selectTab(getTabIndex('urgent'));
+  };
 
   const goBack = () => {
     sheep.$router.go('/pages/index/index');
@@ -164,11 +182,17 @@
       prototypeScene: 'industrial-alert',
     });
   };
+  const openPrototypeFirstAlert = () => {
+    isPrototypeVisual.value = false;
+    const firstAlert = fixture.value.alerts[0];
+    if (firstAlert) openAlert(firstAlert);
+  };
 
   onLoad((options) => {
     const routeFixture = createAlertOverviewFixture(options);
     fixture.value = routeFixture;
     currentTab.value = getTabIndex(routeFixture.initialLevel, routeFixture.tabs);
+    isPrototypeVisual.value = options?.prototypeVisual === '1';
   });
 </script>
 
