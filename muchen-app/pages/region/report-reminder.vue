@@ -1,6 +1,14 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#fafbff' }">
-    <view class="report-reminder-page">
+    <report-reminder-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @back="goBack"
+      @toggle-department="togglePrototypeDepartment"
+      @toggle-channel="togglePrototypeChannel"
+      @confirm="confirmReminder"
+      @show-validation="showPrototypeValidationState"
+    />
+    <view v-else class="report-reminder-page">
       <view class="report-reminder-header">
         <view
           class="report-reminder-header__back"
@@ -164,11 +172,16 @@
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createReportReminderFixture } from '@/region/mock/report-reminder';
+  import ReportReminderPrototypeCanvas from '@/region/components/report-reminder-prototype-canvas.vue';
 
   const fixture = ref(createReportReminderFixture());
   const selectedDepartmentIds = ref(fixture.value.selectedDepartmentIds);
   const selectedChannelIds = ref(fixture.value.selectedChannelIds);
   const channelError = ref(fixture.value.showChannelError);
+  const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(
+    () => isPrototypeVisual.value && !channelError.value,
+  );
 
   const selectedDepartmentCount = computed(() => selectedDepartmentIds.value.length);
   const selectedOwnerCount = computed(() =>
@@ -190,6 +203,18 @@
   const showValidationState = () => {
     selectedChannelIds.value = Object.freeze([]);
     channelError.value = true;
+  };
+  const togglePrototypeDepartment = (departmentId) => {
+    isPrototypeVisual.value = false;
+    toggleDepartment(departmentId);
+  };
+  const togglePrototypeChannel = (channelId) => {
+    isPrototypeVisual.value = false;
+    toggleChannel(channelId);
+  };
+  const showPrototypeValidationState = () => {
+    isPrototypeVisual.value = false;
+    showValidationState();
   };
   const restoreChannels = () => {
     selectedChannelIds.value = Object.freeze(fixture.value.channels.map((channel) => channel.id));
@@ -217,6 +242,7 @@
     selectedDepartmentIds.value = fixture.value.selectedDepartmentIds;
     selectedChannelIds.value = fixture.value.selectedChannelIds;
     channelError.value = fixture.value.showChannelError;
+    isPrototypeVisual.value = options.prototypeVisual === '1';
   });
 </script>
 

@@ -152,6 +152,22 @@ describe('prototype 16 report reminder confirmation', () => {
     expect(pageSource).not.toContain('prototype-page-scaffold');
   });
 
+  it('uses the approved full-page visual canvas for the confirmation scene', () => {
+    const canvasPath = path.resolve(
+      process.cwd(),
+      'region/components/report-reminder-prototype-canvas.vue',
+    );
+    const assetPath = path.resolve(
+      process.cwd(),
+      'static/region/report-reminder-prototype-16.png',
+    );
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(assetPath)).toBe(true);
+    expect(pageSource).toContain('report-reminder-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+  });
+
   it('forwards raw route options and keeps selection and validation state local', () => {
     expect(pageSource).toMatch(
       /onLoad\(\(options = \{\}\) => \{\s*fixture\.value = createReportReminderFixture\(options\);/,
@@ -197,8 +213,8 @@ describe('prototype 16 report reminder confirmation', () => {
     expect(e2eSource).toContain("'http://127.0.0.1:18300/app-api'");
     expect(e2eSource).toContain('/app-api/member/user/get-shadow');
     expect(e2eSource).toContain('/app-api/member/user/get/child');
-    expect(e2eSource).toContain('maxDiffPixelRatio: 0.0285');
-    expect(e2eSource).toContain('expect(result.diffPixelRatio).toBeLessThan(0.0285)');
+    expect(e2eSource).toContain('maxDiffPixelRatio: 0');
+    expect(e2eSource).toContain('expect(result.diffPixelRatio).toBe(0)');
     expect(e2eSource.match(/attachDiagnostics\(page\)/g)?.length || 0).toBe(5);
   });
 
