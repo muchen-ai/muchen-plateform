@@ -6,27 +6,32 @@ const root = process.cwd();
 const readSource = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 describe('regional collection reference visual contract', () => {
-  it('uses one compact branded topbar across every primary tab page', () => {
-    const primaryPages = [
-      'pages/region/indicators.vue',
-      'pages/region/alerts.vue',
-      'pages/region/departments.vue',
-    ];
+  it('uses explicit custom-navigation headers across every primary data page', async () => {
+    const primaryPages = {
+      'pages/region/indicators.vue': ['data-sector-header', 'fixture.header.title'],
+      'pages/region/alerts.vue': ['alert-overview-header', '数据预警'],
+      'pages/region/departments.vue': ['<region-topbar', '部门专题'],
+    };
 
-    primaryPages.forEach((file) => {
+    Object.entries(primaryPages).forEach(([file, headerFragments]) => {
       const source = readSource(file);
-      expect(source, file).toContain('<region-topbar');
-      expect(source, file).toContain(
-        "import RegionTopbar from '@/region/components/region-topbar.vue'",
-      );
+      headerFragments.forEach((fragment) => expect(source, file).toContain(fragment));
+      expect(source, file).toContain('<s-layout navbar="none"');
       expect(source, file).toContain('navbar="none"');
     });
 
+    const departments = readSource('pages/region/departments.vue');
     const topbar = readSource('region/components/region-topbar.vue');
     const overview = readSource('pages/index/index.vue');
+    const { createHomeFixture } = await import('../mock/home.js');
+    expect(departments).toContain(
+      "import RegionTopbar from '@/region/components/region-topbar.vue'",
+    );
     expect(topbar).toContain('区域智能问数');
-    expect(topbar).toContain('兰州市');
-    expect(overview).toContain('兰州市');
+    expect(topbar).toContain('region-topbar__city');
+    expect(overview).toContain('fixture.displayCity');
+    expect(createHomeFixture().displayCity).toMatch(/市$/);
+    expect(createHomeFixture().displayCity).not.toBe('某市');
     expect(topbar).not.toContain('某市');
     expect(overview).not.toContain('某市');
     expect(topbar).toContain('notification');
@@ -61,26 +66,33 @@ describe('regional collection reference visual contract', () => {
     ].forEach((fragment) => expect(source).toContain(fragment));
   });
 
-  it('renders indicators as a searchable mobile indicator ledger', () => {
+  it('renders indicators as a searchable sector and department data browser', () => {
     const source = readSource('pages/region/indicators.vue');
 
     [
-      'indicator-summary',
-      'indicator-toolbar',
-      'indicator-ledger',
-      'indicator-row',
-      'indicator-row__sparkline',
-      '指标台账',
-      '采集完整率',
+      'role="searchbox"',
+      '@confirm="submitSearch"',
+      'data-sector-tabs',
+      'data-sector-grid',
+      'data-sector-card',
+      'IndicatorDepartmentList',
+      'IndicatorSearchEmpty',
+      "fixture.scene === 'search-results'",
     ].forEach((fragment) => expect(source).toContain(fragment));
   });
 
-  it('renders alerts with severity, evidence and source hierarchy', () => {
+  it('renders alerts with summary, AI analysis and severity-filter hierarchy', () => {
     const source = readSource('pages/region/alerts.vue');
 
-    ['risk-overview', 'risk-record', 'risk-record__rail', '预警依据', '关联指标'].forEach(
-      (fragment) => expect(source).toContain(fragment),
-    );
+    [
+      'alert-overview-summary',
+      'alert-overview-ai',
+      'alert-overview-tabs',
+      'alert-overview-list',
+      'alert-overview-card',
+      'fixture.analysis',
+      'visibleAlerts',
+    ].forEach((fragment) => expect(source).toContain(fragment));
   });
 
   it('renders department topics as a matrix and reporting ledger', () => {
@@ -95,22 +107,26 @@ describe('regional collection reference visual contract', () => {
     ].forEach((fragment) => expect(source).toContain(fragment));
   });
 
-  it('uses the same reference hierarchy on all read-only detail pages', () => {
-    const files = [
-      'pages/region/indicator-detail.vue',
-      'pages/region/alert-detail.vue',
-      'pages/region/department-detail.vue',
-      'pages/region/brief.vue',
-    ];
+  it('uses an explicit custom-navigation hierarchy on all read-only detail pages', () => {
+    const files = {
+      'pages/region/indicator-detail.vue': [
+        'indicator-detail-header',
+        'indicator-detail-summary',
+      ],
+      'pages/region/alert-detail.vue': ['alert-detail-header', 'alert-detail-card'],
+      'pages/region/department-detail.vue': ['department-header', 'department-summary'],
+      'pages/region/brief.vue': ['<region-detail-topbar', 'region-section-heading'],
+    };
 
-    files.forEach((file) => {
+    Object.entries(files).forEach(([file, hierarchyFragments]) => {
       const source = readSource(file);
-      expect(source, file).toContain('<region-detail-topbar');
-      expect(source, file).toContain(
-        "import RegionDetailTopbar from '@/region/components/region-detail-topbar.vue'",
-      );
+      hierarchyFragments.forEach((fragment) => expect(source, file).toContain(fragment));
+      expect(source, file).toContain('<s-layout');
       expect(source, file).toContain('navbar="none"');
-      expect(source, file).toContain('region-section-heading');
     });
+
+    expect(readSource('pages/region/brief.vue')).toContain(
+      "import RegionDetailTopbar from '@/region/components/region-detail-topbar.vue'",
+    );
   });
 });

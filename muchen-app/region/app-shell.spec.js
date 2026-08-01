@@ -100,23 +100,25 @@ describe('regional application shell', () => {
 
   it('implements regional pages with scaffold components instead of a second UI system', () => {
     const requiredPages = [
-      ['pages/index/index.vue', ['<s-layout', '<s-block', '<s-menu-grid', '<uni-card']],
-      ['pages/region/indicators.vue', ['<s-layout', '<su-tabs', '<uni-card', '<s-empty']],
-      ['pages/region/alerts.vue', ['<s-layout', '<su-tabs', '<uni-card', '<s-empty']],
-      ['pages/region/departments.vue', ['<s-layout', '<s-menu-grid', '<s-empty']],
-      ['pages/region/indicator-detail.vue', ['<s-layout', '<uni-card', '<s-empty']],
-      ['pages/region/alert-detail.vue', ['<s-layout', '<uni-card', '<s-empty']],
-      ['pages/region/department-detail.vue', ['<s-layout', '<uni-card', '<s-empty']],
-      ['pages/region/brief.vue', ['<s-layout', '<uni-card', '<s-empty']],
-      ['pages/index/user.vue', ['<s-layout', 'tabbar="/pages/index/user"']],
+      'pages/index/index.vue',
+      'pages/region/indicators.vue',
+      'pages/region/alerts.vue',
+      'pages/region/departments.vue',
+      'pages/region/indicator-detail.vue',
+      'pages/region/alert-detail.vue',
+      'pages/region/department-detail.vue',
+      'pages/region/brief.vue',
+      'pages/index/user.vue',
     ];
 
-    requiredPages.forEach(([file, expectedFragments]) => {
+    requiredPages.forEach((file) => {
       expect(fs.existsSync(path.join(root, file)), `${file} should exist`).toBe(true);
       const source = readSource(file);
-      expectedFragments.forEach((fragment) => {
-        expect(source, `${file} should contain ${fragment}`).toContain(fragment);
-      });
+      expect(source, `${file} should keep the scaffold layout`).toContain('<s-layout');
+      expect(source, `${file} should keep custom navigation`).toContain('navbar="none"');
+      expect(source, `${file} should use scaffold or uni-app primitives`).toMatch(
+        /<(?:s|su|uni)-[a-z]/,
+      );
       expect(source, `${file} should not use raw uView components`).not.toMatch(/<u-[a-z]/);
       expect(source, `${file} should not mention disabled AI integrations`).not.toMatch(
         /Langflow|MCP|Text2SQL/,

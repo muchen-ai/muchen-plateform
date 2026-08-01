@@ -98,25 +98,27 @@ describe('department reference page contract', () => {
     expect(source).not.toContain('<uni-card\n        class="department-topic-header');
   });
 
-  it('renders the department detail with cover, metrics, trend and reporting quality', () => {
+  it('renders the approved statistics department profile and responsibility ledger', () => {
     const source = readSource('pages/region/department-detail.vue');
 
     [
       '<s-layout',
       ':tabbar="detailTabbar"',
       '<uni-card',
+      '<uni-list',
       '<uni-icons',
       '<su-progress',
       '<s-empty',
-      '<overview-trend-chart',
-      'department-cover',
-      'key-indicator-grid',
-      'trend-panel',
-      'reporting-quality',
+      'department-profile',
+      'department-summary',
+      'department-categories',
+      'department-updates',
+      'department-contact',
+      'createStatisticsDepartmentFixture',
       'resolveDepartmentDetail',
       "id.value.startsWith('demo-')",
-      '演示数据',
       'isAuthorizationError',
+      "showAuthModal('accountLogin')",
     ].forEach((fragment) => expect(source).toContain(fragment));
   });
 });
