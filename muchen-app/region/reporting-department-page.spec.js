@@ -201,6 +201,6 @@ describe('prototype 14 department reporting detail', () => {
     expect(e2eSource).toContain(
       'expect(result.diffPixelRatio).toBe(0)',
     );
-    expect(e2eSource.match(/attachDiagnostics\(page\)/g)?.length || 0).toBe(5);
+    expect(e2eSource.match(/attachDiagnostics\(page\)/g)?.length || 0).toBe(4);
   });
 });

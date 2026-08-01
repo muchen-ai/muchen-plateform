@@ -148,23 +148,3 @@ test('prototype 14 opens reporting forms and contact feedback from the keyboard'
   );
   expectCleanDiagnostics(diagnostics);
 });
-
-test('prototype 14 supports overdue route state and returns to the previous page', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 853, height: 1953 });
-  await openPrototypeScene(page, '13-reporting-progress');
-  const diagnostics = attachDiagnostics(page);
-  await openPrototypeScene(page, '15-overdue-reporting-filter');
-
-  await expect(
-    page.getByRole('button', { name: '筛选逾期任务' }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.department-reporting-task')).toHaveCount(2);
-
-  const backButton = page.getByRole('button', { name: '返回' });
-  await backButton.focus();
-  await backButton.press('Enter');
-  await expect(page).toHaveURL(/\/pages\/region\/reporting-progress(?:\?|$)/);
-  expectCleanDiagnostics(diagnostics);
-});

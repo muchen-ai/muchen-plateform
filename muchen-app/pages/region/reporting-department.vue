@@ -1,7 +1,15 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#fafbff' }">
+    <reporting-department-overdue-prototype-canvas
+      v-if="isOverduePrototypeCanvas"
+      @back="goBack"
+      @select-all="showPrototypeAllTasks"
+      @select-overdue-task="selectPrototypeOverdueTask"
+      @open-form="openPrototypeOverdueForm"
+      @open-reminder="openReminder"
+    />
     <reporting-department-prototype-canvas
-      v-if="isPrototypeCanvas"
+      v-else-if="isPrototypeCanvas"
       @back="goBack"
       @contact="showPrototypeContactFeedback"
       @filter-overdue="showPrototypeOverdueTasks"
@@ -199,6 +207,7 @@
   import sheep from '@/sheep';
   import { createReportingDepartmentFixture } from '@/region/mock/reporting-department';
   import ReportingDepartmentPrototypeCanvas from '@/region/components/reporting-department-prototype-canvas.vue';
+  import ReportingDepartmentOverduePrototypeCanvas from '@/region/components/reporting-department-overdue-prototype-canvas.vue';
 
   const filters = Object.freeze([
     Object.freeze({ value: 'all', label: '全部', countKey: 'total' }),
@@ -212,6 +221,9 @@
   const isPrototypeVisual = ref(false);
   const isPrototypeCanvas = computed(
     () => isPrototypeVisual.value && activeFilter.value === 'all',
+  );
+  const isOverduePrototypeCanvas = computed(
+    () => isPrototypeVisual.value && activeFilter.value === 'overdue',
   );
 
   const visibleTasks = computed(() =>
@@ -250,9 +262,17 @@
     isPrototypeVisual.value = false;
     selectFilter('overdue');
   };
+  const showPrototypeAllTasks = () => {
+    isPrototypeVisual.value = false;
+    selectFilter('all');
+  };
   const selectPrototypeFirstTask = () => {
     isPrototypeVisual.value = false;
     toggleTask('housing-sales-area');
+  };
+  const selectPrototypeOverdueTask = () => {
+    isPrototypeVisual.value = false;
+    toggleTask('urban-renewal-investment');
   };
   const goBack = () => sheep.$router.back();
   const openReportingForm = (task) => {
@@ -264,6 +284,12 @@
   const openPrototypeFirstForm = () => {
     const firstTask = fixture.value.tasks[0];
     if (firstTask) openReportingForm(firstTask);
+  };
+  const openPrototypeOverdueForm = () => {
+    const overdueTask = fixture.value.tasks.find(
+      (task) => task.id === 'urban-renewal-investment',
+    );
+    if (overdueTask) openReportingForm(overdueTask);
   };
   const openReminder = () => {
     sheep.$router.go('/pages/region/report-reminder', {

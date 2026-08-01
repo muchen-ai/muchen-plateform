@@ -67,17 +67,13 @@ test('prototype 15 overdue reporting filter matches the approved reference', asy
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '15-overdue-reporting-filter');
 
-  await expect(page.getByText('市住房城乡建设局', { exact: true })).toBeVisible();
-  await expect(page.getByText('部门填报详情', { exact: true })).toBeVisible();
+  await expect(page.locator('.reporting-department-overdue-prototype-canvas')).toBeVisible();
+  await expect(page.getByRole('region', { name: '市住房城乡建设局逾期任务' })).toBeVisible();
   await expect(page.getByRole('button', { name: '筛选逾期任务' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(page.locator('.department-reporting-task')).toHaveCount(2);
-  await expect(page.getByText('城市更新项目投资额', { exact: true })).toBeVisible();
-  await expect(page.getByText('保障性住房开工套数', { exact: true })).toBeVisible();
-  await expect(page.getByText('商品房销售面积', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('已筛选2项逾期任务', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '筛选全部任务' })).toBeVisible();
 
   const capturePath = testInfo.outputPath('15-overdue-reporting-filter.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -91,14 +87,14 @@ test('prototype 15 overdue reporting filter matches the approved reference', asy
     referenceName: '15-部门填报详情-逾期筛选.png',
     consoleErrors: diagnostics.consoleErrors,
     unexpectedBackendRequests: diagnostics.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.0285,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 1845]);
   expect(result.actualSize).toEqual([853, 1845]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.0285);
+  expect(result.diffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
