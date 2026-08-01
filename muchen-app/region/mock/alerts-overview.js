@@ -1,0 +1,109 @@
+const MAX_ROUTE_VALUE_LENGTH = 2048;
+
+const deepFreeze = (value) => {
+  if (!value || typeof value !== 'object') return value;
+  Object.freeze(value);
+  Object.values(value).forEach(deepFreeze);
+  return value;
+};
+
+const readOwnDecodedString = (options, key) => {
+  if (
+    !options ||
+    typeof options !== 'object' ||
+    !Object.prototype.hasOwnProperty.call(options, key)
+  ) {
+    return '';
+  }
+
+  const value = options[key];
+  if (typeof value !== 'string' || value.length > MAX_ROUTE_VALUE_LENGTH) return '';
+
+  try {
+    const decodedValue = decodeURIComponent(value).trim();
+    if (
+      decodedValue.length === 0 ||
+      decodedValue.length > MAX_ROUTE_VALUE_LENGTH ||
+      /[\u0000-\u001f\u007f]/.test(decodedValue)
+    ) {
+      return '';
+    }
+    return decodedValue;
+  } catch {
+    return '';
+  }
+};
+
+const normalizeLevel = (value) =>
+  ['all', 'urgent', 'high', 'watch'].includes(value) ? value : 'all';
+
+const createFixture = (initialLevel) => ({
+  initialLevel,
+  summary: {
+    pending: 6,
+    todayAdded: 2,
+    disposedThisMonth: 18,
+    updatedAt: '10:20',
+    averageDays: '1.6天',
+  },
+  analysis:
+    '投资端出现连续性回落信号，若7月无新增项目开工，三季度目标完成压力将加大。',
+  tabs: [
+    { label: '全部预警', level: 'all', count: 32 },
+    { label: '紧急', level: 'urgent', count: 1 },
+    { label: '较高', level: 'high', count: 5 },
+    { label: '关注', level: 'watch', count: 26 },
+  ],
+  alerts: [
+    {
+      id: 'fixed-asset-investment',
+      level: 'urgent',
+      label: '紧急',
+      status: '待处置',
+      title: '固定资产投资增长率连续回落',
+      value: '3.6%',
+      delta: '低于目标2.4pp',
+      department: '市发展改革委',
+      time: '07-27 10:20',
+    },
+    {
+      id: 'investment-arrival',
+      level: 'high',
+      label: '较高',
+      status: '待处置',
+      title: '招商资金到位率低于序时进度',
+      value: '64.2%',
+      delta: '低于序时8.1pp',
+      department: '市经济合作局',
+      time: '07-27 10:23',
+    },
+    {
+      id: 'pm25-monthly',
+      level: 'high',
+      label: '较高',
+      status: '待处置',
+      title: 'PM2.5月均浓度环比上升',
+      value: '31μg/m³',
+      delta: '环比+12.4%',
+      department: '市生态环境局',
+      time: '07-27 10:26',
+    },
+    {
+      id: 'hotline-appeals',
+      level: 'watch',
+      label: '关注',
+      status: '待处置',
+      title: '12345热点诉求连续三日上升',
+      value: '486件',
+      delta: '较日均+18.6%',
+      department: '市政务服务中心',
+      time: '07-27 10:29',
+    },
+  ],
+});
+
+export const createAlertOverviewFixture = (options = {}) => {
+  const requestedLevel =
+    readOwnDecodedString(options, 'level') || readOwnDecodedString(options, 'prototypeScene');
+  return deepFreeze(createFixture(normalizeLevel(requestedLevel)));
+};

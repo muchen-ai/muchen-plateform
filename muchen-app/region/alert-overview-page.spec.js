@@ -1,0 +1,158 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const fixturePath = path.resolve(process.cwd(), 'region/mock/alerts-overview.js');
+const pagePath = path.resolve(process.cwd(), 'pages/region/alerts.vue');
+const e2ePath = path.resolve(process.cwd(), 'e2e/visual/19-alert-overview.spec.ts');
+const designQaPath = path.resolve(process.cwd(), 'design-qa/pages/19-alert-overview.md');
+const pageSource = fs.readFileSync(pagePath, 'utf8');
+const fixtureSource = fs.existsSync(fixturePath) ? fs.readFileSync(fixturePath, 'utf8') : '';
+const renderingSource = `${pageSource}\n${fixtureSource}`;
+
+describe('prototype 19 alert overview', () => {
+  it('provides a deeply frozen local alert overview fixture', async () => {
+    expect(fs.existsSync(fixturePath)).toBe(true);
+    if (!fs.existsSync(fixturePath)) return;
+
+    const { createAlertOverviewFixture } = await import('./mock/alerts-overview');
+    const first = createAlertOverviewFixture();
+    const second = createAlertOverviewFixture();
+
+    expect(first.summary).toEqual({
+      pending: 6,
+      todayAdded: 2,
+      disposedThisMonth: 18,
+      updatedAt: '10:20',
+      averageDays: '1.6天',
+    });
+    expect(first.tabs.map((tab) => `${tab.label}${tab.count}`)).toEqual([
+      '全部预警32',
+      '紧急1',
+      '较高5',
+      '关注26',
+    ]);
+    expect(first.alerts).toHaveLength(4);
+    expect(first.alerts[0]).toMatchObject({
+      id: 'fixed-asset-investment',
+      level: 'urgent',
+      title: '固定资产投资增长率连续回落',
+      status: '待处置',
+    });
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(Object.isFrozen(first.summary)).toBe(true);
+    expect(Object.isFrozen(first.tabs[0])).toBe(true);
+    expect(Object.isFrozen(first.alerts[0])).toBe(true);
+    expect(first).not.toBe(second);
+    expect(first.tabs).not.toBe(second.tabs);
+    expect(first.alerts).not.toBe(second.alerts);
+    expect(() => {
+      first.alerts[0].title = '被篡改';
+    }).toThrow(TypeError);
+    expect(second.alerts[0].title).toBe('固定资产投资增长率连续回落');
+  });
+
+  it('accepts only bounded own decoded route strings for the initial level', async () => {
+    expect(fs.existsSync(fixturePath)).toBe(true);
+    if (!fs.existsSync(fixturePath)) return;
+
+    const { createAlertOverviewFixture } = await import('./mock/alerts-overview');
+    const inherited = Object.create({ level: 'urgent', prototypeScene: 'urgent' });
+    const encoded = createAlertOverviewFixture({ level: encodeURIComponent('high') });
+    const malformed = createAlertOverviewFixture({ level: '%E0%A4%A' });
+    const oversized = createAlertOverviewFixture({ level: 'x'.repeat(2049) });
+    const decodedOversized = createAlertOverviewFixture({ level: '%78'.repeat(2049) });
+    const nonString = createAlertOverviewFixture({ level: ['urgent'] });
+
+    expect(createAlertOverviewFixture(inherited).initialLevel).toBe('all');
+    expect(encoded.initialLevel).toBe('high');
+    expect(malformed.initialLevel).toBe('all');
+    expect(oversized.initialLevel).toBe('all');
+    expect(decodedOversized.initialLevel).toBe('all');
+    expect(nonString.initialLevel).toBe('all');
+    expect(createAlertOverviewFixture({ level: 'unknown' }).initialLevel).toBe('all');
+    expect(fixtureSource).toContain('Object.prototype.hasOwnProperty.call(options, key)');
+    expect(fixtureSource).toContain('decodeURIComponent(value)');
+  });
+
+  it('renders the approved warning workbench without production data calls', () => {
+    [
+      '<s-layout navbar="none"',
+      '数据预警',
+      'AI历史异常分析与风险处置',
+      'AI风险研判',
+      '投资端出现连续性回落信号',
+      "label: '全部预警'",
+      'count: 32',
+      '固定资产投资增长率连续回落',
+      '招商资金到位率低于序时进度',
+      'PM2.5月均浓度环比上升',
+      '12345热点诉求连续三日上升',
+      'createAlertOverviewFixture',
+    ].forEach((fragment) => expect(renderingSource).toContain(fragment));
+    expect(pageSource).not.toMatch(
+      /MobileApi|PrototypeGateway|\bfetch\s*\(|uni\s*\.\s*request|XMLHttpRequest|WebSocket|sendBeacon|axios|\/app-api\//i,
+    );
+    expect(pageSource).not.toMatch(
+      /<svg|data:image\/|(?:references|screenshots?)\/|::(before|after)|[\u{1F300}-\u{1FAFF}]/iu,
+    );
+  });
+
+  it('keeps all actions keyboard accessible and locally routed', () => {
+    [
+      '@keydown.enter.prevent="goBack"',
+      '@keydown.space.prevent="goBack"',
+      '@keydown.enter.prevent="selectTab(index)"',
+      '@keydown.space.prevent="selectTab(index)"',
+      '@keydown.enter.prevent="openAlert(alert)"',
+      '@keydown.space.prevent="openAlert(alert)"',
+      "sheep.$router.go('/pages/region/alert-detail'",
+      "sheep.$router.go('/pages/index/index')",
+      'onLoad',
+      'fixture.initialLevel',
+    ].forEach((fragment) => expect(pageSource).toContain(fragment));
+    expect(pageSource).not.toContain('sheep.$router.back()');
+  });
+
+  it('defines a strict visual e2e gate and exact app API request audit', () => {
+    expect(fs.existsSync(e2ePath)).toBe(true);
+    if (!fs.existsSync(e2ePath)) return;
+
+    const e2eSource = fs.readFileSync(e2ePath, 'utf8');
+    [
+      "'19-alert-overview'",
+      "'19-数据预警总览.png'",
+      "new Set(['/app-api/member/user/get'])",
+      "pathname === '/app-api'",
+      "pathname.startsWith('/app-api/')",
+      '!frameworkApiAllowlist.has(pathname)',
+      "'http://127.0.0.1:18300/app-api'",
+      '/app-api/member/user/get-shadow',
+      '/app-api/member/user/get/child',
+      '/app-api/private?next=/app-api/member/user/get',
+      "page.keyboard.press('Enter')",
+      "page.keyboard.press('Space')",
+      'const returnOrigin = new URL(page.url()).origin',
+      'toHaveURL(`${returnOrigin}/`)',
+      'toBe(returnOrigin)',
+      "finalResult).toBe('passed')",
+      'expectCleanDiagnostics(diagnostics)',
+    ].forEach((fragment) => expect(e2eSource).toContain(fragment));
+  });
+
+  it('documents fresh page-level QA evidence', () => {
+    expect(fs.existsSync(designQaPath)).toBe(true);
+    if (!fs.existsSync(designQaPath)) return;
+
+    const designQaSource = fs.readFileSync(designQaPath, 'utf8');
+    [
+      '# 19 数据预警总览',
+      'fresh visual',
+      '0.0285',
+      'console/pageerror',
+      '/app-api',
+      'Enter',
+      'Space',
+    ].forEach((fragment) => expect(designQaSource).toContain(fragment));
+  });
+});
