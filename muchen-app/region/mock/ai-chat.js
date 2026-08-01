@@ -1,6 +1,7 @@
 const MAX_ROUTE_VALUE_LENGTH = 2048;
 const MAX_QUESTION_LENGTH = 200;
-const DEFAULT_QUESTION = '白银市上半年GDP表现如何？';
+const INDICATOR_DEFAULT_QUESTION = '白银市上半年GDP表现如何？';
+const POLICY_DEFAULT_QUESTION = '数据共享责任部门有哪些更新要求？';
 
 const headerTemplate = Object.freeze({
   title: 'AI问数',
@@ -39,6 +40,34 @@ const suggestionsTemplate = Object.freeze([
   Object.freeze({ id: 'year-over-year', label: '与去年同期相比有哪些变化？' }),
 ]);
 
+const policyRequirementsTemplate = Object.freeze([
+  Object.freeze({
+    id: '01',
+    title: '按期更新',
+    detail: '月度指标原则上在次月规定日期前完成。',
+  }),
+  Object.freeze({
+    id: '02',
+    title: '口径一致',
+    detail: '复合责任项应拆分为独立指标，并保留父级专题。',
+  }),
+  Object.freeze({
+    id: '03',
+    title: '异常说明',
+    detail: '同比或环比变化超过阈值时须填写原因。',
+  }),
+  Object.freeze({
+    id: '04',
+    title: '可追溯',
+    detail: '在线填报需同步上传来源或审核说明。',
+  }),
+]);
+
+const policyMetaTemplate = Object.freeze([
+  Object.freeze({ label: '适用部门', value: '23个责任部门' }),
+  Object.freeze({ label: '执行时间', value: '2026-07-01起' }),
+]);
+
 const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 
 export const normalizeAiChatQuestion = (value) => {
@@ -61,56 +90,77 @@ export const encodeAiChatQuestionForRoute = (value) => {
   return question ? encodeURIComponent(question) : '';
 };
 
-const readOwnQuestion = (options) => {
+const readOwnQuestion = (options, fallbackQuestion) => {
   if (!options || typeof options !== 'object' || !hasOwn(options, 'question')) {
-    return DEFAULT_QUESTION;
+    return fallbackQuestion;
   }
 
   const value = options.question;
   if (typeof value !== 'string' || value.length > MAX_ROUTE_VALUE_LENGTH) {
-    return DEFAULT_QUESTION;
+    return fallbackQuestion;
   }
 
   try {
-    return normalizeAiChatQuestion(decodeURIComponent(value)) || DEFAULT_QUESTION;
+    return normalizeAiChatQuestion(decodeURIComponent(value)) || fallbackQuestion;
   } catch {
     const containsEncodedOctet = /%[0-9a-f]{2}/i.test(value);
     const isPercentOnly = /^%+$/.test(value);
     return containsEncodedOctet || isPercentOnly
-      ? DEFAULT_QUESTION
-      : normalizeAiChatQuestion(value) || DEFAULT_QUESTION;
+      ? fallbackQuestion
+      : normalizeAiChatQuestion(value) || fallbackQuestion;
   }
 };
 
 const cloneFrozenItems = (items) =>
   Object.freeze(items.map((item) => Object.freeze({ ...item })));
 
+const createIndicatorAnswer = () =>
+  Object.freeze({
+    title: '综合结论',
+    confidence: '可信度96%',
+    summary: Object.freeze({ ...summaryTemplate }),
+    stats: cloneFrozenItems(statsTemplate),
+    chart: Object.freeze({
+      yLabels: Object.freeze([...chartTemplate.yLabels]),
+      labels: Object.freeze([...chartTemplate.labels]),
+      values: Object.freeze([...chartTemplate.values]),
+    }),
+    insights: Object.freeze([...insightsTemplate]),
+    evidenceLabel: '查看 6 条回答依据',
+  });
+
+const createPolicyAnswer = () =>
+  Object.freeze({
+    title: '政策知识回答',
+    confidence: '可信度96%',
+    introduction:
+      '依据《白银市政务数据共享管理办法（2026年修订）》和本期责任清单，责任部门需落实以下更新要求：',
+    requirements: cloneFrozenItems(policyRequirementsTemplate),
+    meta: cloneFrozenItems(policyMetaTemplate),
+    evidenceLabel: '查看 3 条回答依据',
+  });
+
 export const createAiChatFixture = (options = {}) => {
   const requestedScene =
     options && typeof options === 'object' && hasOwn(options, 'prototypeScene')
       ? options.prototypeScene
       : 'indicator-answer';
-  const scene = requestedScene === 'indicator-answer' ? requestedScene : 'indicator-answer';
+  const scene =
+    requestedScene === 'indicator-answer' || requestedScene === 'policy-answer'
+      ? requestedScene
+      : 'indicator-answer';
+  const isPolicyAnswer = scene === 'policy-answer';
 
   return Object.freeze({
     scene,
     header: Object.freeze({ ...headerTemplate }),
-    question: readOwnQuestion(options),
-    answer: Object.freeze({
-      title: '综合结论',
-      confidence: '可信度96%',
-      summary: Object.freeze({ ...summaryTemplate }),
-      stats: cloneFrozenItems(statsTemplate),
-      chart: Object.freeze({
-        yLabels: Object.freeze([...chartTemplate.yLabels]),
-        labels: Object.freeze([...chartTemplate.labels]),
-        values: Object.freeze([...chartTemplate.values]),
-      }),
-      insights: Object.freeze([...insightsTemplate]),
-      evidenceLabel: '查看 6 条回答依据',
-    }),
-    suggestionTitle: '继续追问',
-    suggestions: cloneFrozenItems(suggestionsTemplate),
+    question: readOwnQuestion(
+      options,
+      isPolicyAnswer ? POLICY_DEFAULT_QUESTION : INDICATOR_DEFAULT_QUESTION,
+    ),
+    answer: isPolicyAnswer ? createPolicyAnswer() : createIndicatorAnswer(),
+    suggestionTitle: isPolicyAnswer ? '' : '继续追问',
+    suggestions: isPolicyAnswer ? Object.freeze([]) : cloneFrozenItems(suggestionsTemplate),
     composer: Object.freeze({ placeholder: '继续追问...' }),
   });
 };

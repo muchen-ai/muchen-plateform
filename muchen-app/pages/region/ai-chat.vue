@@ -1,6 +1,6 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#fafbff' }">
-    <view class="ai-chat-page">
+    <view class="ai-chat-page" :class="{ 'is-policy': isPolicyAnswer }">
       <header class="ai-chat-header">
         <view
           class="ai-chat-header__back"
@@ -58,6 +58,7 @@
               <text class="ai-chat-card__confidence">{{ fixture.answer.confidence }}</text>
             </view>
 
+            <template v-if="!isPolicyAnswer">
             <view class="ai-chat-summary">
               <text class="ai-chat-summary__line"
                 >{{ fixture.answer.summary.prefix
@@ -131,6 +132,28 @@
                 {{ insight }}
               </text>
             </view>
+            </template>
+
+            <template v-else>
+              <text class="ai-chat-policy-intro">{{ fixture.answer.introduction }}</text>
+              <view class="ai-chat-policy-requirements">
+                <view
+                  v-for="requirement in fixture.answer.requirements"
+                  :key="requirement.id"
+                  class="ai-chat-policy-requirement"
+                >
+                  <text class="ai-chat-policy-requirement__id">{{ requirement.id }}</text>
+                  <text class="ai-chat-policy-requirement__copy"
+                    ><text class="ai-chat-policy-requirement__title">{{ requirement.title }}：</text>{{ requirement.detail }}</text
+                  >
+                </view>
+              </view>
+              <view class="ai-chat-policy-meta">
+                <text v-for="item in fixture.answer.meta" :key="item.label"
+                  >{{ item.label }}：{{ item.value }}</text
+                >
+              </view>
+            </template>
 
             <view
               class="ai-chat-evidence"
@@ -150,7 +173,7 @@
           </article>
         </section>
 
-        <section class="ai-chat-suggestions">
+        <section v-if="!isPolicyAnswer" class="ai-chat-suggestions">
           <text class="ai-chat-suggestions__title">{{ fixture.suggestionTitle }}</text>
           <view
             v-for="suggestion in fixture.suggestions"
@@ -209,6 +232,7 @@
   const PLOT_HEIGHT = 204;
   const fixture = ref(createAiChatFixture());
   const followUpQuestion = ref('');
+  const isPolicyAnswer = computed(() => fixture.value.scene === 'policy-answer');
 
   const chartPoints = computed(() => {
     const { labels, values } = fixture.value.answer.chart;
@@ -249,7 +273,9 @@
   };
 
   const openEvidence = () => {
-    sheep.$router.go('/pages/region/ai-sources', { prototypeScene: 'indicator' });
+    sheep.$router.go('/pages/region/ai-sources', {
+      prototypeScene: isPolicyAnswer.value ? 'policy' : 'indicator',
+    });
   };
 
   const openFollowUp = (question) => {
@@ -756,4 +782,14 @@
   .ai-chat-composer__send :deep(.uni-icons) {
     transform: translate(-1rpx, 1rpx) rotate(-7deg);
   }
+  .is-policy .ai-chat-card { height: 660rpx; }
+  .ai-chat-policy-intro { display: block; margin-top: 17rpx; color: #54627a; font-size: 19.5rpx; line-height: 32rpx; transform: translate(-4.5rpx, -1rpx); }
+  .ai-chat-policy-requirements { display: flex; flex-direction: column; margin-top: 16.5rpx; gap: 13rpx; }
+  .ai-chat-policy-requirement { display: flex; height: 73rpx; box-sizing: border-box; align-items: center; padding: 0 15rpx; border-radius: 13rpx; background: #f7f8fd; transform: translateX(3.5rpx); }
+  .ai-chat-policy-requirement__id { display: flex; width: 43rpx; height: 43rpx; align-items: center; justify-content: center; flex: 0 0 auto; border-radius: 10rpx; background: #eaf2ff; color: #2362e9; font-size: 16rpx; font-weight: 800; transform: translateX(-1.5rpx); }
+  .ai-chat-policy-requirement__copy { margin-left: 16rpx; color: #5a6780; font-size: 17.5rpx; line-height: 28rpx; white-space: nowrap; transform: translateY(-6rpx); }
+  .ai-chat-policy-requirement__title { color: #2462ed; font-weight: 800; letter-spacing: -2rpx; }
+  .ai-chat-policy-meta { display: flex; flex-direction: column; margin-top: 14.5rpx; color: #7f8793; font-size: 15.5rpx; line-height: 27rpx; transform: translate(-1rpx, -1rpx); }
+  .is-policy .ai-chat-evidence { margin-top: 11.5rpx; }
+  .is-policy .ai-chat-composer { top: 1065.5rpx; }
 </style>

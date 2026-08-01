@@ -6,6 +6,11 @@ const fixturePath = path.resolve(process.cwd(), 'region/mock/ai-chat.js');
 const pagePath = path.resolve(process.cwd(), 'pages/region/ai-chat.vue');
 const e2ePath = path.resolve(process.cwd(), 'e2e/visual/25-ai-indicator-answer.spec.ts');
 const designQaPath = path.resolve(process.cwd(), 'design-qa/pages/25-ai-indicator-answer.md');
+const policyE2ePath = path.resolve(process.cwd(), 'e2e/visual/26-ai-policy-answer.spec.ts');
+const policyDesignQaPath = path.resolve(
+  process.cwd(),
+  'design-qa/pages/26-ai-policy-answer.md',
+);
 const pageSource = fs.readFileSync(pagePath, 'utf8');
 
 describe('prototype 25 AI indicator answer', () => {
@@ -114,7 +119,7 @@ describe('prototype 25 AI indicator answer', () => {
     expect(decodeURIComponent(encodeAiChatQuestionForRoute(reserved))).toBe(reserved);
   });
 
-  it('rejects malformed, inherited, oversized, and non-indicator route values', async () => {
+  it('rejects malformed, inherited, oversized, and unsupported route values', async () => {
     expect(fs.existsSync(fixturePath)).toBe(true);
     if (!fs.existsSync(fixturePath)) return;
 
@@ -128,7 +133,7 @@ describe('prototype 25 AI indicator answer', () => {
     );
     expect(createAiChatFixture({ question: '问'.repeat(2049) })).toEqual(fallback);
     expect(createAiChatFixture({ question: ['白银市GDP'] })).toEqual(fallback);
-    expect(createAiChatFixture({ prototypeScene: 'policy-answer' }).scene).toBe(
+    expect(createAiChatFixture({ prototypeScene: 'unsupported-answer' }).scene).toBe(
       'indicator-answer',
     );
   });
@@ -206,6 +211,135 @@ describe('prototype 25 AI indicator answer', () => {
     ].forEach((fragment) => expect(e2eSource).toContain(fragment));
     [
       '# 25 AI问数-指标分析回答',
+      'fresh visual',
+      '0.0299',
+      'console/pageerror',
+      '/app-api',
+      'Enter',
+      'Space',
+    ].forEach((fragment) => expect(designQaSource).toContain(fragment));
+  });
+});
+
+describe('prototype 26 AI policy knowledge answer', () => {
+  it('provides an isolated, deeply frozen local policy-answer fixture', async () => {
+    const { createAiChatFixture } = await import('./mock/ai-chat');
+    const first = createAiChatFixture({ prototypeScene: 'policy-answer' });
+    const second = createAiChatFixture({ prototypeScene: 'policy-answer' });
+    const inheritedOptions = Object.create({
+      prototypeScene: 'policy-answer',
+      question: encodeURIComponent('被继承的政策问题'),
+    });
+
+    expect(first).toEqual({
+      scene: 'policy-answer',
+      header: {
+        title: 'AI问数',
+        subtitle: '指标数据 × 政策知识库',
+        connection: 'MCP已连接',
+      },
+      question: '数据共享责任部门有哪些更新要求？',
+      answer: {
+        title: '政策知识回答',
+        confidence: '可信度96%',
+        introduction:
+          '依据《白银市政务数据共享管理办法（2026年修订）》和本期责任清单，责任部门需落实以下更新要求：',
+        requirements: [
+          {
+            id: '01',
+            title: '按期更新',
+            detail: '月度指标原则上在次月规定日期前完成。',
+          },
+          {
+            id: '02',
+            title: '口径一致',
+            detail: '复合责任项应拆分为独立指标，并保留父级专题。',
+          },
+          {
+            id: '03',
+            title: '异常说明',
+            detail: '同比或环比变化超过阈值时须填写原因。',
+          },
+          {
+            id: '04',
+            title: '可追溯',
+            detail: '在线填报需同步上传来源或审核说明。',
+          },
+        ],
+        meta: [
+          { label: '适用部门', value: '23个责任部门' },
+          { label: '执行时间', value: '2026-07-01起' },
+        ],
+        evidenceLabel: '查看 3 条回答依据',
+      },
+      suggestionTitle: '',
+      suggestions: [],
+      composer: { placeholder: '继续追问...' },
+    });
+    expect(createAiChatFixture(inheritedOptions).scene).toBe('indicator-answer');
+    expect(
+      createAiChatFixture({
+        prototypeScene: 'policy-answer',
+        question: encodeURIComponent('责任部门&更新=要求#2026%'),
+      }).question,
+    ).toBe('责任部门&更新=要求#2026%');
+
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(Object.isFrozen(first.answer)).toBe(true);
+    expect(Object.isFrozen(first.answer.requirements)).toBe(true);
+    expect(Object.isFrozen(first.answer.meta)).toBe(true);
+    first.answer.requirements.forEach((item) => expect(Object.isFrozen(item)).toBe(true));
+    first.answer.meta.forEach((item) => expect(Object.isFrozen(item)).toBe(true));
+    expect(first).not.toBe(second);
+    expect(first.answer).not.toBe(second.answer);
+    expect(first.answer.requirements).not.toBe(second.answer.requirements);
+    expect(() => {
+      first.answer.requirements[0].detail = '被篡改';
+    }).toThrow(TypeError);
+    expect(second.answer.requirements[0].detail).toBe(
+      '月度指标原则上在次月规定日期前完成。',
+    );
+  });
+
+  it('renders only the policy answer body while retaining the shared shell', () => {
+    [
+      "fixture.value.scene === 'policy-answer'",
+      'fixture.answer.introduction',
+      'fixture.answer.requirements',
+      'requirement.title',
+      'requirement.detail',
+      'fixture.answer.meta',
+      "isPolicyAnswer.value ? 'policy' : 'indicator'",
+      "'is-policy': isPolicyAnswer",
+      'v-if="!isPolicyAnswer"',
+    ].forEach((fragment) => expect(pageSource).toContain(fragment));
+    expect(pageSource).not.toMatch(
+      /<svg|<canvas|data:image\/|(?:references|screenshots?)\/|background-image\s*:\s*url/i,
+    );
+  });
+
+  it('defines strict policy visual, diagnostics, keyboard, and QA evidence gates', () => {
+    expect(fs.existsSync(policyE2ePath)).toBe(true);
+    expect(fs.existsSync(policyDesignQaPath)).toBe(true);
+    if (!fs.existsSync(policyE2ePath) || !fs.existsSync(policyDesignQaPath)) return;
+
+    const e2eSource = fs.readFileSync(policyE2ePath, 'utf8');
+    const designQaSource = fs.readFileSync(policyDesignQaPath, 'utf8');
+    [
+      "'26-ai-policy-answer'",
+      "'26-AI问数-政策知识回答.png'",
+      "new Set(['/app-api/member/user/get'])",
+      "'https://outside.example/app-api/member/user/get'",
+      "page.keyboard.press('Enter')",
+      "page.keyboard.press('Space')",
+      'window.history.length',
+      'maxDiffPixelRatio: 0.0299',
+      'expect(result.diffPixelRatio).toBeLessThan(0.0299)',
+      "finalResult).toBe('passed')",
+      'expectCleanDiagnostics(diagnostics)',
+    ].forEach((fragment) => expect(e2eSource).toContain(fragment));
+    [
+      '# 26 AI问数-政策知识回答',
       'fresh visual',
       '0.0299',
       'console/pageerror',
