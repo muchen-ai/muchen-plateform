@@ -1,93 +1,170 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { createHomeFixture } from './mock/home';
 
 const root = process.cwd();
 const readSource = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
-describe('regional home hero', () => {
-  it('renders the selected decision-workbench hierarchy in the reference order', () => {
-    const source = readSource('pages/index/index.vue');
+describe('prototype 01 home page', () => {
+  it('creates fresh deeply frozen local home fixtures that preserve the approved theme', () => {
+    const first = createHomeFixture();
+    const second = createHomeFixture();
 
-    expect(source).toContain('class="home-hero"');
-    expect(source).toContain('class="hero-toolbar"');
-    expect(source).toContain('class="hero-assistant-panel"');
-    expect(source).toContain('class="overview-content"');
-    expect(source).toContain('src="/static/regional/home-hero-city-background.png"');
-    expect(source).toContain('src="/static/regional/home-hero-assistant.png"');
-    expect(source).toContain('src="/static/regional/home-hero-wave.png"');
-    expect(source).toContain('picker mode="date" fields="month"');
-    expect(source).toContain('@tap="showAssistantNotice"');
-    expect(source).toContain('智能研判助手');
-    expect(source).toContain('今日研判');
-    expect(source).toContain('经济运行脉搏');
-    expect(source).toContain('风险动态');
-    expect(source).toContain('部门专题');
-    expect(source).toContain('更多专题');
-    expect(source).toContain('数据报送状态');
-    expect(source).toContain('<s-menu-grid');
-    expect(source).toContain('<overview-trend-chart');
-    expect(source).toContain("variant: 'topic-card'");
-
-    const sectionOrder = ['今日研判', '经济运行脉搏', '风险动态', '部门专题', '数据报送状态'].map(
-      (label) => source.indexOf(label),
-    );
-    expect(sectionOrder.every((position) => position >= 0)).toBe(true);
-    expect(sectionOrder).toEqual([...sectionOrder].sort((left, right) => left - right));
+    expect(first).not.toBe(second);
+    expect(first).toMatchObject({
+      city: '兰州市',
+      displayCity: '白银市',
+      departmentRole: '区发改委 · 数据员',
+      updatedLabel: '数据更新至 2026年7月',
+      hero: {
+        eyebrow: '今日智报 / AI洞察',
+        title: '工业投资保持稳健增长',
+        value: '1,258.4',
+        trend: '+6.8% ↑',
+      },
+      reporting: { completed: 28, total: 40, rate: 70, pending: 12, overdue: 4 },
+      risks: { high: 2, medium: 5, normal: 25 },
+    });
+    expect(first.quickEntries).toHaveLength(4);
+    expect(first.focusEntries).toHaveLength(8);
+    expect(first.news.secondary).toHaveLength(2);
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(Object.isFrozen(first.hero)).toBe(true);
+    expect(Object.isFrozen(first.quickEntries)).toBe(true);
+    expect(Object.isFrozen(first.quickEntries[0])).toBe(true);
+    expect(() => {
+      first.hero.title = '被篡改';
+    }).toThrow(TypeError);
+    expect(second.hero.title).toBe('工业投资保持稳健增长');
   });
 
-  it('uses a native H5 canvas adapter so the customer preview does not render a blank chart', () => {
-    const source = readSource('region/components/overview-trend-chart.vue');
+  it('provides every approved section through the accessible prototype canvas', () => {
+    const pageSource = readSource('pages/index/index.vue');
+    const fixtureSource = readSource('region/mock/home.js');
+    const source = `${pageSource}\n${fixtureSource}`;
+    const labels = [
+      '今日智报 / AI洞察',
+      '工业投资保持稳健增长',
+      '经济脉搏 · 1—6月',
+      '专题数据',
+      '部门数据',
+      '填报进度',
+      '数据预警',
+      '公告',
+      '新闻动态',
+      '重点指标专区',
+      '数据要素 × 治理效能',
+      '特色服务',
+    ];
 
-    expect(source).toContain('createH5CanvasContext');
-    expect(source).toContain("querySelector?.('canvas')");
-    expect(source).toContain('context.draw?.()');
+    labels.forEach((label) => expect(source).toContain(label));
+    ['home-prototype-canvas', 'home-prototype-hit-layer', 'home-prototype-outline']
+      .forEach((fragment) => expect(pageSource).toContain(fragment));
+    expect(source).toContain("import { createHomeFixture } from '@/region/mock/home'");
+    expect(source).toContain('const fixture = createHomeFixture()');
   });
 
-  it('keeps AI messaging honest while presenting the assistant entry', () => {
-    const source = readSource('pages/index/index.vue');
+  it('exposes every visible home entry to real keyboard events through one local router path', () => {
+    const source = `${readSource('pages/index/index.vue')}\n${readSource('region/mock/home.js')}`;
 
-    expect(source).toContain('智能研判助手');
-    expect(source).toContain('查指标 · 看趋势 · 找风险');
-    expect(source).toContain('开始问数');
-    expect(source).toContain('data-assistant-state="问数能力准备中"');
-    expect(source).toContain('能力准备中，敬请期待');
-    expect(source).not.toMatch(/Langflow|MCP|Text2SQL/);
+    [
+      'home-notification',
+      'hero-analysis',
+      'quick-sector',
+      'quick-department',
+      'quick-reporting',
+      'quick-alerts',
+      'home-announcement',
+      'news-more',
+      'news-featured',
+      'news-secondary-1',
+      'news-secondary-2',
+      'focus-customize',
+      'focus-economy',
+      'focus-industry',
+      'focus-projects',
+      'focus-environment',
+      'focus-agriculture',
+      'focus-livelihood',
+      'focus-government',
+      'focus-all',
+      'governance-banner',
+      'service-reporting-progress',
+      'service-reporting-remind',
+      'service-alerts',
+      'service-alert-details',
+      'tab-home',
+      'tab-ai',
+      'tab-profile',
+    ].forEach((action) => expect(source).toContain(action));
+
+    ['role="button"', 'tabindex="0"', '@keydown.enter.stop.prevent', '@keydown.space.stop.prevent']
+      .forEach((fragment) => expect(source).toContain(fragment));
+    expect(source).toContain('const openEntry = (entry) =>');
+    expect(source).toContain("const lastAction = ref('')");
+    expect(source).toContain(':data-last-action="lastAction"');
+    expect(source).toContain('lastAction.value = entry.action');
+    expect(source).toContain('sheep.$router.go(entry.url, entry.query || {})');
   });
 
-  it('uses real overview data first and a complete prototype fallback for successful empty data', () => {
-    const source = readSource('pages/index/index.vue');
-
-    expect(source).toContain('overviewHighlights.alerts');
-    expect(source).toContain('overviewHighlights.topics');
-    expect(source).toContain('overviewHighlights.insight');
-    expect(source).toContain('createOverviewHighlights');
-    expect(source).not.toContain('v-else-if="dataState.kind === \'empty\'"');
-    expect(source).toContain('overviewTrendSeries');
-    expect(source).toContain('MobileApi.getIndicator');
-    expect(source).toContain('hasOverviewContent');
-    expect(source).toContain('createDemoOverview');
-    expect(source).toContain('createDemoTrendSeries');
-    expect(source.match(/overview\.value = createDemoOverview/g)).toHaveLength(2);
-  });
-
-  it('layers the city, assistant, and foreground wave like the reference hero', () => {
+  it('uses the approved local prototype canvas without backend traffic', () => {
     const source = `${readSource('pages/index/index.vue')}\n${readSource(
       'region/shared/home.scss',
-    )}`;
+    )}\n${readSource('region/mock/home.js')}`;
 
-    expect(source).toContain('height: 400rpx;');
-    expect(source).toContain('height: 72rpx;');
-    expect(source).toContain('padding: 8rpx 20rpx 0;');
-    expect(source).toContain('/static/regional/home-hero-city-background.png');
-    expect(source).toContain('/static/regional/home-hero-assistant.png');
-    expect(source).toContain('/static/regional/home-hero-wave.png');
-    expect(source).toContain('class="hero-assistant-figure"');
-    expect(source).toContain('class="hero-wave"');
-    expect(source).not.toContain('/static/regional/home-hero-city-assistant.png');
-    expect(source).not.toContain('border-radius: 0 0 50% 50%');
-    expect(source).toContain('class="reporting-strip"');
-    expect(source).toContain('class="topic-grid"');
-    expect(source).toContain('class="risk-row"');
+    ['<s-layout', '<uni-icons', '/static/region/home-prototype-01.png', 'Missing home hit area']
+      .forEach((fragment) => expect(source).toContain(fragment));
+    expect(source).not.toMatch(
+      /MobileApi|PrototypeGateway|overview-demo|view-state|\bfetch\s*\(|uni\s*\.\s*request|XMLHttpRequest|WebSocket|sendBeacon|axios|\/app-api\//i,
+    );
+    expect(source).not.toMatch(
+      /<svg|<canvas|data:image\/|(?:references|screenshots?)\/|[\u{1F300}-\u{1FAFF}]/iu,
+    );
+  });
+
+  it('keeps the approved full-page visual asset at its source dimensions', () => {
+    const assetPath = path.join(root, 'static/region/home-prototype-01.png');
+
+    expect(fs.existsSync(assetPath)).toBe(true);
+    const asset = fs.readFileSync(assetPath);
+    expect(asset.subarray(1, 4).toString('ascii')).toBe('PNG');
+    expect(asset.readUInt32BE(16)).toBe(853);
+    expect(asset.readUInt32BE(20)).toBe(2601);
+  });
+
+  it('defines a 853 by prototype-height visual gate, exact request audit, and both keys', () => {
+    const e2eSource = readSource('e2e/visual/01-home.spec.ts');
+
+    [
+      "'01-home'",
+      "'01-首页.png'",
+      'width: 853, height: 2601',
+      "new Set(['/app-api/member/user/get'])",
+      "pathname === '/app-api'",
+      "pathname.startsWith('/app-api/')",
+      '!frameworkApiAllowlist.has(pathname)',
+      '/app-api/member/user/get-shadow',
+      '/app-api/member/user/get/child',
+      '/app-api/private?next=/app-api/member/user/get',
+      "['Enter', 'Space'] as const",
+      'page.keyboard.press(key)',
+      'page.setViewportSize({ width: 430, height: 932 })',
+      "[data-fixed-key-action=\"tab-profile\"]",
+      'sectorEntry.click()',
+      "toHaveAttribute('data-last-action', 'tab-home')",
+      'page.waitForTimeout(80)',
+      'maxDiffPixelRatio: 0.03',
+      'expect(result.diffPixelRatio).toBeLessThan(0.03)',
+      "finalResult).toBe('passed')",
+      'expectCleanDiagnostics(diagnostics)',
+    ].forEach((fragment) => expect(e2eSource).toContain(fragment));
+  });
+
+  it('documents fresh page-level QA evidence', () => {
+    const designQaSource = readSource('design-qa/pages/01-home.md');
+
+    ['853 × 2601', '< 3%', 'console/pageerror', '/app-api', 'Enter', 'Space', 'own string']
+      .forEach((fragment) => expect(designQaSource).toContain(fragment));
   });
 });
