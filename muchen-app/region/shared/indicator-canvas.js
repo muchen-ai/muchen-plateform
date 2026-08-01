@@ -184,7 +184,78 @@ const drawFilterIcon = (instance) => {
   context.draw?.();
 };
 
+const createStandaloneContext = ({ instance, id, fallbackWidth, fallbackHeight }) => {
+  // #ifdef H5
+  const root = instance?.proxy?.$el;
+  const host = root?.querySelector?.(`#${id}`);
+  const target = host?.querySelector?.('canvas') || host;
+  if (target?.getContext) {
+    const rect = host?.getBoundingClientRect?.();
+    const width = Number(rect?.width || fallbackWidth);
+    const height = Number(rect?.height || fallbackHeight);
+    const pixelRatio = Math.max(Number(uni.getSystemInfoSync().pixelRatio || 1), 1);
+    target.width = Math.round(width * pixelRatio);
+    target.height = Math.round(height * pixelRatio);
+    const context = target.getContext('2d');
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    return { context, width, height, isH5: true };
+  }
+  // #endif
+
+  const scale = Number(uni.getSystemInfoSync().windowWidth || 750) / 750;
+  return {
+    context: uni.createCanvasContext(id, instance?.proxy),
+    width: fallbackWidth * scale,
+    height: fallbackHeight * scale,
+    isH5: false,
+  };
+};
+
+const drawSearchEmptyIcon = (instance) => {
+  const { context, width, height, isH5 } = createStandaloneContext({
+    instance,
+    id: 'dataSearchEmptyIcon',
+    fallbackWidth: 76,
+    fallbackHeight: 76,
+  });
+  if (!context) return;
+  context.clearRect?.(0, 0, width, height);
+  context.save?.();
+  context.scale(width / 48, height / 48);
+  setStroke(context, '#8ca2c5', 3.2);
+  line(context, [[9, 4], [29, 4], [40, 15], [40, 44], [9, 44], [9, 4]], true);
+  line(context, [[29, 4], [29, 15], [40, 15]]);
+  context.beginPath();
+  context.arc(22, 28, 6.5, 0, Math.PI * 2);
+  context.stroke();
+  line(context, [[27, 33], [33, 39]]);
+  context.restore?.();
+  if (!isH5) context.draw?.();
+};
+
+const drawSearchEmptyArrow = (instance) => {
+  const { context, width, height, isH5 } = createStandaloneContext({
+    instance,
+    id: 'dataSearchEmptyArrow',
+    fallbackWidth: 40,
+    fallbackHeight: 32,
+  });
+  if (!context) return;
+  context.clearRect?.(0, 0, width, height);
+  context.save?.();
+  context.scale(width / 40, height / 32);
+  setStroke(context, '#2568e9', 2.6);
+  line(context, [[3, 16], [34, 16]]);
+  line(context, [[25, 7], [34, 16], [25, 25]]);
+  context.restore?.();
+  if (!isH5) context.draw?.();
+};
+
 export const drawIndicatorIcons = ({ instance, items, scene }) => {
   items.forEach((item) => drawItemIcon({ instance, item, scene }));
+  if (scene === 'search-empty') {
+    drawSearchEmptyIcon(instance);
+    drawSearchEmptyArrow(instance);
+  }
   drawFilterIcon(instance);
 };

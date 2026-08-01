@@ -7,7 +7,7 @@ const freezeFixture = (value) => {
 export const normalizeIndicatorKeyword = (value) =>
   Array.from(String(value ?? '').trim()).slice(0, 64).join('');
 
-const readOwnOption = (options, key) =>
+export const readIndicatorOption = (options, key) =>
   options && typeof options === 'object' && Object.prototype.hasOwnProperty.call(options, key)
     ? options[key]
     : undefined;
@@ -185,13 +185,29 @@ const createSearchResultsFixture = (keyword) => ({
   ],
 });
 
+const createSearchEmptyFixture = (keyword) => ({
+  scene: 'search-empty',
+  ...createSharedShell(),
+  keyword,
+  emptyState: {
+    title: '未找到相关数据',
+    description: '请尝试其他指标、板块或部门名称',
+    actionLabel: '清空搜索',
+  },
+});
+
 export const createIndicatorsFixture = (options = {}) => {
-  const scene = readOwnOption(options, 'prototypeScene') === 'search-results'
-    ? 'search-results'
+  const requestedScene = readIndicatorOption(options, 'prototypeScene');
+  const scene = ['search-results', 'search-empty'].includes(requestedScene)
+    ? requestedScene
     : 'sector';
   if (scene === 'search-results') {
-    const keyword = normalizeIndicatorKeyword(readOwnOption(options, 'keyword')) || '经济';
+    const keyword = normalizeIndicatorKeyword(readIndicatorOption(options, 'keyword')) || '经济';
     return freezeFixture(createSearchResultsFixture(keyword));
+  }
+  if (scene === 'search-empty') {
+    const keyword = normalizeIndicatorKeyword(readIndicatorOption(options, 'keyword')) || '不存在';
+    return freezeFixture(createSearchEmptyFixture(keyword));
   }
   return freezeFixture(createSectorFixture());
 };

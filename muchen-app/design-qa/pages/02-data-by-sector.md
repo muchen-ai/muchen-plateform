@@ -15,7 +15,7 @@
 - No actionable P0/P1/P2 mismatch remains.
 - The title, subtitle, search bar, two tabs, section summary, eight two-column sector cards, counts, icons, wrapping, and row-height rhythm preserve the approved composition.
 - Sector icons and the filter icon are drawn on local canvas elements; no reference screenshot, remote image, SVG, emoji, or text-glyph icon substitute is embedded.
-- Page 03 now reuses this shell through the explicit `search-results` scene; unsupported page-04/page-05 scene query values still normalize to the page-02 fixture.
+- Pages 03 and 04 now reuse this shell through explicit `search-results` and `search-empty` scenes; unsupported page-05 scene query values still normalize to the page-02 fixture.
 
 **Full-view Comparison Evidence**
 
@@ -41,7 +41,7 @@
 
 **Verification**
 
-- [x] Target Vitest file: 9/9 passed, including page-03 fixture gates and Unicode-safe 64-code-point normalization.
+- [x] Target Vitest file: 13/13 passed, including page-03/page-04 fixture gates, own-option validation, and Unicode-safe 64-code-point normalization.
 - [x] Page-02 Playwright file: 5/5 passed.
 - [x] H5 production build completed successfully; only existing Sass deprecation warnings were emitted.
 - [x] Pixel diff is strictly below `0.03`.

@@ -50,7 +50,7 @@
             @keydown.enter.prevent="submitSearch"
           />
           <view
-            v-if="fixture.scene !== 'search-results'"
+            v-if="fixture.scene === 'sector'"
             class="data-sector-search__action"
             aria-label="搜索"
             role="button"
@@ -93,6 +93,7 @@
         </view>
 
         <view
+          v-if="fixture.scene !== 'search-empty'"
           class="data-sector-heading"
           :aria-label="`${fixture.section.title}，${fixture.section.totalLabel}`"
         >
@@ -103,7 +104,13 @@
           <text class="data-sector-heading__count">{{ fixture.section.totalLabel }}</text>
         </view>
 
-        <view v-if="fixture.scene === 'search-results'" class="data-search-results">
+        <IndicatorSearchEmpty
+          v-if="fixture.scene === 'search-empty'"
+          :state="fixture.emptyState"
+          @clear="clearSearch"
+        />
+
+        <view v-else-if="fixture.scene === 'search-results'" class="data-search-results">
           <view class="data-search-summary">
             <text class="data-search-summary__label">{{ fixture.searchSummary.relatedLabel }}</text>
             <view class="data-search-summary__count">
@@ -194,7 +201,9 @@
   import {
     createIndicatorsFixture,
     normalizeIndicatorKeyword,
+    readIndicatorOption,
   } from '@/region/mock/indicators';
+  import IndicatorSearchEmpty from '@/region/components/indicator-search-empty.vue';
   import { drawIndicatorIcons } from '@/region/shared/indicator-canvas';
 
   uni.hideTabBar({ fail: () => {} });
@@ -214,9 +223,12 @@
   const goBack = () => sheep.$router.go('/pages/index/index');
 
   const showFilterFeedback = () => {
-    const title = fixture.value.scene === 'search-results'
-      ? '当前展示全部搜索结果'
-      : '当前展示全部主题板块';
+    const titles = {
+      sector: '当前展示全部主题板块',
+      'search-results': '当前展示全部搜索结果',
+      'search-empty': '当前搜索没有匹配数据',
+    };
+    const title = titles[fixture.value.scene] || titles.sector;
     uni.showToast({ title, icon: 'none' });
   };
 
@@ -226,8 +238,12 @@
       uni.showToast({ title: '请输入搜索内容', icon: 'none' });
       return;
     }
+    const prototypeScene = fixture.value.scene === 'search-empty'
+      && normalizedKeyword === fixture.value.keyword
+      ? 'search-empty'
+      : 'search-results';
     sheep.$router.go('/pages/region/indicators',
-      withPrototypeVisual({ prototypeScene: 'search-results', keyword: normalizedKeyword }),
+      withPrototypeVisual({ prototypeScene, keyword: normalizedKeyword }),
     );
   };
 
@@ -276,7 +292,7 @@
       if (iconsDisposed) return;
       const items = fixture.value.scene === 'search-results'
         ? fixture.value.results
-        : fixture.value.sectors;
+        : fixture.value.sectors || [];
       drawIndicatorIcons({ instance, items, scene: fixture.value.scene });
     });
   };
@@ -298,9 +314,9 @@
 
   onLoad((options = {}) => {
     fixture.value = createIndicatorsFixture(options);
-    keyword.value = normalizeIndicatorKeyword(options.keyword);
-    if (!keyword.value) keyword.value = fixture.value.keyword || '';
-    prototypeVisual.value = options.prototypeVisual === '1';
+    keyword.value = fixture.value.keyword
+      || normalizeIndicatorKeyword(readIndicatorOption(options, 'keyword'));
+    prototypeVisual.value = readIndicatorOption(options, 'prototypeVisual') === '1';
   });
   onMounted(drawSectorIcons);
   onResize(scheduleIconRedraw);
