@@ -1,470 +1,799 @@
 <template>
-  <s-layout title="指标详情" navbar="none" :bgStyle="pageBackground">
-    <region-detail-topbar title="指标详情" />
-    <view class="region-page indicator-detail-page">
-      <view v-if="loading && !indicator" class="region-empty-wrap">
-        <s-empty icon="/static/data-empty.png" text="正在加载指标详情" paddingTop="150" />
-      </view>
-      <view v-else-if="errorMessage" class="region-empty-wrap">
-        <s-empty
-          icon="/static/internet-empty.png"
-          :text="errorMessage"
-          showAction
-          actionText="重新加载"
-          paddingTop="150"
-          @clickAction="loadDetail"
-        />
-      </view>
-      <template v-else-if="indicator">
-        <view v-if="isDemoData" class="indicator-detail-demo">当前展示演示数据</view>
-
-        <uni-card
-          class="indicator-detail-summary region-section"
-          margin="0"
-          padding="0"
-          :is-shadow="false"
+  <s-layout navbar="none" :tabbar="''" :bgStyle="pageBackground">
+    <view class="indicator-detail-page">
+      <view class="indicator-detail-header">
+        <view
+          class="indicator-detail-header__back"
+          role="button"
+          tabindex="0"
+          aria-label="返回"
+          @tap="goBack"
+          @keydown.enter.prevent="goBack"
+          @keydown.space.prevent="goBack"
         >
+          <uni-icons type="arrow-left" size="54" color="#10223f" />
+        </view>
+        <view class="indicator-detail-header__copy">
+          <text class="indicator-detail-header__title">{{ fixture.header.title }}</text>
+          <text class="indicator-detail-header__subtitle">{{ fixture.header.subtitle }}</text>
+        </view>
+        <view class="indicator-detail-header__badge">{{ fixture.header.badge }}</view>
+      </view>
+
+      <s-empty
+        v-if="!fixture"
+        icon="/static/data-empty.png"
+        text="暂无指标详情"
+        paddingTop="160"
+      />
+
+      <view v-else class="indicator-detail-content">
+        <view class="indicator-detail-summary">
           <view class="indicator-detail-summary__head">
-            <view>
-              <view class="indicator-detail-summary__name">{{ indicator.name }}</view>
-              <view class="indicator-detail-summary__code"
-                >指标编码 {{ indicator.code }} · {{ indicator.reportingType || '月报' }}</view
-              >
-            </view>
-            <view class="indicator-detail-summary__status">已采集</view>
+            <view class="indicator-detail-summary__status">{{ fixture.summary.status }}</view>
+            <text class="indicator-detail-summary__period">{{ fixture.summary.period }}</text>
           </view>
           <view class="indicator-detail-summary__metric">
-            <text class="indicator-detail-summary__value">{{ displayValue(indicator.value) }}</text>
-            <text class="indicator-detail-summary__unit">{{ indicator.unit || '' }}</text>
+            <text class="indicator-detail-summary__value">{{ fixture.summary.value }}</text>
+            <text class="indicator-detail-summary__unit">{{ fixture.summary.unit }}</text>
           </view>
-          <view class="indicator-detail-summary__changes">
-            <view>
+          <view class="indicator-detail-summary__signals">
+            <view class="indicator-detail-summary__signal">
+              <text class="indicator-detail-summary__trend cicon-drop-up" aria-hidden="true"></text>
               <text>同比</text>
-              <text :class="changeClass(indicator.yearOnYear)">{{
-                formatChange(indicator.yearOnYear)
-              }}</text>
+              <text class="is-accent">{{ fixture.summary.yearOnYear }}</text>
             </view>
-            <view>
-              <text>环比</text>
-              <text :class="changeClass(indicator.monthOnMonth)">{{
-                formatChange(indicator.monthOnMonth)
-              }}</text>
+            <view class="indicator-detail-summary__signal">
+              <text>目标进度</text>
+              <text class="is-accent">{{ fixture.summary.targetProgress }}</text>
             </view>
           </view>
-          <view class="indicator-detail-summary__completeness">
-            <view>
-              <text>报送完整度</text>
-              <text>100%</text>
+          <view class="indicator-detail-summary__foot">
+            <text>更新时间：{{ fixture.summary.updatedAt }}</text>
+            <text>数据来源：{{ fixture.summary.source }}</text>
+          </view>
+        </view>
+
+        <uni-card
+          class="indicator-detail-card indicator-detail-trend"
+          margin="0"
+          spacing="0"
+          padding="0"
+          :border="false"
+          :is-shadow="false"
+        >
+          <view class="indicator-detail-heading">
+            <view class="indicator-detail-heading__accent"></view>
+            <text>{{ fixture.trend.title }}</text>
+            <view
+              class="indicator-detail-trend__range"
+              role="button"
+              tabindex="0"
+              aria-label="切换趋势周期"
+              aria-live="polite"
+              @tap="toggleRange"
+              @keydown.enter.prevent="toggleRange"
+              @keydown.space.prevent="toggleRange"
+            >
+              <text>{{ currentRangeLabel }}</text>
+              <uni-icons type="bottom" size="24" color="#79818d" />
             </view>
-            <su-progress
-              :percentage="100"
-              :stroke-width="6"
-              :no-data="true"
-              bg-color="#1769e8"
-              in-bg-color="#e5edf8"
-            />
+          </view>
+
+          <view class="indicator-detail-chart" aria-label="地区生产总值季度增速趋势">
+            <view
+              v-for="tick in chartTicks"
+              :key="tick"
+              class="indicator-detail-chart__tick"
+              :style="{ top: tickTop(tick) }"
+            >
+              <text>{{ tick }}</text>
+              <view class="indicator-detail-chart__gridline"></view>
+            </view>
+            <view class="indicator-detail-chart__plot">
+              <view
+                v-for="segment in trendSegments"
+                :key="segment.key"
+                class="indicator-detail-chart__segment"
+                :style="segment.style"
+              ></view>
+              <view
+                v-for="point in chartPoints"
+                :key="point.period"
+                class="indicator-detail-chart__point"
+                :style="point.style"
+                :aria-label="`${point.period} ${point.value}`"
+              ></view>
+            </view>
+            <view class="indicator-detail-chart__labels">
+              <text v-for="point in chartPoints" :key="point.period">{{ point.period }}</text>
+            </view>
+          </view>
+
+          <view class="indicator-detail-trend__insight">
+            <text class="cicon-magic" aria-hidden="true"></text>
+            <text>{{ fixture.trend.insight }}</text>
           </view>
         </uni-card>
 
-        <view class="indicator-detail-tabs region-section">
-          <su-tabs
-            :list="detailTabs"
-            :current="currentTab"
-            :scrollable="false"
-            line-color="#1769e8"
-            @change="changeTab"
-          />
-        </view>
-
-        <view
-          v-show="currentTab === 0"
-          class="indicator-detail-chart region-data-card region-section"
+        <uni-card
+          class="indicator-detail-card indicator-detail-comparison"
+          margin="0"
+          spacing="0"
+          padding="0"
+          :border="false"
+          :is-shadow="false"
         >
-          <view class="region-section-heading">
-            <view class="region-section-heading__title">趋势变化</view>
-            <view class="region-section-heading__meta">近 6 期</view>
+          <view class="indicator-detail-heading">
+            <view class="indicator-detail-heading__accent"></view>
+            <text>{{ fixture.comparison.title }}</text>
           </view>
-          <overview-trend-chart :series="trendSeries" />
-        </view>
+          <view class="indicator-detail-comparison__rows">
+            <view
+              v-for="row in fixture.comparison.rows"
+              :key="row.key"
+              class="indicator-detail-comparison__row"
+            >
+              <text class="indicator-detail-comparison__label">{{ row.label }}</text>
+              <su-progress
+                class="indicator-detail-comparison__progress"
+                :percentage="row.progress"
+                :stroke-width="14"
+                :no-data="true"
+                :bg-color="
+                  row.tone === 'primary'
+                    ? 'linear-gradient(90deg, #246cf4 0%, #55cbd9 100%)'
+                    : '#a8bad0'
+                "
+                in-bg-color="#eef1f7"
+              />
+              <text class="indicator-detail-comparison__value">{{ row.value }}</text>
+              <text class="indicator-detail-comparison__rank">{{ row.rank }}</text>
+            </view>
+          </view>
+        </uni-card>
 
-        <view
-          v-show="currentTab === 1"
-          class="indicator-detail-history region-data-card region-section"
+        <uni-card
+          class="indicator-detail-card indicator-detail-interpretation"
+          margin="0"
+          spacing="0"
+          padding="0"
+          :border="false"
+          :is-shadow="false"
         >
-          <view class="region-section-heading">
-            <view class="region-section-heading__title">历史数据</view>
-            <view class="region-section-heading__meta">{{ historyRows.length }} 期</view>
+          <view class="indicator-detail-interpretation__heading">
+            <text
+              class="indicator-detail-interpretation__icon cicon-android"
+              aria-hidden="true"
+            ></text>
+            <text class="indicator-detail-interpretation__title">
+              {{ fixture.interpretation.title }}
+            </text>
+            <text class="indicator-detail-interpretation__confidence">
+              {{ fixture.interpretation.confidence }}
+            </text>
           </view>
-          <view class="indicator-detail-history__table">
-            <view class="indicator-detail-history__row is-head">
-              <text>期次</text>
-              <text>数值</text>
-              <text>来源</text>
+          <text class="indicator-detail-interpretation__description">
+            {{ fixture.interpretation.description }}
+          </text>
+          <view class="indicator-detail-interpretation__bullets">
+            <view v-for="bullet in fixture.interpretation.bullets" :key="bullet">
+              <text>•</text>
+              <text>{{ bullet }}</text>
             </view>
-            <uni-list :border="false">
-              <view
-                v-for="item in historyRows"
-                :key="item.periodValue"
-                class="indicator-detail-history__row"
-              >
-                <text>{{ item.periodValue }}</text>
-                <text>{{ displayValue(item.value) }} {{ indicator.unit || '' }}</text>
-                <text>{{ item.source || indicator.sourceDepartment || '统计局' }}</text>
-              </view>
-            </uni-list>
           </view>
-        </view>
+          <view
+            class="indicator-detail-interpretation__action"
+            role="button"
+            tabindex="0"
+            aria-label="追问这个指标"
+            @tap="openFollowup"
+            @keydown.enter.prevent="openFollowup"
+            @keydown.space.prevent="openFollowup"
+          >
+            <text class="cicon-chat-o" aria-hidden="true"></text>
+            <text>{{ fixture.interpretation.action }}</text>
+            <uni-icons type="right" size="29" color="#1763df" />
+          </view>
+        </uni-card>
 
-        <view
-          v-show="currentTab === 2"
-          class="indicator-detail-facts region-data-card region-section"
+        <uni-card
+          class="indicator-detail-card indicator-detail-definition"
+          margin="0"
+          spacing="0"
+          padding="0"
+          :border="false"
+          :is-shadow="false"
         >
-          <view class="region-section-heading">
-            <view class="region-section-heading__title">指标说明</view>
-            <view class="region-section-heading__meta">口径可追溯</view>
+          <view class="indicator-detail-heading">
+            <view class="indicator-detail-heading__accent"></view>
+            <text>{{ fixture.definitions.title }}</text>
           </view>
-          <view class="indicator-detail-facts__grid">
-            <view>
-              <text>数据来源</text>
-              <text>{{
-                indicator.sourceDepartment || indicator.department?.name || '统计局'
-              }}</text>
-            </view>
-            <view>
-              <text>报送周期</text>
-              <text>{{ indicator.reportingType || '月报' }}</text>
-            </view>
-            <view>
-              <text>最新期次</text>
-              <text>{{ indicator.latestPeriod || periodValue }}</text>
-            </view>
-            <view>
-              <text>数据平台</text>
-              <text>{{ indicator.sourceSystem || '区域指标采集平台' }}</text>
+          <view class="indicator-detail-definition__rows">
+            <view
+              v-for="row in fixture.definitions.rows"
+              :key="row.label"
+              class="indicator-detail-definition__row"
+            >
+              <text>{{ row.label }}</text>
+              <text>{{ row.value }}</text>
             </view>
           </view>
-        </view>
-
-        <view class="indicator-detail-facts region-data-card">
-          <view class="region-section-heading">
-            <view class="region-section-heading__title">数据档案</view>
-            <view class="region-section-heading__meta">当前期</view>
-          </view>
-          <view class="indicator-detail-facts__grid">
-            <view>
-              <text>数据来源</text>
-              <text>{{
-                indicator.sourceDepartment || indicator.department?.name || '统计局'
-              }}</text>
-            </view>
-            <view>
-              <text>报送周期</text>
-              <text>{{ indicator.reportingType || '月报' }}</text>
-            </view>
-            <view>
-              <text>最新期次</text>
-              <text>{{ indicator.latestPeriod || periodValue }}</text>
-            </view>
-            <view>
-              <text>采集状态</text>
-              <text>已采集</text>
-            </view>
-          </view>
-        </view>
-      </template>
+        </uni-card>
+      </view>
     </view>
   </s-layout>
 </template>
 
 <script setup>
   import { computed, ref } from 'vue';
-  import { onLoad, onShow } from '@dcloudio/uni-app';
-  import sheep from '@/sheep';
-  import MobileApi from '@/sheep/api/region/mobile';
-  import { showAuthModal } from '@/sheep/hooks/useModal';
-  import OverviewTrendChart from '@/region/components/overview-trend-chart.vue';
-  import RegionDetailTopbar from '@/region/components/region-detail-topbar.vue';
-  import {
-    createDemoIndicatorDetail,
-    createIndicatorTrendSeries,
-  } from '@/region/shared/indicator-demo';
-  import { isAuthorizationError, unwrapMobileResponse } from '@/region/shared/view-state';
+  import { onLoad } from '@dcloudio/uni-app';
+  import { createIndicatorDetailFixture } from '@/region/mock/indicator-detail';
 
-  const userStore = sheep.$store('user');
-  const regionStore = sheep.$store('region');
-  const pageBackground = { backgroundColor: '#f4f7fb' };
-  const code = ref('');
-  const queryPeriod = ref('');
-  const indicator = ref(null);
-  const loading = ref(false);
-  const errorMessage = ref('');
-  const isDemoData = ref(false);
-  const currentTab = ref(0);
-  const detailTabs = [{ name: '趋势图' }, { name: '表格' }, { name: '说明' }];
-  const periodValue = computed(() => queryPeriod.value || regionStore.periodValue);
-  const historyRows = computed(() => {
-    const history = indicator.value?.history || indicator.value?.trend || [];
-    return history.map((item, index) =>
-      typeof item === 'object'
-        ? item
-        : {
-            periodValue: `第${index + 1}期`,
-            value: item,
-            source: indicator.value?.sourceDepartment,
-          },
-    );
-  });
-  const trendSeries = computed(() => {
-    if (Array.isArray(indicator.value?.trendSeries) && indicator.value.trendSeries.length) {
-      return indicator.value.trendSeries.map((series) => ({
-        ...series,
-        points: Array.isArray(series.points) ? series.points.map((point) => ({ ...point })) : [],
-      }));
-    }
-    return createIndicatorTrendSeries(historyRows.value, { isDemo: isDemoData.value });
-  });
+  uni.hideTabBar({ fail: () => {} });
 
-  const clearProtectedData = () => {
-    indicator.value = null;
-    isDemoData.value = false;
-    errorMessage.value = '请先登录后查看指标详情';
-  };
-  const ensureLogin = () => {
-    if (userStore.isLogin) return true;
-    clearProtectedData();
-    showAuthModal('accountLogin');
-    return false;
-  };
-  const displayValue = (value) =>
-    value === null || value === undefined || String(value).trim() === '' ? '暂无数据' : value;
-  const formatChange = (value) => {
-    const numericValue = Number(value);
-    if (!Number.isFinite(numericValue)) return '--';
-    return `${numericValue > 0 ? '+' : ''}${numericValue}%`;
-  };
-  const changeClass = (value) => ({
-    'is-up': Number(value) > 0,
-    'is-down': Number(value) < 0,
-  });
-  const changeTab = (item) => {
-    currentTab.value = Number(item?.index ?? item) || 0;
-  };
+  const CHART_WIDTH = 645;
+  const CHART_HEIGHT = 316;
+  const CHART_MAX = 8;
+  const pageBackground = Object.freeze({ backgroundColor: '#f8f9fc' });
+  const chartTicks = Object.freeze([8, 6, 4, 2, 0]);
+  const fixture = ref(createIndicatorDetailFixture());
+  const currentRange = ref(fixture.value.trend.initialRange);
 
-  const loadDetail = async () => {
-    if (!ensureLogin() || !code.value) return;
-    loading.value = true;
-    errorMessage.value = '';
-    try {
-      const data = unwrapMobileResponse(
-        await MobileApi.getIndicator(code.value, periodValue.value, { showError: false }),
-      );
-      if (!userStore.isLogin) {
-        clearProtectedData();
-        return;
-      }
-      indicator.value = data || createDemoIndicatorDetail(code.value);
-      isDemoData.value = !data;
-    } catch (error) {
-      if (!userStore.isLogin) {
-        clearProtectedData();
-        return;
-      }
-      if (isAuthorizationError(error)) {
-        indicator.value = null;
-        isDemoData.value = false;
-        errorMessage.value = error?.msg || '当前账号无权访问领导端';
-      } else {
-        indicator.value = createDemoIndicatorDetail(code.value);
-        isDemoData.value = true;
-      }
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  onLoad((options) => {
-    code.value = decodeURIComponent(options.code || 'GDP');
-    queryPeriod.value = options.periodValue || '';
+  const currentRangeLabel = computed(
+    () =>
+      fixture.value.trend.ranges.find((range) => range.key === currentRange.value)?.label ||
+      fixture.value.trend.ranges[0].label,
+  );
+  const visibleTrendPoints = computed(() =>
+    currentRange.value === 'four'
+      ? fixture.value.trend.points.slice(-4)
+      : [...fixture.value.trend.points],
+  );
+  const chartPoints = computed(() => {
+    const count = visibleTrendPoints.value.length;
+    const step = count > 1 ? CHART_WIDTH / (count - 1) : 0;
+    return visibleTrendPoints.value.map((point, index) => ({
+      ...point,
+      x: index * step,
+      y: ((CHART_MAX - point.value) / CHART_MAX) * CHART_HEIGHT,
+      style: Object.freeze({
+        left: `${index * step - 8}px`,
+        top: `${((CHART_MAX - point.value) / CHART_MAX) * CHART_HEIGHT - 8}px`,
+      }),
+    }));
   });
-  onShow(loadDetail);
+  const trendSegments = computed(() =>
+    chartPoints.value.slice(0, -1).map((point, index) => {
+      const nextPoint = chartPoints.value[index + 1];
+      const horizontalDistance = nextPoint.x - point.x;
+      const verticalDistance = nextPoint.y - point.y;
+      return {
+        key: `${point.period}-${nextPoint.period}`,
+        style: Object.freeze({
+          left: `${point.x}px`,
+          top: `${point.y}px`,
+          width: `${Math.hypot(horizontalDistance, verticalDistance)}px`,
+          transform: `rotate(${Math.atan2(verticalDistance, horizontalDistance)}rad)`,
+        }),
+      };
+    }),
+  );
+
+  const tickTop = (tick) => `${((CHART_MAX - tick) / CHART_MAX) * CHART_HEIGHT}px`;
+
+  const toggleRange = () => {
+    currentRange.value = currentRange.value === 'six' ? 'four' : 'six';
+  };
+  const fallbackToCategory = () =>
+    uni.redirectTo({ url: '/pages/region/department-category?prototypeVisual=1' });
+  const goBack = () => {
+    if (getCurrentPages().length <= 1) return fallbackToCategory();
+    return uni.navigateBack({ fail: fallbackToCategory });
+  };
+  const openFollowup = () =>
+    uni.navigateTo({
+      url: '/pages/region/ai-chat?prototypeScene=indicator-answer&prototypeVisual=1&indicator=GDP',
+    });
+  onLoad((options = {}) => {
+    const nextFixture = createIndicatorDetailFixture(options);
+    fixture.value = nextFixture;
+    currentRange.value = nextFixture.trend.initialRange;
+  });
 </script>
 
 <style lang="scss" scoped>
-  @import '@/region/shared/page.scss';
-
   .indicator-detail-page {
-    padding-top: 14rpx;
+    min-height: 100vh;
+    box-sizing: border-box;
+    background: #f8f9fc;
+    color: #10223f;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
 
-  .indicator-detail-demo {
-    display: inline-flex;
-    margin-bottom: 10rpx;
-    padding: 5rpx 10rpx;
-    border-radius: 7rpx;
-    background: #fff6e6;
-    color: #9b670e;
+  .indicator-detail-header {
+    position: relative;
+    display: flex;
+    height: 118rpx;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border-bottom: 2rpx solid #e5e9ef;
+    background: #ffffff;
+    font-weight: 300;
+  }
+
+  .indicator-detail-header__back {
+    position: absolute;
+    left: 35rpx;
+    top: 33rpx;
+    display: flex;
+    width: 48rpx;
+    height: 48rpx;
+    align-items: center;
+    justify-content: center;
+    transform: translate(-2px, 2px);
+  }
+
+  .indicator-detail-header__copy {
+    position: absolute;
+    left: 45.4%;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    transform: translate(-50%, -1px);
+  }
+
+  .indicator-detail-header__title {
+    font-size: 32rpx;
+    font-weight: 600;
+    line-height: 45rpx;
+  }
+
+  .indicator-detail-header__subtitle {
+    color: #7c8089;
+    font-size: 20.5px;
+    line-height: 28rpx;
+  }
+
+  .indicator-detail-header__badge {
+    position: absolute;
+    right: 23rpx;
+    top: 37rpx;
+    min-width: 99rpx;
+    box-sizing: border-box;
+    border: 1px solid #c9d9f8;
+    border-radius: 12rpx;
+    padding: 9rpx 14rpx;
+    background: #f2f6ff;
+    color: #2366df;
     font-size: 17rpx;
+    font-weight: 600;
+    line-height: 24rpx;
+    text-align: center;
+    transform: translateY(1px);
+  }
+
+  .indicator-detail-content {
+    box-sizing: border-box;
+    padding: 27rpx 23rpx 42rpx;
   }
 
   .indicator-detail-summary {
-    overflow: hidden;
-    border: 1rpx solid #dde6ef;
-    border-radius: 14rpx;
-    background: #fff;
-  }
-
-  .indicator-detail-summary :deep(.uni-card__content) {
-    padding: 21rpx 22rpx !important;
-  }
-
-  .indicator-detail-summary__head,
-  .indicator-detail-summary__metric,
-  .indicator-detail-summary__changes {
-    display: flex;
-    align-items: center;
+    height: 294rpx;
+    box-sizing: border-box;
+    border-radius: 23rpx;
+    padding: 34rpx 33rpx;
+    background: linear-gradient(135deg, #051550 0%, #0e2d7d 50%, #1a4eb1 100%);
+    color: #ffffff;
   }
 
   .indicator-detail-summary__head {
+    display: flex;
+    align-items: center;
     justify-content: space-between;
-    gap: 20rpx;
-  }
-
-  .indicator-detail-summary__name {
-    color: #18334f;
-    font-size: 27rpx;
-    font-weight: 760;
-  }
-
-  .indicator-detail-summary__code {
-    margin-top: 4rpx;
-    color: #8292a3;
-    font-size: 17rpx;
   }
 
   .indicator-detail-summary__status {
-    flex: none;
-    padding: 6rpx 11rpx;
-    border-radius: 7rpx;
-    background: #eaf8f4;
-    color: #168577;
+    border: 2rpx solid rgba(91, 190, 164, 0.26);
+    border-radius: 24rpx;
+    padding: 7rpx 13rpx;
+    background: #f0faf7;
+    color: #3f8f80;
+    font-size: 17rpx;
+    font-weight: 600;
+    line-height: 20rpx;
+    transform: translateY(-1px);
+  }
+
+  .indicator-detail-summary__period {
+    color: rgba(228, 235, 249, 0.64);
     font-size: 17rpx;
   }
 
   .indicator-detail-summary__metric {
-    margin-top: 20rpx;
+    display: flex;
     align-items: baseline;
+    margin-top: 20rpx;
+    margin-left: 4rpx;
+    transform: translate(-3px, 3px);
   }
 
   .indicator-detail-summary__value {
-    color: #0b4e99;
-    font-size: 47rpx;
-    font-weight: 800;
+    font-size: 73px;
+    font-weight: 600;
+    line-height: 70rpx;
+    letter-spacing: 1rpx;
   }
 
   .indicator-detail-summary__unit {
-    margin-left: 8rpx;
-    color: #65788e;
+    margin-left: 12rpx;
+    font-size: 24rpx;
+  }
+
+  .indicator-detail-summary__signals {
+    display: flex;
+    align-items: center;
+    gap: 43rpx;
+    margin-top: 25rpx;
     font-size: 20rpx;
+    font-weight: 300;
+    transform: translate(-4px, 3px);
   }
 
-  .indicator-detail-summary__changes {
-    gap: 34rpx;
-    margin-top: 14rpx;
-  }
-
-  .indicator-detail-summary__changes view {
+  .indicator-detail-summary__signal {
     display: flex;
+    align-items: center;
     gap: 8rpx;
-    color: #798a9d;
-    font-size: 19rpx;
   }
 
-  .indicator-detail-summary__changes .is-up {
-    color: #c34d47;
+  .indicator-detail-summary__trend {
+    font-size: 33px;
+    transform: translateY(-1px);
   }
 
-  .indicator-detail-summary__changes .is-down {
-    color: #178778;
+  .indicator-detail-summary__signal .is-accent {
+    color: #73d5e4;
+    font-weight: 600;
   }
 
-  .indicator-detail-summary__completeness {
-    margin-top: 18rpx;
-  }
-
-  .indicator-detail-summary__completeness > view {
+  .indicator-detail-summary__foot {
     display: flex;
-    justify-content: space-between;
-    margin-bottom: 8rpx;
-    color: #718296;
-    font-size: 18rpx;
+    gap: 27rpx;
+    margin-top: 17rpx;
+    color: rgba(222, 230, 247, 0.52);
+    font-size: 15rpx;
+    transform: translate(-1px, 6px);
   }
 
-  .indicator-detail-summary__completeness > view text:last-child {
-    color: #36516c;
-    font-weight: 650;
-  }
-
-  .indicator-detail-tabs {
+  .indicator-detail-card {
+    box-sizing: border-box;
     overflow: hidden;
-    border: 1rpx solid #dfe7f0;
-    border-radius: 12rpx;
-    background: #fff;
+    margin: 26rpx 0 0 !important;
+    border: 2rpx solid #dfe5ed;
+    border-radius: 22rpx !important;
+    padding: 0 !important;
+    background: #ffffff;
+    box-shadow: 0 8rpx 22rpx rgba(34, 61, 100, 0.04);
+    letter-spacing: 0.15px;
+  }
+
+  .indicator-detail-card :deep(.uni-card__content) {
+    padding: 0 !important;
+  }
+
+  .indicator-detail-heading {
+    display: flex;
+    height: 100rpx;
+    align-items: center;
+    padding: 0 24rpx;
+    gap: 18px;
+    color: #10223f;
+    font-size: 34.5px;
+    font-weight: 500;
+    text-shadow: 0 0 0.2px currentColor;
+  }
+
+  .indicator-detail-heading__accent {
+    width: 6rpx;
+    height: 38rpx;
+    border-radius: 4rpx;
+    background: #276bf3;
+  }
+
+  .indicator-detail-trend {
+    height: 539rpx;
+    margin-top: 24rpx !important;
+  }
+
+  .indicator-detail-trend__range {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+    color: #7c8089;
+    font-size: 22px;
+    font-weight: 300;
+    transform: translateX(-4px);
   }
 
   .indicator-detail-chart {
-    padding-bottom: 12rpx;
+    position: relative;
+    width: 741rpx;
+    height: 333rpx;
+    margin: 6rpx auto 0;
   }
 
-  .indicator-detail-history__table {
-    padding: 0 18rpx 12rpx;
-  }
-
-  .indicator-detail-history__row {
+  .indicator-detail-chart__tick {
+    position: absolute;
+    left: 44rpx;
     display: grid;
-    grid-template-columns: 0.9fr 1.1fr 1fr;
-    min-height: 58rpx;
+    width: 613rpx;
     align-items: center;
-    border-bottom: 1rpx solid #e7edf3;
-    color: #42566d;
-    font-size: 19rpx;
+    grid-template-columns: 46rpx minmax(0, 1fr);
   }
 
-  .indicator-detail-history__row text:nth-child(2),
-  .indicator-detail-history__row text:nth-child(3) {
-    text-align: right;
+  .indicator-detail-chart__tick > text {
+    color: #818897;
+    font-size: 18rpx;
+    transform: translateY(-50%);
   }
 
-  .indicator-detail-history__row.is-head {
-    color: #718296;
-    font-weight: 650;
+  .indicator-detail-chart__gridline {
+    height: 0;
+    border-top: 2rpx dashed #dfe3ed;
   }
 
-  .indicator-detail-facts__grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 16rpx 18rpx 18rpx;
-    gap: 1rpx;
-    background: #e5ebf1;
+  .indicator-detail-chart__plot {
+    position: absolute;
+    left: 92rpx;
+    top: 0;
+    width: 645px;
+    height: 316px;
+    transform: translate(1px, 1px);
   }
 
-  .indicator-detail-facts__grid view {
+  .indicator-detail-chart__segment {
+    position: absolute;
+    z-index: 2;
+    height: 6px;
+    border-radius: 5rpx;
+    background: #286af0;
+    transform-origin: 0 50%;
+  }
+
+  .indicator-detail-chart__point {
+    position: absolute;
+    z-index: 3;
+    width: 15rpx;
+    height: 15rpx;
+    box-sizing: border-box;
+    border: 5px solid #286af0;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+
+  .indicator-detail-chart__labels {
+    position: absolute;
+    left: 92rpx;
+    top: 328px;
     display: flex;
-    min-height: 72rpx;
-    flex-direction: column;
-    justify-content: center;
-    gap: 6rpx;
-    padding: 0 14rpx;
-    background: #fff;
+    width: 645px;
+    justify-content: space-between;
+    color: #818897;
+    font-family: 'PingFang SC', sans-serif;
+    font-size: 19px;
+    font-weight: 300;
+    letter-spacing: -0.2px;
+    transform: translateX(-18rpx);
   }
 
-  .indicator-detail-facts__grid text:first-child {
-    color: #8594a5;
+  .indicator-detail-trend__insight {
+    display: flex;
+    height: 62rpx;
+    align-items: center;
+    box-sizing: border-box;
+    gap: 13rpx;
+    margin: 11rpx 25rpx 0;
+    border-radius: 12rpx;
+    padding: 0 17rpx;
+    background: #f0f4ff;
+    color: #2e65b8;
     font-size: 17rpx;
   }
 
-  .indicator-detail-facts__grid text:last-child {
-    color: #243b55;
-    font-size: 20rpx;
+  .indicator-detail-trend__insight .cicon-magic {
+    font-size: 29rpx;
+  }
+
+  .indicator-detail-comparison {
+    height: 304rpx;
+    margin-top: 24rpx !important;
+  }
+
+  .indicator-detail-comparison__rows {
+    display: flex;
+    flex-direction: column;
+    margin-top: -10rpx;
+    padding: 4rpx 26rpx 0;
+    position: relative;
+    top: 2px;
+  }
+
+  .indicator-detail-comparison__row {
+    display: grid;
+    height: 69px;
+    align-items: center;
+    font-family: 'PingFang SC', sans-serif;
+    grid-template-columns: 124rpx 408rpx 46rpx 39rpx;
+  }
+
+  .indicator-detail-comparison__label {
+    color: #26364d;
+    font-size: 19px;
+  }
+
+  .indicator-detail-comparison__progress {
+    width: 357rpx;
+    transform: translateX(-1px);
+  }
+
+  .indicator-detail-comparison__value {
+    color: #15213a;
+    font-size: 18rpx;
     font-weight: 600;
+    text-align: right;
+  }
+
+  .indicator-detail-comparison__rank {
+    color: #2668e9;
+    font-size: 16rpx;
+    text-align: right;
+  }
+
+  .indicator-detail-comparison__row:not(:first-child)
+    .indicator-detail-comparison__label,
+  .indicator-detail-comparison__row:not(:first-child)
+    .indicator-detail-comparison__value {
+    color: #747b87;
+  }
+
+  .indicator-detail-comparison__row:not(:first-child)
+    .indicator-detail-comparison__label {
+    font-weight: 400;
+  }
+
+  .indicator-detail-interpretation {
+    height: 389rpx;
+    border-color: #ceddf5;
+    padding: 23rpx 27rpx 27rpx !important;
+    background: #f8faff;
+  }
+
+  .indicator-detail-interpretation__heading {
+    display: flex;
+    height: 46rpx;
+    align-items: center;
+  }
+
+  .indicator-detail-interpretation__icon {
+    color: #2264e4;
+    font-size: 36rpx;
+  }
+
+  .indicator-detail-interpretation__title {
+    position: relative;
+    top: 2px;
+    margin-left: 22px;
+    color: #10223f;
+    font-size: 28.5px;
+    font-weight: 600;
+  }
+
+  .indicator-detail-interpretation__confidence {
+    margin-left: auto;
+    border: 2rpx solid #c5d9fb;
+    border-radius: 24rpx;
+    padding: 8rpx 15rpx;
+    color: #2969e6;
+    font-size: 17rpx;
+    line-height: 20rpx;
+  }
+
+  .indicator-detail-interpretation__description {
+    display: block;
+    margin-top: 18rpx;
+    color: #59667a;
+    font-family: 'PingFang SC', sans-serif;
+    font-size: 21.6px;
+    line-height: 37px;
+    letter-spacing: 0.1px;
+  }
+
+  .indicator-detail-interpretation__bullets {
+    margin-top: 17rpx;
+    padding-left: 12rpx;
+    color: #59667a;
+    font-size: 19.5px;
+    font-weight: 300;
+    line-height: 36.5px;
+    letter-spacing: 0.1px;
+    transform: translateY(3px);
+  }
+
+  .indicator-detail-interpretation__bullets view {
+    display: flex;
+    gap: 9rpx;
+  }
+
+  .indicator-detail-interpretation__bullets view > text:first-child {
+    transform: translateY(1px);
+  }
+
+  .indicator-detail-interpretation__action {
+    display: flex;
+    height: 76px;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    gap: 13rpx;
+    margin-top: 24rpx;
+    border: 1px solid #2469ed;
+    border-radius: 12rpx;
+    background: #ffffff;
+    color: #1763df;
+    font-size: 21.75px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    outline: 1px solid #2469ed;
+    outline-offset: 0;
+    transform: translateY(1px);
+  }
+
+  .indicator-detail-interpretation__action .cicon-chat-o {
+    font-size: 29rpx;
+  }
+
+  .indicator-detail-definition {
+    height: 406rpx;
+    margin-top: 24rpx !important;
+  }
+
+  .indicator-detail-definition__rows {
+    margin-top: -13rpx;
+    padding: 0 25rpx;
+    transform: translateY(2px);
+  }
+
+  .indicator-detail-definition__row {
+    display: flex;
+    height: 75px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20rpx;
+    border-top: 1px solid #e1e6ed;
+    color: #8a909a;
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 19.5px;
+    font-weight: 300;
+    letter-spacing: 0;
+    text-shadow: 0 0 0.2px currentColor;
+  }
+
+  .indicator-detail-definition__row:nth-child(n + 3) > text {
+    transform: translateY(1px);
+  }
+
+  .indicator-detail-definition__row text:last-child {
+    color: #1d2a42;
+    text-align: right;
+  }
+
+  .indicator-detail-header__back:focus-visible,
+  .indicator-detail-trend__range:focus-visible,
+  .indicator-detail-interpretation__action:focus-visible {
+    outline: 4rpx solid rgba(63, 128, 246, 0.7);
+    outline-offset: 3rpx;
   }
 </style>
