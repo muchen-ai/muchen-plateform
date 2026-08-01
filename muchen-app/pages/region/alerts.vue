@@ -75,6 +75,11 @@
           <text>全部预警含待处置、处理中及已闭环事项；待处置仅统计未闭环风险。</text>
         </view>
 
+        <view v-if="filterSummary" class="alert-overview-filter-note" aria-live="polite">
+          <uni-icons type="filter" size="30" color="#e14b48" />
+          <text>{{ filterSummary }}</text>
+        </view>
+
         <view class="alert-overview-list">
           <view
             v-for="alert in visibleAlerts"
@@ -135,6 +140,12 @@
     const active = fixture.tabs[currentTab.value]?.level;
     if (!active || active === 'all') return fixture.alerts;
     return fixture.alerts.filter((alert) => alert.level === active);
+  });
+
+  const filterSummary = computed(() => {
+    const activeTab = fixture.tabs[currentTab.value];
+    if (!activeTab || activeTab.level === 'all') return '';
+    return `已筛选“${activeTab.label}”预警，共${activeTab.count}条`;
   });
 
   const selectTab = (index) => {
@@ -413,6 +424,26 @@
     font-size: 16px;
     margin-left: 12rpx;
     transform: translateY(-2px) scaleX(0.72);
+  }
+
+  .alert-overview-filter-note {
+    display: flex;
+    align-items: center;
+    height: 41px;
+    box-sizing: border-box;
+    margin-top: 22px;
+    color: #e14b48;
+    font-size: 20px;
+    line-height: 30px;
+  }
+
+  .alert-overview-page .alert-overview-filter-note text {
+    margin-left: 10px;
+    transform: translateY(-1px) scaleX(0.94);
+  }
+
+  .alert-overview-filter-note + .alert-overview-list {
+    margin-top: 15px;
   }
 
   .alert-overview-list {

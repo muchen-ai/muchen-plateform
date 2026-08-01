@@ -6,6 +6,14 @@ const fixturePath = path.resolve(process.cwd(), 'region/mock/alerts-overview.js'
 const pagePath = path.resolve(process.cwd(), 'pages/region/alerts.vue');
 const e2ePath = path.resolve(process.cwd(), 'e2e/visual/19-alert-overview.spec.ts');
 const designQaPath = path.resolve(process.cwd(), 'design-qa/pages/19-alert-overview.md');
+const urgentE2ePath = path.resolve(
+  process.cwd(),
+  'e2e/visual/20-urgent-alert-filter.spec.ts',
+);
+const urgentDesignQaPath = path.resolve(
+  process.cwd(),
+  'design-qa/pages/20-urgent-alert-filter.md',
+);
 const pageSource = fs.readFileSync(pagePath, 'utf8');
 const fixtureSource = fs.existsSync(fixturePath) ? fs.readFileSync(fixturePath, 'utf8') : '';
 const renderingSource = `${pageSource}\n${fixtureSource}`;
@@ -154,5 +162,56 @@ describe('prototype 19 alert overview', () => {
       'Enter',
       'Space',
     ].forEach((fragment) => expect(designQaSource).toContain(fragment));
+  });
+
+  it('renders the urgent scene with an explicit filtered-result summary', async () => {
+    const { createAlertOverviewFixture } = await import('./mock/alerts-overview');
+
+    expect(createAlertOverviewFixture({ prototypeScene: 'urgent' }).initialLevel).toBe('urgent');
+    expect(renderingSource).toContain('alert-overview-filter-note');
+    expect(renderingSource).toContain('filterSummary');
+    expect(renderingSource).toContain('已筛选“');
+    expect(renderingSource).toContain('”预警，共');
+  });
+
+  it('defines prototype 20 visual, request, keyboard, and same-origin gates', () => {
+    expect(fs.existsSync(urgentE2ePath)).toBe(true);
+    if (!fs.existsSync(urgentE2ePath)) return;
+
+    const urgentE2eSource = fs.readFileSync(urgentE2ePath, 'utf8');
+    [
+      "'20-urgent-alert-filter'",
+      "'20-数据预警-紧急筛选.png'",
+      'width: 853, height: 1845',
+      'toBeLessThan(0.03)',
+      "new Set(['/app-api/member/user/get'])",
+      "pathname === '/app-api'",
+      "pathname.startsWith('/app-api/')",
+      '!frameworkApiAllowlist.has(pathname)',
+      "page.keyboard.press('Enter')",
+      "page.keyboard.press('Space')",
+      'new URL(page.url()).origin',
+      'toBe(prototypeOrigin)',
+      'toHaveURL(`${prototypeOrigin}/`)',
+      "finalResult).toBe('passed')",
+      'expectCleanDiagnostics(diagnostics)',
+    ].forEach((fragment) => expect(urgentE2eSource).toContain(fragment));
+  });
+
+  it('documents prototype 20 fresh QA evidence', () => {
+    expect(fs.existsSync(urgentDesignQaPath)).toBe(true);
+    if (!fs.existsSync(urgentDesignQaPath)) return;
+
+    const urgentDesignQaSource = fs.readFileSync(urgentDesignQaPath, 'utf8');
+    [
+      '# 20 数据预警-紧急筛选',
+      'fresh visual',
+      '0.03',
+      'console/pageerror',
+      '/app-api',
+      'Enter',
+      'Space',
+      'same-origin',
+    ].forEach((fragment) => expect(urgentDesignQaSource).toContain(fragment));
   });
 });
