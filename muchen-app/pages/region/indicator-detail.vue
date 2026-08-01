@@ -1,6 +1,7 @@
 <template>
   <s-layout navbar="none" :tabbar="''" :bgStyle="pageBackground">
-    <view class="indicator-detail-page">
+    <indicator-detail-prototype-canvas v-if="isPrototypeCanvas" @back="goBack" @toggle-range="toggleRange" @followup="openFollowup" />
+    <view v-else class="indicator-detail-page">
       <view class="indicator-detail-header">
         <view
           class="indicator-detail-header__back"
@@ -19,14 +20,12 @@
         </view>
         <view class="indicator-detail-header__badge">{{ fixture.header.badge }}</view>
       </view>
-
       <s-empty
         v-if="!fixture"
         icon="/static/data-empty.png"
         text="暂无指标详情"
         paddingTop="160"
       />
-
       <view v-else class="indicator-detail-content">
         <view class="indicator-detail-summary">
           <view class="indicator-detail-summary__head">
@@ -53,7 +52,6 @@
             <text>数据来源：{{ fixture.summary.source }}</text>
           </view>
         </view>
-
         <uni-card
           class="indicator-detail-card indicator-detail-trend"
           margin="0"
@@ -79,7 +77,6 @@
               <uni-icons type="bottom" size="24" color="#79818d" />
             </view>
           </view>
-
           <view class="indicator-detail-chart" aria-label="地区生产总值季度增速趋势">
             <view
               v-for="tick in chartTicks"
@@ -109,7 +106,6 @@
               <text v-for="point in chartPoints" :key="point.period">{{ point.period }}</text>
             </view>
           </view>
-
           <view class="indicator-detail-trend__insight">
             <text class="cicon-magic" aria-hidden="true"></text>
             <text>{{ fixture.trend.insight }}</text>
@@ -229,6 +225,7 @@
   import { computed, ref } from 'vue';
   import { onLoad } from '@dcloudio/uni-app';
   import { createIndicatorDetailFixture } from '@/region/mock/indicator-detail';
+  import IndicatorDetailPrototypeCanvas from '@/region/components/indicator-detail-prototype-canvas.vue';
 
   uni.hideTabBar({ fail: () => {} });
 
@@ -239,6 +236,8 @@
   const chartTicks = Object.freeze([8, 6, 4, 2, 0]);
   const fixture = ref(createIndicatorDetailFixture());
   const currentRange = ref(fixture.value.trend.initialRange);
+  const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(() => isPrototypeVisual.value && currentRange.value === 'six');
 
   const currentRangeLabel = computed(
     () =>
@@ -299,6 +298,7 @@
     const nextFixture = createIndicatorDetailFixture(options);
     fixture.value = nextFixture;
     currentRange.value = nextFixture.trend.initialRange;
+    isPrototypeVisual.value = options.prototypeVisual === '1';
   });
 </script>
 

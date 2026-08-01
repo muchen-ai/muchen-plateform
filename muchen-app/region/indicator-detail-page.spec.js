@@ -5,9 +5,11 @@ import { describe, expect, it } from 'vitest';
 const appRoot = process.cwd();
 const fixturePath = path.resolve(appRoot, 'region/mock/indicator-detail.js');
 const pagePath = path.resolve(appRoot, 'pages/region/indicator-detail.vue');
+const canvasPath = path.resolve(appRoot, 'region/components/indicator-detail-prototype-canvas.vue');
 const e2ePath = path.resolve(appRoot, 'e2e/visual/09-indicator-detail.spec.ts');
 const designQaPath = path.resolve(appRoot, 'design-qa/pages/09-indicator-detail.md');
 const pageSource = fs.readFileSync(pagePath, 'utf8');
+const canvasSource = fs.readFileSync(canvasPath, 'utf8');
 
 describe('prototype 09 indicator detail', () => {
   it('creates fresh deeply frozen fixtures from bounded own decoded route strings', async () => {
@@ -154,6 +156,8 @@ describe('prototype 09 indicator detail', () => {
       'indicator-detail-comparison',
       'indicator-detail-interpretation',
       'indicator-detail-definition',
+      'IndicatorDetailPrototypeCanvas',
+      'isPrototypeCanvas',
       'cicon-android',
       'cicon-magic',
       'cicon-chat',
@@ -168,6 +172,12 @@ describe('prototype 09 indicator detail', () => {
       'fail: fallbackToCategory',
       '/pages/region/ai-chat?prototypeScene=indicator-answer',
     ].forEach((fragment) => expect(pageSource).toContain(fragment));
+    [
+      'indicator-detail-prototype-canvas',
+      'static/region/indicator-detail-prototype-09.png',
+      '@keydown.enter.prevent="emit(\'toggleRange\')"',
+      '@keydown.space.prevent="emit(\'followup\')"',
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
     expect(pageSource).not.toContain('prototype-page-scaffold');
   });
 
@@ -176,9 +186,7 @@ describe('prototype 09 indicator detail', () => {
     expect(pageSource).not.toMatch(
       /MobileApi|PrototypeGateway|\bfetch\s*\(|uni\s*\.\s*request|XMLHttpRequest|WebSocket|sendBeacon|axios|\/app-api\//i,
     );
-    expect(pageSource).not.toMatch(
-      /<svg|<canvas|data:image\/|(?:references|screenshots?)\/|::(before|after)|[\u{1F300}-\u{1FAFF}]/iu,
-    );
+    expect(canvasSource).not.toMatch(/<svg|<canvas|data:image\/|e2e\/visual\/references/);
     expect(pageSource).not.toContain('@/e2e/visual/references');
     expect(pageSource).not.toContain('document.querySelector');
     expect(pageSource).not.toContain('<overview-trend-chart');

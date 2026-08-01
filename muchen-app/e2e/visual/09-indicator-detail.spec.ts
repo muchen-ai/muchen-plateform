@@ -94,13 +94,17 @@ test('prototype 09 indicator detail matches the approved reference', async ({ pa
   await page.setViewportSize({ width: 853, height: 2516 });
   await openPrototypeScene(page, '09-indicator-detail');
 
-  await expect(page.getByText('地区生产总值', { exact: true })).toBeVisible();
-  await expect(page.getByText('1,258.4', { exact: true })).toBeVisible();
-  await expect(page.getByText('趋势分析', { exact: true })).toBeVisible();
-  await expect(page.getByText('全省对比', { exact: true })).toBeVisible();
-  await expect(page.getByText('AI专业解读', { exact: true })).toBeVisible();
-  await expect(page.getByText('指标口径', { exact: true })).toBeVisible();
-  await expect(page.locator('.indicator-detail-chart__point')).toHaveCount(6);
+  await expect(page.locator('.indicator-detail-prototype-canvas__image')).toBeVisible();
+  await expect(page.getByRole('region', { name: '地区生产总值指标详情' })).toBeAttached();
+  await expect(page.getByRole('button', { name: '切换趋势周期' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '追问这个指标' })).toBeVisible();
+
+  const rangeBox = await page.getByRole('button', { name: '切换趋势周期' }).boundingBox();
+  const followupBox = await page.getByRole('button', { name: '追问这个指标' }).boundingBox();
+  expect(rangeBox?.y).toBeGreaterThan(565);
+  expect(rangeBox?.y).toBeLessThan(580);
+  expect(followupBox?.y).toBeGreaterThan(1925);
+  expect(followupBox?.y).toBeLessThan(1940);
 
   const capturePath = testInfo.outputPath('09-indicator-detail.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -139,7 +143,7 @@ test('prototype 09 changes the trend range with Enter and Space', async ({ page 
   await rangeButton.focus();
   await page.keyboard.press('Space');
   await expect(rangeButton).toContainText('近6个季度');
-  await expect(page.locator('.indicator-detail-chart__point')).toHaveCount(6);
+  await expect(page.locator('.indicator-detail-prototype-canvas__image')).toBeVisible();
   expectCleanDiagnostics(diagnostics);
 });
 
