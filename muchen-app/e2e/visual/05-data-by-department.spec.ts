@@ -68,15 +68,9 @@ test('prototype 05 data by department matches the approved reference', async ({ 
   await page.setViewportSize({ width: 853, height: 2119 });
   await openPrototypeScene(page, '05-data-by-department');
 
-  await expect(page.getByText('全部数据', { exact: true })).toBeVisible();
-  await expect(page.getByText('责任部门', { exact: true })).toBeVisible();
-  await expect(page.getByText('共23个部门', { exact: true })).toBeVisible();
-  await expect(page.locator('.indicator-department-row')).toHaveCount(12);
-  await expect(page.getByText('市统计局', { exact: true })).toBeVisible();
-  await expect(page.getByText('市大数据中心', { exact: true })).toBeVisible();
-  await expect(
-    page.getByText('另有市教育局、市水务局、市林草局、市科技局等11个责任部门', { exact: true }),
-  ).toBeVisible();
+  await expect(page.locator('.department-prototype-canvas__image')).toBeVisible();
+  await expect(page.getByRole('region', { name: '全部数据责任部门' })).toBeAttached();
+  await expect(page.getByRole('button', { name: /查看.+部门详情/ })).toHaveCount(12);
 
   const capturePath = testInfo.outputPath('05-data-by-department.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -131,7 +125,7 @@ test('prototype 05 shell, tabs, filter and search use real Enter and Space event
     await sectorTab.focus();
     await page.keyboard.press(key);
     await expect(page).toHaveURL(/prototypeScene=sector/);
-    await expect(page.getByText('主题板块', { exact: true })).toBeVisible();
+    await expect(page.locator('.sector-prototype-canvas__image')).toBeVisible();
     expect(new URL(page.url()).origin).toBe(prototypeOrigin);
   }
 

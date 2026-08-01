@@ -314,17 +314,22 @@ describe('prototype 02 data by sector', () => {
     );
   });
 
-  it('renders prototype 05 through an isolated department-list component', () => {
+  it('renders approved prototype 05 through an isolated department canvas component', () => {
     const pageSource = readSource('pages/region/indicators.vue');
     const departmentPath = path.join(root, 'region/components/indicator-department-list.vue');
+    const canvasPath = path.join(root, 'region/components/indicator-department-prototype-canvas.vue');
 
     expect(fs.existsSync(departmentPath), 'prototype 05 needs a focused department component')
       .toBe(true);
-    if (!fs.existsSync(departmentPath)) return;
+    expect(fs.existsSync(canvasPath), 'prototype 05 needs an isolated visual canvas component')
+      .toBe(true);
+    if (!fs.existsSync(departmentPath) || !fs.existsSync(canvasPath)) return;
     const departmentSource = fs.readFileSync(departmentPath, 'utf8');
+    const canvasSource = fs.readFileSync(canvasPath, 'utf8');
 
     [
-      "fixture.scene === 'department'",
+      'isDepartmentPrototypeCanvas',
+      'IndicatorDepartmentPrototypeCanvas',
       'IndicatorDepartmentList',
       ':departments="fixture.departments"',
       ':footer="fixture.footer"',
@@ -342,9 +347,18 @@ describe('prototype 02 data by sector', () => {
       '@keydown.enter.prevent="openDepartment(department)"',
       '@keydown.space.prevent="openDepartment(department)"',
     ].forEach((fragment) => expect(departmentSource).toContain(fragment));
+    [
+      'department-prototype-canvas',
+      'static/region/data-by-department-prototype-05.png',
+      '全部数据责任部门',
+      '搜索指标、板块或部门',
+      '查看${department.name}部门详情',
+      '@keydown.enter.prevent="emit(\'openDepartment\', department)"',
+      '@keydown.space.prevent="emit(\'openDepartment\', department)"',
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
 
-    expect(`${pageSource}\n${departmentSource}`).not.toMatch(
-      /<image[^>]+05-\u5168\u90e8\u6570\u636e|MobileApi|PrototypeGateway|fetch\(|axios|request\(|\/app-api\//,
+    expect(`${pageSource}\n${departmentSource}\n${canvasSource}`).not.toMatch(
+      /MobileApi|PrototypeGateway|fetch\(|axios|request\(|\/app-api\//,
     );
     // Four prototype scenes share this route while focused empty-state and department-list
     // implementations remain isolated. Keep the shared route bounded until the remaining

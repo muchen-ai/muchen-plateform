@@ -7,7 +7,6 @@
         mode="scaleToFill"
         aria-hidden="true"
       />
-
       <view
         class="sector-prototype-hit sector-prototype-hit--back"
         aria-label="返回"
@@ -26,7 +25,6 @@
         @keydown.enter.prevent="showFilterFeedback"
         @keydown.space.prevent="showFilterFeedback"
       ><text class="sector-prototype-copy">筛选全部数据</text></view>
-
       <view class="sector-prototype-search" role="search">
         <input
           v-model="keyword"
@@ -51,7 +49,6 @@
           @keydown.space.prevent="submitSearch"
         ><text class="sector-prototype-copy">搜索</text></view>
       </view>
-
       <view
         v-for="tab in fixture.tabs"
         :key="tab.key"
@@ -64,7 +61,6 @@
         @keydown.enter.prevent="selectTab(tab.key)"
         @keydown.space.prevent="selectTab(tab.key)"
       ><text class="sector-prototype-copy">{{ tab.label }}</text></view>
-
       <view class="sector-prototype-copy sector-prototype-copy--heading">
         <text>全部数据</text>
         <text>23个专题 · 281条责任项</text>
@@ -92,7 +88,6 @@
         </text>
       </view>
     </view>
-
     <view v-else-if="isSearchResultsPrototypeCanvas" class="search-results-prototype-canvas">
       <image
         class="search-results-prototype-canvas__image"
@@ -100,7 +95,6 @@
         mode="scaleToFill"
         aria-hidden="true"
       />
-
       <view
         class="sector-prototype-hit sector-prototype-hit--back"
         aria-label="返回"
@@ -119,7 +113,6 @@
         @keydown.enter.prevent="showFilterFeedback"
         @keydown.space.prevent="showFilterFeedback"
       ><text class="sector-prototype-copy">筛选全部数据</text></view>
-
       <view class="sector-prototype-search" role="search">
         <input
           v-model="keyword"
@@ -144,7 +137,6 @@
           @keydown.space.prevent="clearSearch"
         ><text class="sector-prototype-copy">清空搜索关键词</text></view>
       </view>
-
       <view
         v-for="tab in fixture.tabs"
         :key="tab.key"
@@ -157,7 +149,6 @@
         @keydown.enter.prevent="selectTab(tab.key)"
         @keydown.space.prevent="selectTab(tab.key)"
       ><text class="sector-prototype-copy">{{ tab.label }}</text></view>
-
       <view class="sector-prototype-screenreader" role="region" aria-label="全部数据搜索结果">
         <text>全部数据，搜索结果，找到4项。与“经济”相关。</text>
       </view>
@@ -179,7 +170,6 @@
         </text>
       </view>
     </view>
-
     <view v-else-if="isSearchEmptyPrototypeCanvas" class="search-empty-prototype-canvas">
       <image
         class="search-empty-prototype-canvas__image"
@@ -187,7 +177,6 @@
         mode="scaleToFill"
         aria-hidden="true"
       />
-
       <view
         class="sector-prototype-hit sector-prototype-hit--back"
         aria-label="返回"
@@ -206,7 +195,6 @@
         @keydown.enter.prevent="showFilterFeedback"
         @keydown.space.prevent="showFilterFeedback"
       ><text class="sector-prototype-copy">筛选全部数据</text></view>
-
       <view class="sector-prototype-search" role="search">
         <input
           v-model="keyword"
@@ -231,7 +219,6 @@
           @keydown.space.prevent="clearSearch"
         ><text class="sector-prototype-copy">清空搜索关键词</text></view>
       </view>
-
       <view
         v-for="tab in fixture.tabs"
         :key="tab.key"
@@ -244,7 +231,6 @@
         @keydown.enter.prevent="selectTab(tab.key)"
         @keydown.space.prevent="selectTab(tab.key)"
       ><text class="sector-prototype-copy">{{ tab.label }}</text></view>
-
       <view class="sector-prototype-screenreader" role="region" aria-label="全部数据搜索空状态">
         <text>全部数据，未找到相关数据。请尝试其他指标、板块或部门名称。</text>
       </view>
@@ -258,6 +244,20 @@
         @keydown.space.prevent="clearSearch"
       ><text class="sector-prototype-copy">清空搜索</text></view>
     </view>
+    <IndicatorDepartmentPrototypeCanvas
+      v-else-if="isDepartmentPrototypeCanvas"
+      :fixture="fixture"
+      :keyword="keyword"
+      :is-search-editing="searchEditing"
+      @back="goBack"
+      @filter="showFilterFeedback"
+      @update:keyword="keyword = $event"
+      @focus-search="searchEditing = true"
+      @blur-search="searchEditing = Boolean(keyword)"
+      @submit-search="submitSearch"
+      @select-tab="selectTab"
+      @open-department="openDepartment"
+    />
 
     <view v-else class="data-sector-page">
       <view class="data-sector-header">
@@ -469,6 +469,7 @@
     normalizeIndicatorKeyword,
     readIndicatorOption,
   } from '@/region/mock/indicators';
+  import IndicatorDepartmentPrototypeCanvas from '@/region/components/indicator-department-prototype-canvas.vue';
   import IndicatorDepartmentList from '@/region/components/indicator-department-list.vue';
   import IndicatorSearchEmpty from '@/region/components/indicator-search-empty.vue';
   import { drawIndicatorIcons } from '@/region/shared/indicator-canvas';
@@ -483,10 +484,12 @@
   const isSectorPrototypeCanvas = computed(() => fixture.value.scene === 'sector');
   const isSearchResultsPrototypeCanvas = computed(() => fixture.value.scene === 'search-results');
   const isSearchEmptyPrototypeCanvas = computed(() => fixture.value.scene === 'search-empty');
+  const isDepartmentPrototypeCanvas = computed(() => fixture.value.scene === 'department');
   const isIndicatorPrototypeCanvas = computed(
     () => isSectorPrototypeCanvas.value
       || isSearchResultsPrototypeCanvas.value
-      || isSearchEmptyPrototypeCanvas.value,
+      || isSearchEmptyPrototypeCanvas.value
+      || isDepartmentPrototypeCanvas.value,
   );
   const instance = getCurrentInstance();
   let iconRedrawTimer = null;
