@@ -6,6 +6,12 @@
       @select-urgent="selectPrototypeUrgent"
       @open-first-alert="openPrototypeFirstAlert"
     />
+    <urgent-alert-prototype-canvas
+      v-else-if="isUrgentPrototypeCanvas"
+      @back="goBack"
+      @select-high="selectPrototypeHigh"
+      @open-first-alert="openPrototypeFirstAlert"
+    />
     <view v-else class="alert-overview-page" :class="`is-${fixture.scene}`">
       <view class="alert-overview-header">
         <view
@@ -135,6 +141,7 @@
   import sheep from '@/sheep';
   import { createAlertOverviewFixture } from '@/region/mock/alerts-overview';
   import AlertOverviewPrototypeCanvas from '@/region/components/alert-overview-prototype-canvas.vue';
+  import UrgentAlertPrototypeCanvas from '@/region/components/urgent-alert-prototype-canvas.vue';
 
   uni.hideTabBar({ fail: () => {} });
 
@@ -145,6 +152,12 @@
       isPrototypeVisual.value &&
       fixture.value.scene === 'overview' &&
       currentTab.value === getTabIndex('all'),
+  );
+  const isUrgentPrototypeCanvas = computed(
+    () =>
+      isPrototypeVisual.value &&
+      fixture.value.scene === 'overview' &&
+      currentTab.value === getTabIndex('urgent'),
   );
   const getTabIndex = (level, tabs = fixture.value.tabs) => {
     const index = tabs.findIndex((tab) => tab.level === level);
@@ -170,6 +183,10 @@
   const selectPrototypeUrgent = () => {
     isPrototypeVisual.value = false;
     selectTab(getTabIndex('urgent'));
+  };
+  const selectPrototypeHigh = () => {
+    isPrototypeVisual.value = false;
+    selectTab(getTabIndex('high'));
   };
 
   const goBack = () => {
