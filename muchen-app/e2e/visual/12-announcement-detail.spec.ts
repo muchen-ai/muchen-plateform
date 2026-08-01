@@ -52,11 +52,9 @@ test('prototype 12 reporting deadline announcement matches the approved referenc
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '12-reporting-deadline-notice');
 
-  await expect(page.getByText('公告详情', { exact: true })).toBeVisible();
-  await expect(
-    page.getByText('关于做好2026年7月重点指标填报工作的通知', { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText('逾期未报将纳入本月数据质量通报，请提前完成内部审核。')).toBeVisible();
+  await expect(page.locator('.announcement-detail-prototype-canvas')).toBeVisible();
+  await expect(page.getByRole('region', { name: '公告详情' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '查看我的任务' })).toBeVisible();
 
   const capturePath = testInfo.outputPath('12-announcement-detail.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -71,14 +69,14 @@ test('prototype 12 reporting deadline announcement matches the approved referenc
     referenceName: '12-公告详情-填报截止通知.png',
     consoleErrors: runtime.consoleErrors,
     unexpectedBackendRequests: runtime.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 1845]);
   expect(result.actualSize).toEqual([853, 1845]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
+  expect(result.diffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 

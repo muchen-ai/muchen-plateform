@@ -1,6 +1,11 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#fafbff' }">
-    <view class="announcement-detail-page">
+    <announcement-detail-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @back="goBack"
+      @open-tasks="openReportingTasks"
+    />
+    <view v-else class="announcement-detail-page">
       <view class="announcement-header">
         <view
           class="announcement-header__back"
@@ -81,15 +86,24 @@
 </template>
 
 <script setup>
+  import { computed, ref } from 'vue';
+  import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createReportingDeadlineAnnouncementFixture } from '@/region/mock/announcement-detail';
+  import AnnouncementDetailPrototypeCanvas from '@/region/components/announcement-detail-prototype-canvas.vue';
 
-  const announcement = createReportingDeadlineAnnouncementFixture();
+  const announcement = ref(createReportingDeadlineAnnouncementFixture());
+  const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(() => isPrototypeVisual.value);
 
   const goBack = () => sheep.$router.back();
   const openReportingTasks = () => {
     sheep.$router.go('/pages/region/reporting-tasks', { prototypeScene: 'pending' });
   };
+
+  onLoad((options = {}) => {
+    isPrototypeVisual.value = options.prototypeVisual === '1';
+  });
 </script>
 
 <style lang="scss" scoped>

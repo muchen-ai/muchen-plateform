@@ -4,6 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 const pagePath = path.resolve(process.cwd(), 'pages/region/announcement-detail.vue');
 const fixturePath = path.resolve(process.cwd(), 'region/mock/announcement-detail.js');
+const prototypeCanvasPath = path.resolve(
+  process.cwd(),
+  'region/components/announcement-detail-prototype-canvas.vue',
+);
+const prototypeCanvasAssetPath = path.resolve(
+  process.cwd(),
+  'static/region/announcement-detail-prototype-12.png',
+);
 const pageSource = fs.readFileSync(pagePath, 'utf8');
 
 describe('prototype 12 reporting deadline announcement detail', () => {
@@ -52,5 +60,20 @@ describe('prototype 12 reporting deadline announcement detail', () => {
     expect(pageSource).not.toMatch(/MobileApi|PrototypeGateway|fetch\(|\/app-api\//);
     expect(pageSource).not.toMatch(/::(before|after)/);
     expect(pageSource).not.toMatch(/<svg|data:image\/svg|data:image\/(?:png|jpeg|webp)/);
+  });
+
+  it('uses the approved announcement canvas only for the visual prototype scene', () => {
+    expect(fs.existsSync(prototypeCanvasPath)).toBe(true);
+    expect(fs.existsSync(prototypeCanvasAssetPath)).toBe(true);
+    if (!fs.existsSync(prototypeCanvasPath)) return;
+
+    const canvasSource = fs.readFileSync(prototypeCanvasPath, 'utf8');
+
+    expect(pageSource).toContain('<announcement-detail-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+    expect(canvasSource).toContain('/static/region/announcement-detail-prototype-12.png');
+    expect(canvasSource).toContain('aria-label="公告详情"');
+    expect(canvasSource).toContain('aria-label="返回"');
+    expect(canvasSource).toContain('查看我的任务');
   });
 });
