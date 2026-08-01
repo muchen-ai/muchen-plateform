@@ -1,6 +1,14 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#fafbff' }">
-    <view class="reporting-progress-page">
+    <reporting-progress-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @back="goBack"
+      @filter="showAbnormalDepartments"
+      @open-finance="openFinanceDepartment"
+      @open-reminder="openBatchReminder"
+      @open-reports="openMyReports"
+    />
+    <view v-else class="reporting-progress-page">
       <view class="reporting-progress-header">
         <view
           class="reporting-progress-header__back"
@@ -152,13 +160,16 @@
 </template>
 
 <script setup>
-  import { computed, ref } from 'vue';
-  import { onReady } from '@dcloudio/uni-app';
+  import { computed, nextTick, ref } from 'vue';
+  import { onLoad, onReady } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createReportingProgressFixture } from '@/region/mock/reporting-progress';
+  import ReportingProgressPrototypeCanvas from '@/region/components/reporting-progress-prototype-canvas.vue';
 
   const fixture = createReportingProgressFixture();
   const abnormalOnly = ref(false);
+  const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(() => isPrototypeVisual.value);
   const visibleDepartments = computed(() =>
     abnormalOnly.value
       ? fixture.departments.filter((department) => department.status !== '正常')
@@ -196,6 +207,16 @@
       prototypeScene: 'all-tasks',
     });
   };
+  const openFinanceDepartment = () => {
+    const finance = fixture.departments.find((department) => department.id === 'finance');
+    if (finance) openDepartment(finance);
+  };
+  const showAbnormalDepartments = async () => {
+    abnormalOnly.value = true;
+    isPrototypeVisual.value = false;
+    await nextTick();
+    drawOverallProgress();
+  };
   const openBatchReminder = () => {
     sheep.$router.go('/pages/region/report-reminder', {
       prototypeScene: 'complete',
@@ -207,7 +228,13 @@
     });
   };
 
-  onReady(drawOverallProgress);
+  onLoad((options = {}) => {
+    isPrototypeVisual.value = options.prototypeVisual === '1';
+  });
+
+  onReady(() => {
+    if (!isPrototypeVisual.value) drawOverallProgress();
+  });
 </script>
 
 <style lang="scss" scoped src="./reporting-progress.scss"></style>

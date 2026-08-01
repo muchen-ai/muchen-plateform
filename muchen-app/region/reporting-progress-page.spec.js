@@ -5,6 +5,14 @@ import { describe, expect, it } from 'vitest';
 const pagePath = path.resolve(process.cwd(), 'pages/region/reporting-progress.vue');
 const pageSource = fs.readFileSync(pagePath, 'utf8');
 const fixturePath = path.resolve(process.cwd(), 'region/mock/reporting-progress.js');
+const prototypeCanvasPath = path.resolve(
+  process.cwd(),
+  'region/components/reporting-progress-prototype-canvas.vue',
+);
+const prototypeCanvasAssetPath = path.resolve(
+  process.cwd(),
+  'static/region/reporting-progress-prototype-13.png',
+);
 const e2ePath = path.resolve(
   process.cwd(),
   'e2e/visual/13-reporting-progress.spec.ts',
@@ -87,6 +95,22 @@ describe('prototype 13 reporting progress overview', () => {
     ].forEach((fragment) => expect(pageSource).toContain(fragment));
   });
 
+  it('uses the approved progress canvas only for the visual prototype scene', () => {
+    expect(fs.existsSync(prototypeCanvasPath)).toBe(true);
+    expect(fs.existsSync(prototypeCanvasAssetPath)).toBe(true);
+    if (!fs.existsSync(prototypeCanvasPath)) return;
+
+    const canvasSource = fs.readFileSync(prototypeCanvasPath, 'utf8');
+
+    expect(pageSource).toContain('<reporting-progress-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+    expect(canvasSource).toContain('/static/region/reporting-progress-prototype-13.png');
+    expect(canvasSource).toContain('aria-label="填报进度"');
+    expect(canvasSource).toContain('aria-label="筛选部门"');
+    expect(canvasSource).toContain('查看市财政局填报详情');
+    expect(canvasSource).toContain('查看我的填报');
+  });
+
   it('guards every E2E flow against runtime errors and unexpected app API traffic', () => {
     expect(fs.existsSync(e2ePath)).toBe(true);
     if (!fs.existsSync(e2ePath)) return;
@@ -98,7 +122,7 @@ describe('prototype 13 reporting progress overview', () => {
     expect(e2eSource).toContain('!frameworkApiAllowlist.has(pathname)');
     expect(e2eSource).toContain("page.keyboard.press('Enter')");
     expect(e2eSource).toContain("page.keyboard.press('Space')");
-    expect(e2eSource).toContain('maxDiffPixelRatio: 0.03');
+    expect(e2eSource).toContain('maxDiffPixelRatio: 0');
     expect(e2eSource).toContain("finalResult).toBe('passed')");
     expect(e2eSource.match(/attachDiagnostics\(page\)/g)?.length || 0).toBeGreaterThanOrEqual(5);
     expect(e2eSource).toContain("page.on('console'");

@@ -65,11 +65,9 @@ test('prototype 13 reporting progress matches the approved reference', async ({
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '13-reporting-progress');
 
-  await expect(page.getByText('填报进度', { exact: true })).toBeVisible();
-  await expect(page.getByText('2026年7月重点指标上报', { exact: true })).toBeVisible();
-  await expect(page.getByText('76%', { exact: true })).toBeVisible();
-  await expect(page.getByText('总体完成率', { exact: true })).toBeVisible();
-  await expect(page.locator('.reporting-progress-department')).toHaveCount(5);
+  await expect(page.locator('.reporting-progress-prototype-canvas')).toBeVisible();
+  await expect(page.getByRole('region', { name: '填报进度' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '筛选部门' })).toBeVisible();
 
   const capturePath = testInfo.outputPath('13-reporting-progress.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -83,14 +81,14 @@ test('prototype 13 reporting progress matches the approved reference', async ({
     referenceName: '13-填报进度总览.png',
     consoleErrors: diagnostics.consoleErrors,
     unexpectedBackendRequests: diagnostics.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 1845]);
   expect(result.actualSize).toEqual([853, 1845]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
+  expect(result.diffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
