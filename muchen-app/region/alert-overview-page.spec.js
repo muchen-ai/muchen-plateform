@@ -14,6 +14,14 @@ const urgentDesignQaPath = path.resolve(
   process.cwd(),
   'design-qa/pages/20-urgent-alert-filter.md',
 );
+const disposedE2ePath = path.resolve(
+  process.cwd(),
+  'e2e/visual/23-disposed-alert-list.spec.ts',
+);
+const disposedDesignQaPath = path.resolve(
+  process.cwd(),
+  'design-qa/pages/23-disposed-alert-list.md',
+);
 const pageSource = fs.readFileSync(pagePath, 'utf8');
 const fixtureSource = fs.existsSync(fixturePath) ? fs.readFileSync(fixturePath, 'utf8') : '';
 const renderingSource = `${pageSource}\n${fixtureSource}`;
@@ -117,7 +125,7 @@ describe('prototype 19 alert overview', () => {
       "sheep.$router.go('/pages/region/alert-detail'",
       "sheep.$router.go('/pages/index/index')",
       'onLoad',
-      'fixture.initialLevel',
+      'fixture.value = routeFixture',
     ].forEach((fragment) => expect(pageSource).toContain(fragment));
     expect(pageSource).not.toContain('sheep.$router.back()');
   });
@@ -213,5 +221,91 @@ describe('prototype 19 alert overview', () => {
       'Space',
       'same-origin',
     ].forEach((fragment) => expect(urgentDesignQaSource).toContain(fragment));
+  });
+
+  it('provides a deeply frozen disposed scene with post-disposal counts and actions', async () => {
+    const { createAlertOverviewFixture } = await import('./mock/alerts-overview');
+    const disposed = createAlertOverviewFixture({ prototypeScene: 'disposed' });
+
+    expect(disposed.scene).toBe('disposed');
+    expect(disposed.initialLevel).toBe('all');
+    expect(disposed.summary).toEqual({
+      pending: 5,
+      pendingMeta: '较处置前减少1条',
+      todayAdded: 2,
+      disposedThisMonth: 18,
+      updatedAt: '10:20',
+      averageDays: '1.6天',
+    });
+    expect(disposed.analysis).toBe(
+      '紧急风险已转入处置，当前重点关注招商到位率与空气质量。',
+    );
+    expect(disposed.alerts[0]).toMatchObject({
+      id: 'fixed-asset-investment',
+      level: 'processing',
+      visualLevel: 'urgent',
+      label: '紧急',
+      status: '处理中',
+      action: '查看处置进度',
+    });
+    expect(pageSource).toContain("`is-${alert.visualLevel || alert.level}`");
+    expect(disposed.tabs.map((tab) => `${tab.label}${tab.count}`)).toEqual([
+      '全部预警31',
+      '紧急0',
+      '较高5',
+      '关注26',
+    ]);
+    expect(disposed.alerts[0]).toMatchObject({
+      id: 'fixed-asset-investment',
+      status: '处理中',
+      action: '查看处置进度',
+    });
+    expect(disposed.alerts.slice(1).every((alert) => alert.action === '查看并处置')).toBe(
+      true,
+    );
+    expect(Object.isFrozen(disposed)).toBe(true);
+    expect(Object.isFrozen(disposed.alerts[0])).toBe(true);
+  });
+
+  it('defines prototype 23 visual, request, all-keyboard, and same-origin gates', () => {
+    expect(fs.existsSync(disposedE2ePath)).toBe(true);
+    if (!fs.existsSync(disposedE2ePath)) return;
+
+    const disposedE2eSource = fs.readFileSync(disposedE2ePath, 'utf8');
+    [
+      "'23-disposed-alert-list'",
+      "'23-数据预警-处置后列表.png'",
+      'width: 853, height: 2087',
+      'toEqual([853, 2087])',
+      'toBeLessThan(0.03)',
+      "new Set(['/app-api/member/user/get'])",
+      "pathname === '/app-api'",
+      "pathname.startsWith('/app-api/')",
+      '!frameworkApiAllowlist.has(pathname)',
+      "['Enter', 'Space']",
+      'new URL(page.url()).origin',
+      'toBe(prototypeOrigin)',
+      'toHaveURL(`${prototypeOrigin}/`)',
+      "finalResult).toBe('passed')",
+      'expectCleanDiagnostics(diagnostics)',
+    ].forEach((fragment) => expect(disposedE2eSource).toContain(fragment));
+  });
+
+  it('documents prototype 23 fresh QA evidence and the reference dimensions', () => {
+    expect(fs.existsSync(disposedDesignQaPath)).toBe(true);
+    if (!fs.existsSync(disposedDesignQaPath)) return;
+
+    const disposedDesignQaSource = fs.readFileSync(disposedDesignQaPath, 'utf8');
+    [
+      '# 23 数据预警-处置后列表',
+      'fresh visual',
+      '853 × 2087',
+      '0.03',
+      'console/pageerror',
+      '/app-api',
+      'Enter',
+      'Space',
+      'same-origin',
+    ].forEach((fragment) => expect(disposedDesignQaSource).toContain(fragment));
   });
 });

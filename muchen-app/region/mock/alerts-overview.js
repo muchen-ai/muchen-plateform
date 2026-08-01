@@ -38,6 +38,7 @@ const normalizeLevel = (value) =>
   ['all', 'urgent', 'high', 'watch'].includes(value) ? value : 'all';
 
 const createFixture = (initialLevel) => ({
+  scene: 'overview',
   initialLevel,
   summary: {
     pending: 6,
@@ -65,6 +66,7 @@ const createFixture = (initialLevel) => ({
       delta: '低于目标2.4pp',
       department: '市发展改革委',
       time: '07-27 10:20',
+      action: '查看并处置',
     },
     {
       id: 'investment-arrival',
@@ -76,6 +78,7 @@ const createFixture = (initialLevel) => ({
       delta: '低于序时8.1pp',
       department: '市经济合作局',
       time: '07-27 10:23',
+      action: '查看并处置',
     },
     {
       id: 'pm25-monthly',
@@ -87,6 +90,7 @@ const createFixture = (initialLevel) => ({
       delta: '环比+12.4%',
       department: '市生态环境局',
       time: '07-27 10:26',
+      action: '查看并处置',
     },
     {
       id: 'hotline-appeals',
@@ -98,12 +102,48 @@ const createFixture = (initialLevel) => ({
       delta: '较日均+18.6%',
       department: '市政务服务中心',
       time: '07-27 10:29',
+      action: '查看并处置',
     },
   ],
 });
 
+const createDisposedFixture = (initialLevel) => {
+  const fixture = createFixture(initialLevel);
+  const tabCounts = { all: 31, urgent: 0, high: 5, watch: 26 };
+
+  return {
+    ...fixture,
+    scene: 'disposed',
+    summary: {
+      ...fixture.summary,
+      pending: 5,
+      pendingMeta: '较处置前减少1条',
+    },
+    analysis: '紧急风险已转入处置，当前重点关注招商到位率与空气质量。',
+    tabs: fixture.tabs.map((tab) => ({ ...tab, count: tabCounts[tab.level] })),
+    alerts: fixture.alerts.map((alert, index) =>
+      index === 0
+        ? {
+            ...alert,
+            level: 'processing',
+            visualLevel: 'urgent',
+            status: '处理中',
+            action: '查看处置进度',
+          }
+        : { ...alert },
+    ),
+  };
+};
+
 export const createAlertOverviewFixture = (options = {}) => {
-  const requestedLevel =
-    readOwnDecodedString(options, 'level') || readOwnDecodedString(options, 'prototypeScene');
-  return deepFreeze(createFixture(normalizeLevel(requestedLevel)));
+  const requestedLevel = readOwnDecodedString(options, 'level');
+  const requestedScene = readOwnDecodedString(options, 'prototypeScene');
+  const isDisposedScene = requestedScene === 'disposed';
+  const initialLevel = normalizeLevel(
+    requestedLevel || (isDisposedScene ? 'all' : requestedScene),
+  );
+  const fixture = isDisposedScene
+    ? createDisposedFixture(initialLevel)
+    : createFixture(initialLevel);
+  return deepFreeze(fixture);
 };

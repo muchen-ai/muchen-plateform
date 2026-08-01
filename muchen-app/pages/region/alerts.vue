@@ -1,6 +1,6 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#fafbff' }">
-    <view class="alert-overview-page">
+    <view class="alert-overview-page" :class="`is-${fixture.scene}`">
       <view class="alert-overview-header">
         <view
           class="alert-overview-back"
@@ -25,7 +25,9 @@
           <view class="alert-overview-summary__item">
             <text class="alert-overview-summary__label">待处置预警</text>
             <text class="alert-overview-summary__value">{{ fixture.summary.pending }}</text>
-            <text class="alert-overview-summary__meta">需重点关注</text>
+            <text class="alert-overview-summary__meta">
+              {{ fixture.summary.pendingMeta || '需重点关注' }}
+            </text>
           </view>
           <view class="alert-overview-summary__item">
             <text class="alert-overview-summary__label">今日新增</text>
@@ -85,8 +87,8 @@
             v-for="alert in visibleAlerts"
             :key="alert.id"
             class="alert-overview-card"
-            :class="`is-${alert.level}`"
-            :aria-label="`查看并处置${alert.title}`"
+            :class="`is-${alert.visualLevel || alert.level}`"
+            :aria-label="`${alert.action}${alert.title}`"
             role="button"
             tabindex="0"
             @tap="openAlert(alert)"
@@ -111,7 +113,7 @@
               <text class="alert-overview-card__time">{{ alert.time }}</text>
             </view>
             <view class="alert-overview-card__action">
-              <text>查看并处置</text>
+              <text>{{ alert.action }}</text>
               <uni-icons type="arrowthinright" size="36" color="#1769e8" />
             </view>
           </view>
@@ -129,21 +131,21 @@
 
   uni.hideTabBar({ fail: () => {} });
 
-  const fixture = createAlertOverviewFixture();
-  const getTabIndex = (level) => {
-    const index = fixture.tabs.findIndex((tab) => tab.level === level);
+  const fixture = ref(createAlertOverviewFixture());
+  const getTabIndex = (level, tabs = fixture.value.tabs) => {
+    const index = tabs.findIndex((tab) => tab.level === level);
     return index < 0 ? 0 : index;
   };
-  const currentTab = ref(getTabIndex(fixture.initialLevel));
+  const currentTab = ref(getTabIndex(fixture.value.initialLevel));
 
   const visibleAlerts = computed(() => {
-    const active = fixture.tabs[currentTab.value]?.level;
-    if (!active || active === 'all') return fixture.alerts;
-    return fixture.alerts.filter((alert) => alert.level === active);
+    const active = fixture.value.tabs[currentTab.value]?.level;
+    if (!active || active === 'all') return fixture.value.alerts;
+    return fixture.value.alerts.filter((alert) => alert.level === active);
   });
 
   const filterSummary = computed(() => {
-    const activeTab = fixture.tabs[currentTab.value];
+    const activeTab = fixture.value.tabs[currentTab.value];
     if (!activeTab || activeTab.level === 'all') return '';
     return `已筛选“${activeTab.label}”预警，共${activeTab.count}条`;
   });
@@ -165,7 +167,8 @@
 
   onLoad((options) => {
     const routeFixture = createAlertOverviewFixture(options);
-    currentTab.value = getTabIndex(routeFixture.initialLevel);
+    fixture.value = routeFixture;
+    currentTab.value = getTabIndex(routeFixture.initialLevel, routeFixture.tabs);
   });
 </script>
 
@@ -277,6 +280,10 @@
     filter: contrast(1.1) brightness(0.98);
   }
 
+  .alert-overview-page.is-disposed .alert-overview-summary {
+    filter: contrast(1.3) brightness(0.94);
+  }
+
   .alert-overview-summary__item {
     display: flex;
     align-items: center;
@@ -328,6 +335,10 @@
     transform: translateY(1px);
   }
 
+  .alert-overview-page.is-disposed .alert-overview-ai {
+    transform: translate(4px, 1px);
+  }
+
   .alert-overview-ai__icon {
     display: flex;
     align-items: center;
@@ -358,6 +369,10 @@
     transform-origin: left center;
   }
 
+  .alert-overview-page.is-disposed .alert-overview-ai__title {
+    font-size: 21px;
+  }
+
   .alert-overview-page .alert-overview-ai__text {
     display: inline-block;
     margin-top: 8rpx;
@@ -374,6 +389,11 @@
     gap: 13rpx;
     margin-top: 24rpx;
     filter: contrast(1.1) brightness(0.98);
+  }
+
+  .alert-overview-page.is-disposed .alert-overview-tabs {
+    margin-top: 1rpx;
+    transform: translateY(-1px);
   }
 
   .alert-overview-tab {
@@ -403,6 +423,10 @@
     transform-origin: center;
   }
 
+  .alert-overview-page.is-disposed .alert-overview-tab text {
+    font-weight: 600;
+  }
+
   .alert-overview-info {
     display: flex;
     align-items: center;
@@ -418,6 +442,10 @@
     line-height: 26rpx;
     filter: contrast(1.1) brightness(0.98);
     transform: translateY(3px);
+  }
+
+  .alert-overview-page.is-disposed .alert-overview-info {
+    transform: translate(1px, 2px);
   }
 
   .alert-overview-info text {
@@ -468,6 +496,10 @@
     transform: translateY(1px);
   }
 
+  .alert-overview-page.is-disposed .alert-overview-card:nth-child(1) {
+    transform: none;
+  }
+
   .alert-overview-card:nth-child(1) .alert-overview-card__title {
     transform: translate(1px, 1px) scaleX(1.04);
   }
@@ -486,6 +518,10 @@
 
   .alert-overview-card:nth-child(3) {
     transform: translateY(-1px);
+  }
+
+  .alert-overview-page.is-disposed .alert-overview-card:nth-child(3) {
+    transform: translate(1px, -1px);
   }
 
   .alert-overview-card:nth-child(3) .alert-overview-card__title {
@@ -572,6 +608,11 @@
     transform-origin: center;
   }
 
+  .alert-overview-page.is-disposed .alert-overview-card__tag {
+    font-size: 20px;
+    font-weight: 600;
+  }
+
   .alert-overview-card.is-high .alert-overview-card__tag {
     border-color: #f3dfc9;
     background: #fff7ec;
@@ -591,6 +632,10 @@
     transform: translateX(-2px) scaleX(0.94);
   }
 
+  .alert-overview-page.is-disposed .alert-overview-card__status {
+    font-size: 19px;
+  }
+
   .alert-overview-page .alert-overview-card__title {
     display: inline-block;
     margin-top: 14rpx;
@@ -600,6 +645,10 @@
     line-height: 34rpx;
     transform: scaleX(1.04);
     transform-origin: left center;
+  }
+
+  .alert-overview-page.is-disposed .alert-overview-card__title {
+    font-weight: 600;
   }
 
   .alert-overview-card__value-row {
@@ -614,6 +663,10 @@
     font-weight: 500;
     line-height: 52rpx;
     transform: scaleX(1.02);
+  }
+
+  .alert-overview-page.is-disposed .alert-overview-card__value {
+    font-weight: 700;
   }
 
   .alert-overview-card:nth-child(1) .alert-overview-card__value {
@@ -639,6 +692,10 @@
     font-weight: 500;
     line-height: 28rpx;
     transform: translateX(3px) scaleX(0.98);
+  }
+
+  .alert-overview-page.is-disposed .alert-overview-card__delta {
+    font-weight: 300;
   }
 
   .alert-overview-card__foot {
@@ -668,6 +725,10 @@
   .alert-overview-page .alert-overview-card__dept > text:last-child {
     font-size: 19px;
     transform: translate(2px, -1px) scaleX(0.94);
+  }
+
+  .alert-overview-page.is-disposed .alert-overview-card__dept > text:last-child {
+    font-size: 18.5px;
   }
 
   .alert-overview-card__time {
