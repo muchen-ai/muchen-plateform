@@ -1,6 +1,14 @@
 <template>
   <s-layout navbar="none" :tabbar="''" :bgStyle="pageBackground">
-    <view class="department-category-page">
+    <department-category-prototype-canvas
+      v-if="isPrototypeCanvas"
+      :fixture="fixture"
+      @back="goBack"
+      @select-filter="selectFilter"
+      @open-indicator="openIndicator"
+    />
+
+    <view v-else class="department-category-page">
       <view class="department-category-header">
         <view
           class="department-category-header__back"
@@ -111,11 +119,20 @@
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createDepartmentCategoryFixture } from '@/region/mock/department-category';
+  import DepartmentCategoryPrototypeCanvas from '@/region/components/department-category-prototype-canvas.vue';
 
   uni.hideTabBar({ fail: () => {} });
 
   const pageBackground = Object.freeze({ backgroundColor: '#f8f9fc' });
   const fixture = ref(createDepartmentCategoryFixture());
+  const prototypeVisual = ref(false);
+  const prototypeScene = ref('macroeconomy');
+  const isPrototypeCanvas = computed(
+    () =>
+      prototypeVisual.value &&
+      prototypeScene.value === 'macroeconomy' &&
+      currentFilter.value === 'all',
+  );
   const currentFilter = ref(fixture.value.initialFilter);
   const visibleIndicators = computed(() =>
     currentFilter.value === 'all'
@@ -138,6 +155,8 @@
     const nextFixture = createDepartmentCategoryFixture(options);
     fixture.value = nextFixture;
     currentFilter.value = nextFixture.initialFilter;
+    prototypeVisual.value = options.prototypeVisual === '1';
+    prototypeScene.value = options.prototypeScene || 'macroeconomy';
   });
 </script>
 

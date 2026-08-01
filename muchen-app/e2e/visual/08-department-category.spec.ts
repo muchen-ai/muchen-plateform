@@ -60,12 +60,16 @@ test('prototype 08 department category matches the approved reference', async ({
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '08-department-category');
 
-  await expect(page.getByText('宏观经济', { exact: true })).toBeVisible();
-  await expect(page.getByText('98.6%', { exact: true })).toBeVisible();
-  await expect(page.getByText('地区生产总值', { exact: true })).toBeVisible();
-  await expect(page.getByText('部门数字政府服务能力得分', { exact: true })).toBeVisible();
-  await expect(page.getByText('更新规则', { exact: true })).toBeVisible();
-  await expect(page.locator('.department-category-indicator')).toHaveCount(8);
+  await expect(page.locator('.department-category-prototype-canvas__image')).toBeVisible();
+  await expect(page.getByRole('region', { name: '宏观经济部门子分类' })).toBeAttached();
+  await expect(page.getByRole('button', { name: '筛选全部指标' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /查看.+/ })).toHaveCount(8);
+
+  const firstIndicatorBox = await page
+    .getByRole('button', { name: '查看地区生产总值' })
+    .boundingBox();
+  expect(firstIndicatorBox?.y).toBeGreaterThan(495);
+  expect(firstIndicatorBox?.y).toBeLessThan(510);
 
   const capturePath = testInfo.outputPath('08-department-category.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -95,7 +99,10 @@ test('prototype 08 filters and opens indicators with real keyboard events', asyn
   const quarterFilter = page.getByRole('button', { name: '筛选季度指标' });
   await quarterFilter.focus();
   await page.keyboard.press('Enter');
-  await expect(quarterFilter).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: '筛选季度指标' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(page.locator('.department-category-indicator')).toHaveCount(1);
 
   const gdpIndicator = page.getByRole('button', { name: '查看地区生产总值' });

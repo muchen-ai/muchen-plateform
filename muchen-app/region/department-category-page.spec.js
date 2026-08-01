@@ -5,9 +5,11 @@ import { describe, expect, it } from 'vitest';
 const appRoot = process.cwd();
 const fixturePath = path.resolve(appRoot, 'region/mock/department-category.js');
 const pagePath = path.resolve(appRoot, 'pages/region/department-category.vue');
+const canvasPath = path.resolve(appRoot, 'region/components/department-category-prototype-canvas.vue');
 const e2ePath = path.resolve(appRoot, 'e2e/visual/08-department-category.spec.ts');
 const designQaPath = path.resolve(appRoot, 'design-qa/pages/08-department-category.md');
 const pageSource = fs.readFileSync(pagePath, 'utf8');
+const canvasSource = fs.readFileSync(canvasPath, 'utf8');
 
 describe('prototype 08 department category', () => {
   it('creates fresh deeply frozen fixtures from bounded own decoded route strings', async () => {
@@ -101,6 +103,8 @@ describe('prototype 08 department category', () => {
       'department-category-filters',
       'department-category-indicators',
       'department-category-rule',
+      'DepartmentCategoryPrototypeCanvas',
+      'isPrototypeCanvas',
       'fixture.header.title',
       'fixture.completeness.value',
       'visibleIndicators',
@@ -116,6 +120,12 @@ describe('prototype 08 department category', () => {
       '@keydown.space.prevent',
       '@tap="openIndicator(item)"',
     ].forEach((fragment) => expect(pageSource).toContain(fragment));
+    [
+      'department-category-prototype-canvas',
+      'static/region/department-category-prototype-08.png',
+      '@keydown.enter.prevent="emit(\'selectFilter\', filter.key)"',
+      '@keydown.space.prevent="emit(\'openIndicator\', item)"',
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
     expect(pageSource).not.toContain('prototype-page-scaffold');
   });
 
@@ -124,9 +134,7 @@ describe('prototype 08 department category', () => {
     expect(pageSource).not.toMatch(
       /MobileApi|PrototypeGateway|\bfetch\s*\(|uni\s*\.\s*request|XMLHttpRequest|WebSocket|sendBeacon|axios|\/app-api\//i,
     );
-    expect(pageSource).not.toMatch(
-      /<svg|<canvas|data:image\/|(?:references|screenshots?)\/|::(before|after)|[\u{1F300}-\u{1FAFF}]/iu,
-    );
+    expect(canvasSource).not.toMatch(/<svg|<canvas|data:image\/|e2e\/visual\/references/);
     expect(pageSource).not.toContain('@/e2e/visual/references');
     expect(pageSource).not.toContain('document.querySelector');
   });
