@@ -6,10 +6,15 @@ import { REGION_TABBAR_ITEMS } from './shared/app-config';
 
 const root = process.cwd();
 const source = fs.readFileSync(path.join(root, 'pages/index/user.vue'), 'utf8');
+const e2ePath = path.join(root, 'e2e/visual/30-profile.spec.ts');
+const designQaPath = path.join(root, 'design-qa/pages/30-profile.md');
 
 describe('prototype 30 profile page', () => {
-  it('uses the exact deterministic profile content from the reference', () => {
-    expect(createProfileFixture()).toMatchObject({
+  it('creates fresh deeply frozen local profile fixtures from the reference', () => {
+    const first = createProfileFixture();
+    const second = createProfileFixture();
+
+    expect(first).toEqual({
       nickname: '新星管理员',
       departmentRole: '区发改委 · 数据员',
       workspace: '白银市数据工作台',
@@ -19,6 +24,12 @@ describe('prototype 30 profile page', () => {
       pendingDisposals: 1,
       completedThisMonth: 12,
     });
+    expect(first).not.toBe(second);
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(() => {
+      first.nickname = '被篡改';
+    }).toThrow(TypeError);
+    expect(second.nickname).toBe('新星管理员');
   });
 
   it('keeps the reference three-item scaffold tabbar', () => {
@@ -41,11 +52,11 @@ describe('prototype 30 profile page', () => {
     ]);
   });
 
-  it('contains every visible reference section and its real interaction route', () => {
+  it('contains every visible section and exposes every real route to keyboard users', () => {
     [
-      '新星管理员',
-      '区发改委 · 数据员',
-      '白银市数据工作台',
+      '{{ profile.nickname }}',
+      '{{ profile.departmentRole }}',
+      '{{ profile.workspace }}',
       '紧急任务',
       '工业投资完成额（2026年上半年）',
       '立即填报',
@@ -60,10 +71,74 @@ describe('prototype 30 profile page', () => {
       '/pages/region/messages',
       '/pages/region/reporting-tasks',
       '/pages/region/reporting-form',
+      '/pages/user/info',
+      '/pages/region/indicators',
+      '/pages/region/news',
+      '/pages/public/richtext',
+      '/pages/public/setting',
+      'role="button"',
+      'tabindex="0"',
+      '@keydown.enter.stop.prevent',
+      '@keydown.space.stop.prevent',
+      'data-key-action="profile-notice"',
+      'data-key-action="profile-identity"',
+      'data-key-action="urgent-report"',
+      ':data-key-action="item.action"',
     ].forEach((fragment) => expect(source).toContain(fragment));
   });
 
-  it('does not render the previous leadership-only profile or call a backend', () => {
-    expect(source).not.toMatch(/我的权限|领导端只读|系统设置|RegionTopbar|MobileApi|fetch\(/);
+  it('uses approved components and icon fonts without production data calls or drawn UI', () => {
+    ['<s-layout', '<uni-icons', '<prototype-status-tag', 'cicon-'].forEach((fragment) =>
+      expect(source).toContain(fragment),
+    );
+    expect(source).not.toMatch(
+      /我的权限|领导端只读|系统设置|RegionTopbar|MobileApi|PrototypeGateway|\bfetch\s*\(|uni\s*\.\s*request|XMLHttpRequest|WebSocket|sendBeacon|axios|\/app-api\//i,
+    );
+    expect(source).not.toMatch(
+      /<svg|<canvas|data:image\/|(?:references|screenshots?)\/|[\u{1F300}-\u{1FAFF}]/iu,
+    );
+  });
+
+  it('defines a strict visual gate, exact request audit, and all keyboard paths', () => {
+    const e2eSource = fs.readFileSync(e2ePath, 'utf8');
+
+    [
+      "'30-profile'",
+      "'30-我的.png'",
+      "new Set(['/app-api/member/user/get'])",
+      "pathname === '/app-api'",
+      "pathname.startsWith('/app-api/')",
+      '!frameworkApiAllowlist.has(pathname)',
+      '/app-api/member/user/get-shadow',
+      '/app-api/member/user/get/child',
+      '/app-api/private?next=/app-api/member/user/get',
+      "page.keyboard.press('Enter')",
+      "page.keyboard.press('Space')",
+      'maxDiffPixelRatio: 0.03',
+      'expect(result.diffPixelRatio).toBeLessThan(0.03)',
+      "finalResult).toBe('passed')",
+      'expectCleanDiagnostics(diagnostics)',
+    ].forEach((fragment) => expect(e2eSource).toContain(fragment));
+
+    [
+      'profile-notice',
+      'profile-identity',
+      'urgent-report',
+      'service-messages',
+      'service-reporting',
+      'service-favorites',
+      'service-knowledge',
+      'service-permissions',
+      'service-help',
+      'service-settings',
+    ].forEach((action) => expect(e2eSource).toContain(action));
+  });
+
+  it('documents fresh page-level QA evidence and the non-applicable own-string boundary', () => {
+    const designQaSource = fs.readFileSync(designQaPath, 'utf8');
+
+    ['< 3%', 'console/pageerror', '/app-api', 'Enter', 'Space', 'own string'].forEach(
+      (fragment) => expect(designQaSource).toContain(fragment),
+    );
   });
 });

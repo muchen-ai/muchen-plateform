@@ -10,20 +10,38 @@
       <view class="profile-hero">
         <view class="profile-hero__heading">
           <text class="profile-hero__title">我的</text>
-          <view class="profile-notice" @tap="goRoute('/pages/region/messages')">
+          <view
+            class="profile-notice"
+            role="button"
+            tabindex="0"
+            aria-label="消息中心"
+            data-key-action="profile-notice"
+            @tap="goRoute('/pages/region/messages')"
+            @keydown.enter.stop.prevent="goRoute('/pages/region/messages')"
+            @keydown.space.stop.prevent="goRoute('/pages/region/messages')"
+          >
             <uni-icons type="notification" size="34" color="#ffffff" />
             <text class="profile-notice__badge">{{ profile.unreadMessages }}</text>
           </view>
         </view>
 
-        <view class="profile-identity" @tap="goRoute('/pages/user/info')">
+        <view
+          class="profile-identity"
+          role="button"
+          tabindex="0"
+          aria-label="个人资料"
+          data-key-action="profile-identity"
+          @tap="goRoute('/pages/user/info')"
+          @keydown.enter.stop.prevent="goRoute('/pages/user/info')"
+          @keydown.space.stop.prevent="goRoute('/pages/user/info')"
+        >
           <view class="profile-avatar">
             <uni-icons type="person" size="64" color="#ffffff" />
           </view>
           <view class="profile-identity__copy">
-            <text class="profile-identity__name">新星管理员</text>
-            <text class="profile-identity__role">区发改委 · 数据员</text>
-            <text class="profile-identity__workspace">白银市数据工作台</text>
+            <text class="profile-identity__name">{{ profile.nickname }}</text>
+            <text class="profile-identity__role">{{ profile.departmentRole }}</text>
+            <text class="profile-identity__workspace">{{ profile.workspace }}</text>
           </view>
           <uni-icons type="right" size="25" color="#ffffff" />
         </view>
@@ -47,10 +65,19 @@
           </view>
           <text class="urgent-task__title">工业投资完成额（2026年上半年）</text>
           <text class="urgent-task__meta">市工业和信息化局 · 截止 18:00</text>
-          <button class="urgent-task__button" @tap="goRoute('/pages/region/reporting-form')">
+          <view
+            class="urgent-task__button"
+            role="button"
+            tabindex="0"
+            aria-label="立即填报"
+            data-key-action="urgent-report"
+            @tap="goRoute('/pages/region/reporting-form')"
+            @keydown.enter.stop.prevent="goRoute('/pages/region/reporting-form')"
+            @keydown.space.stop.prevent="goRoute('/pages/region/reporting-form')"
+          >
             <text>立即填报</text>
             <uni-icons type="right" size="18" color="#ffffff" />
-          </button>
+          </view>
         </view>
 
         <view class="service-card">
@@ -63,7 +90,13 @@
               v-for="item in commonServices"
               :key="item.title"
               class="service-row"
+              role="button"
+              tabindex="0"
+              :aria-label="item.title"
+              :data-key-action="item.action"
               @tap="goRoute(item.url)"
+              @keydown.enter.stop.prevent="goRoute(item.url)"
+              @keydown.space.stop.prevent="goRoute(item.url)"
             >
               <view class="service-row__icon is-primary">
                 <text
@@ -86,7 +119,13 @@
               v-for="item in settingsServices"
               :key="item.title"
               class="service-row"
+              role="button"
+              tabindex="0"
+              :aria-label="item.title"
+              :data-key-action="item.action"
               @tap="goRoute(item.url)"
+              @keydown.enter.stop.prevent="goRoute(item.url)"
+              @keydown.space.stop.prevent="goRoute(item.url)"
             >
               <view class="service-row__icon">
                 <text
@@ -117,7 +156,7 @@
   uni.hideTabBar({ fail: () => {} });
 
   const userStore = sheep.$store('user');
-  const profile = Object.freeze(createProfileFixture());
+  const profile = createProfileFixture();
   const profileStats = Object.freeze([
     Object.freeze({ label: '待填报', value: profile.pendingReports }),
     Object.freeze({ label: '待审核', value: profile.pendingReviews }),
@@ -129,24 +168,28 @@
       title: '消息中心',
       note: '3条未读消息',
       icon: 'cicon-mail-o',
+      action: 'service-messages',
       url: '/pages/region/messages',
     }),
     Object.freeze({
       title: '我的填报',
       note: '3项待填 · 2项待审核',
       icon: 'cicon-event-list',
+      action: 'service-reporting',
       url: '/pages/region/reporting-tasks',
     }),
     Object.freeze({
       title: '我的收藏',
       note: '6个常用指标',
       icon: 'cicon-equalizer',
+      action: 'service-favorites',
       url: '/pages/region/indicators',
     }),
     Object.freeze({
       title: '知识库',
       note: '政策与指标口径',
       icon: 'cicon-book',
+      action: 'service-knowledge',
       url: '/pages/region/news',
     }),
   ]);
@@ -155,18 +198,21 @@
       title: '数据权限',
       note: '当前可查看市级授权数据',
       icon: 'cicon-lock-o',
+      action: 'service-permissions',
       url: '/pages/region/indicators',
     }),
     Object.freeze({
       title: '反馈与帮助',
       note: '产品问题与使用指南',
       icon: 'cicon-info-o',
+      action: 'service-help',
       url: '/pages/public/richtext',
     }),
     Object.freeze({
       title: '设置',
       note: '通知、隐私与账号安全',
       icon: 'cicon-settings-o',
+      action: 'service-settings',
       url: '/pages/public/setting',
     }),
   ]);
@@ -196,6 +242,9 @@
       'PingFang SC',
       'Microsoft YaHei',
       sans-serif;
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+    text-rendering: geometricPrecision;
   }
 
   .profile-hero {
@@ -206,7 +255,7 @@
       radial-gradient(ellipse 68% 52% at 50% 84%, rgba(111, 124, 201, 0.29) 0%, transparent 76%),
       radial-gradient(ellipse 58% 62% at 0% 100%, rgba(56, 62, 151, 0.27) 0%, transparent 77%),
       radial-gradient(ellipse 27% 49% at 73% 17%, rgba(38, 101, 190, 0.38) 0%, transparent 74%),
-      radial-gradient(ellipse 63% 92% at 59% 65%, rgba(20, 58, 153, 0.86) 0%, transparent 68%),
+      radial-gradient(ellipse 63% 92% at 59% 65%, rgba(5, 49, 153, 0.86) 0%, transparent 68%),
       radial-gradient(ellipse 35% 70% at 94% 35%, rgba(57, 72, 135, 0.42) 0%, transparent 72%),
       linear-gradient(122deg, #020a39 0%, #061753 49%, #293a6b 100%);
     color: #fff;
@@ -232,6 +281,7 @@
     font-size: 36rpx;
     font-weight: 700;
     letter-spacing: 2.5rpx;
+    transform: translateX(1px);
   }
 
   .profile-glyph {
@@ -260,6 +310,7 @@
     justify-content: center;
     width: 56rpx;
     height: 56rpx;
+    transform: translate(1px, -1px);
   }
 
   .profile-notice__badge {
@@ -286,15 +337,17 @@
 
   .profile-avatar {
     display: flex;
-    width: 101rpx;
-    height: 101rpx;
+    width: 103rpx;
+    height: 103rpx;
+    box-sizing: border-box;
     flex: none;
     align-items: center;
     justify-content: center;
     border: 2rpx solid rgba(255, 255, 255, 0.26);
     border-radius: 30rpx;
     background: rgba(255, 255, 255, 0.1);
-    margin-top: 7rpx;
+    margin-top: 5rpx;
+    transform: translateY(1px);
   }
 
   .profile-identity__copy {
@@ -302,7 +355,7 @@
     min-width: 0;
     flex: 1;
     flex-direction: column;
-    margin-left: 26rpx;
+    margin-left: 25rpx;
     margin-top: 0;
   }
 
@@ -310,24 +363,34 @@
     font-size: 32rpx;
     font-weight: 600;
     line-height: 46rpx;
+    transform: translate(-1rpx, -1rpx) scaleX(1.01);
+    transform-origin: left center;
   }
 
   .profile-identity__role {
     margin-top: 2rpx;
     color: rgba(255, 255, 255, 0.79);
-    font-size: 20rpx;
+    font-size: 18rpx;
+    transform: translateX(-1rpx) scaleX(0.94);
+    transform-origin: left center;
   }
 
   .profile-identity__workspace {
     margin-top: 14rpx;
     color: rgba(255, 255, 255, 0.49);
-    font-size: 20rpx;
+    font-size: 16rpx;
+    transform: translate(-1rpx, 3rpx) scaleX(0.96);
+    transform-origin: left center;
+  }
+
+  .profile-identity > uni-icons {
+    align-self: center;
   }
 
   .profile-stat-grid {
     display: grid;
-    height: 99rpx;
-    margin-top: 32rpx;
+    height: 100rpx;
+    margin-top: 39rpx;
     overflow: hidden;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     border: 2rpx solid rgba(255, 255, 255, 0.16);
@@ -349,15 +412,15 @@
   }
 
   .profile-stat__value {
-    font-size: 34rpx;
+    font-size: 33rpx;
     font-weight: 600;
     line-height: 1;
   }
 
   .profile-stat__label {
-    margin-top: 10rpx;
+    margin-top: 2rpx;
     color: rgba(255, 255, 255, 0.62);
-    font-size: 19rpx;
+    font-size: 16rpx;
   }
 
   .profile-content {
@@ -370,13 +433,23 @@
     padding: 21rpx 25rpx 25rpx;
     border: 2rpx solid #edcfb3;
     border-radius: 20rpx;
-    background:
-      radial-gradient(circle at 0% 5%, rgba(237, 226, 216, 0.33), transparent 38%),
-      linear-gradient(112deg, #faf9f7 0%, #fffaf6 60%, #fff8ec 100%);
+    background: linear-gradient(112deg, #fff4f0 0%, #fef9f5 60%, #fffffd 100%);
   }
 
   .urgent-task__heading {
+    min-height: 40rpx;
     justify-content: space-between;
+  }
+
+  .urgent-task :deep(.prototype-status-tag) {
+    min-height: 32rpx;
+    padding: 3rpx 14rpx;
+    border: 1rpx solid #f0c9bd;
+    border-radius: 20rpx;
+    background: transparent;
+    color: #e57851;
+    font-size: 19rpx;
+    transform: translateY(3rpx);
   }
 
   .urgent-task__label {
@@ -417,10 +490,6 @@
     line-height: 53rpx;
   }
 
-  .urgent-task__button::after {
-    border: 0;
-  }
-
   .service-card {
     margin-top: 23rpx;
     overflow: hidden;
@@ -444,6 +513,7 @@
     gap: 14rpx;
     font-size: 30rpx;
     font-weight: 500;
+    transform: translateY(2rpx);
   }
 
   .service-card__marker {
@@ -454,7 +524,7 @@
   }
 
   .service-list {
-    padding: 0 33rpx;
+    padding: 0 23rpx;
   }
 
   .service-card:not(.service-card--secondary) .service-list {
@@ -464,6 +534,7 @@
   .service-row {
     min-height: 107rpx;
     box-sizing: border-box;
+    padding: 0 11rpx;
     border-bottom: 1rpx solid #dce4ec;
   }
 
@@ -491,17 +562,18 @@
     min-width: 0;
     flex: 1;
     flex-direction: column;
-    margin-left: 22rpx;
+    margin-left: 23rpx;
+    transform: translateY(4rpx);
   }
 
   .service-row__title {
-    font-size: 21rpx;
+    font-size: 19rpx;
     font-weight: 600;
   }
 
   .service-row__note {
-    margin-top: 6rpx;
+    margin-top: 5rpx;
     color: #8a94a2;
-    font-size: 17rpx;
+    font-size: 15rpx;
   }
 </style>
