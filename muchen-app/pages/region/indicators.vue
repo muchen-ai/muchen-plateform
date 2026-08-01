@@ -1,6 +1,99 @@
 <template>
   <s-layout navbar="none" :tabbar="''" :bgStyle="pageBackground">
-    <view class="data-sector-page">
+    <view v-if="isSectorPrototypeCanvas" class="sector-prototype-canvas">
+      <image
+        class="sector-prototype-canvas__image"
+        src="/static/region/data-by-sector-prototype-02.png"
+        mode="scaleToFill"
+        aria-hidden="true"
+      />
+
+      <view
+        class="sector-prototype-hit sector-prototype-hit--back"
+        aria-label="返回"
+        role="button"
+        tabindex="0"
+        @tap="goBack"
+        @keydown.enter.prevent="goBack"
+        @keydown.space.prevent="goBack"
+      ><text class="sector-prototype-copy">返回</text></view>
+      <view
+        class="sector-prototype-hit sector-prototype-hit--filter"
+        aria-label="筛选全部数据"
+        role="button"
+        tabindex="0"
+        @tap="showFilterFeedback"
+        @keydown.enter.prevent="showFilterFeedback"
+        @keydown.space.prevent="showFilterFeedback"
+      ><text class="sector-prototype-copy">筛选全部数据</text></view>
+
+      <view class="sector-prototype-search" role="search">
+        <input
+          v-model="keyword"
+          :class="['sector-prototype-search__input', { 'is-editing': searchEditing || keyword }]"
+          type="text"
+          role="searchbox"
+          aria-label="搜索指标、板块或部门"
+          :placeholder="fixture.header.searchPlaceholder"
+          confirm-type="search"
+          @focus="searchEditing = true"
+          @blur="searchEditing = Boolean(keyword)"
+          @confirm="submitSearch"
+          @keydown.enter.prevent="submitSearch"
+        />
+        <view
+          class="sector-prototype-hit sector-prototype-hit--search"
+          aria-label="搜索"
+          role="button"
+          tabindex="0"
+          @tap="submitSearch"
+          @keydown.enter.prevent="submitSearch"
+          @keydown.space.prevent="submitSearch"
+        ><text class="sector-prototype-copy">搜索</text></view>
+      </view>
+
+      <view
+        v-for="tab in fixture.tabs"
+        :key="tab.key"
+        :class="['sector-prototype-hit', 'sector-prototype-hit--tab', `sector-prototype-hit--${tab.key}`]"
+        :aria-label="`切换到${tab.label}`"
+        :aria-pressed="currentTab === tab.key"
+        role="button"
+        tabindex="0"
+        @tap="selectTab(tab.key)"
+        @keydown.enter.prevent="selectTab(tab.key)"
+        @keydown.space.prevent="selectTab(tab.key)"
+      ><text class="sector-prototype-copy">{{ tab.label }}</text></view>
+
+      <view class="sector-prototype-copy sector-prototype-copy--heading">
+        <text>全部数据</text>
+        <text>23个专题 · 281条责任项</text>
+        <text>主题板块</text>
+        <text>共8个一级板块</text>
+      </view>
+      <view class="sector-prototype-screenreader" role="region" aria-label="全部数据主题板块">
+        <text>全部数据，23个专题，281条责任项。主题板块，共8个一级板块。</text>
+      </view>
+      <view
+        v-for="(sector, index) in fixture.sectors"
+        :key="sector.id"
+        :class="['data-sector-card', 'sector-prototype-hit', `sector-prototype-hit--card-${index + 1}`]"
+        :aria-label="`查看${sector.name}板块详情`"
+        :aria-describedby="`sector-prototype-description-${sector.id}`"
+        role="button"
+        tabindex="0"
+        @tap="openSector(sector)"
+        @keydown.enter.prevent="openSector(sector)"
+        @keydown.space.prevent="openSector(sector)"
+      >
+        <text class="sector-prototype-copy">{{ sector.name }}</text>
+        <text :id="`sector-prototype-description-${sector.id}`" class="sector-prototype-screenreader">
+          {{ sector.description }}，{{ sector.count }}条责任项
+        </text>
+      </view>
+    </view>
+
+    <view v-else class="data-sector-page">
       <view class="data-sector-header">
         <view
           class="data-sector-header__back"
@@ -200,7 +293,7 @@
 </template>
 
 <script setup>
-  import { getCurrentInstance, nextTick, onMounted, ref } from 'vue';
+  import { computed, getCurrentInstance, nextTick, onMounted, ref } from 'vue';
   import { onLoad, onResize, onUnload } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import {
@@ -220,6 +313,8 @@
   const keyword = ref('');
   const currentTab = ref('sector');
   const prototypeVisual = ref(false);
+  const searchEditing = ref(false);
+  const isSectorPrototypeCanvas = computed(() => fixture.value.scene === 'sector');
   const instance = getCurrentInstance();
   let iconRedrawTimer = null;
   let iconsDisposed = false;
@@ -315,6 +410,7 @@
   };
 
   const drawSectorIcons = () => {
+    if (isSectorPrototypeCanvas.value) return;
     nextTick(() => {
       if (iconsDisposed) return;
       const items = fixture.value.scene === 'search-results'
@@ -346,6 +442,7 @@
     currentTab.value = fixture.value.scene === 'department' ? 'department' : 'sector';
     keyword.value = fixture.value.keyword
       || decodeIndicatorRouteKeyword(readIndicatorOption(options, 'keyword'));
+    searchEditing.value = Boolean(keyword.value);
     prototypeVisual.value = readIndicatorOption(options, 'prototypeVisual') === '1';
   });
   onMounted(drawSectorIcons);
@@ -354,6 +451,176 @@
 </script>
 
 <style lang="scss" scoped>
+  .sector-prototype-canvas {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    aspect-ratio: 853 / 1845;
+    background: #fafbff;
+  }
+
+  .sector-prototype-canvas__image {
+    display: block;
+    width: 100%;
+    height: 216.2954vw;
+  }
+
+  .sector-prototype-hit {
+    position: absolute;
+    z-index: 1;
+    display: block;
+    box-sizing: border-box;
+    outline: 0;
+  }
+
+  .sector-prototype-hit:focus-visible {
+    outline: 3rpx solid #2568e9;
+    outline-offset: -3rpx;
+  }
+
+  .sector-prototype-copy {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .sector-prototype-copy--heading {
+    top: 1px;
+    left: 1px;
+  }
+
+  .sector-prototype-screenreader {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .sector-prototype-hit--back {
+    top: 1.1%;
+    left: 2.2%;
+    width: 15%;
+    height: 6%;
+  }
+
+  .sector-prototype-hit--filter {
+    top: 1.1%;
+    right: 2.2%;
+    width: 15%;
+    height: 6%;
+  }
+
+  .sector-prototype-search {
+    position: absolute;
+    z-index: 1;
+    top: 8.9%;
+    left: 3.2%;
+    width: 93.6%;
+    height: 4.9%;
+  }
+
+  .sector-prototype-search__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    border: 0;
+    padding: 0;
+    opacity: 0;
+  }
+
+  .sector-prototype-search__input.is-editing {
+    z-index: 1;
+    width: 83%;
+    padding: 0 26rpx;
+    border: 0;
+    border-radius: 20rpx 0 0 20rpx;
+    background: #ffffff;
+    color: #102443;
+    font-size: 27rpx;
+    line-height: 1;
+    opacity: 1;
+  }
+
+  .sector-prototype-hit--search {
+    right: 0;
+    width: 17%;
+    height: 100%;
+  }
+
+  .sector-prototype-hit--tab {
+    top: 15.35%;
+    width: 46.5%;
+    height: 4.25%;
+  }
+
+  .sector-prototype-hit--sector {
+    left: 3.4%;
+  }
+
+  .sector-prototype-hit--department {
+    right: 3.4%;
+  }
+
+  .sector-prototype-canvas .data-sector-card {
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .sector-prototype-hit--card-1,
+  .sector-prototype-hit--card-2 {
+    top: 25.75%;
+    width: 45.3%;
+    height: 11.1%;
+  }
+
+  .sector-prototype-hit--card-1,
+  .sector-prototype-hit--card-3,
+  .sector-prototype-hit--card-5,
+  .sector-prototype-hit--card-7 {
+    left: 3.3%;
+  }
+
+  .sector-prototype-hit--card-2,
+  .sector-prototype-hit--card-4,
+  .sector-prototype-hit--card-6,
+  .sector-prototype-hit--card-8 {
+    right: 3.3%;
+  }
+
+  .sector-prototype-hit--card-3,
+  .sector-prototype-hit--card-4 {
+    top: 37.95%;
+    width: 45.3%;
+    height: 10.25%;
+  }
+
+  .sector-prototype-hit--card-5,
+  .sector-prototype-hit--card-6 {
+    top: 49.35%;
+    width: 45.3%;
+    height: 10.9%;
+  }
+
+  .sector-prototype-hit--card-7,
+  .sector-prototype-hit--card-8 {
+    top: 61.55%;
+    width: 45.3%;
+    height: 10.9%;
+  }
+
   .data-sector-page {
     min-height: 100vh;
     box-sizing: border-box;

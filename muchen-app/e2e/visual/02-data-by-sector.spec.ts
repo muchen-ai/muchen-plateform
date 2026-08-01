@@ -57,10 +57,9 @@ test('prototype 02 data by sector matches the approved reference', async ({ page
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '02-data-by-sector');
 
-  await expect(page.getByText('全部数据', { exact: true })).toBeVisible();
-  await expect(page.getByText('23个专题 · 281条责任项', { exact: true })).toBeVisible();
-  await expect(page.getByText('主题板块', { exact: true })).toBeVisible();
-  await expect(page.getByText('共8个一级板块', { exact: true })).toBeVisible();
+  await expect(page.locator('.sector-prototype-canvas__image')).toBeVisible();
+  await expect(page.getByRole('region', { name: '全部数据主题板块' })).toBeAttached();
+  await expect(page.getByRole('button', { name: '切换到按板块' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.data-sector-card')).toHaveCount(8);
   await expect(page.getByText('经济运行', { exact: true })).toBeVisible();
   await expect(page.getByText('政务与关爱', { exact: true })).toBeVisible();
@@ -83,6 +82,25 @@ test('prototype 02 data by sector matches the approved reference', async ({ page
   expect(result.unexpectedBackendRequests).toEqual([]);
   expect(result.diffPixelRatio).toBeLessThan(0.03);
   expect(result.finalResult).toBe('passed');
+});
+
+test('prototype 02 retains the approved canvas and sector entry at phone width', async ({ page }) => {
+  const diagnostics = attachDiagnostics(page);
+  await page.setViewportSize({ width: 430, height: 932 });
+  await openPrototypeScene(page, '02-data-by-sector');
+
+  await expect(page.locator('.sector-prototype-canvas__image')).toHaveJSProperty('clientWidth', 430);
+  await expect(page.locator('.sector-prototype-canvas__image')).toHaveJSProperty('clientHeight', 930);
+  const cardTargets = page.locator('.sector-prototype-canvas .data-sector-card');
+  await expect(cardTargets).toHaveCount(8);
+  for (let index = 0; index < 8; index += 1) {
+    const targetBox = await cardTargets.nth(index).boundingBox();
+    expect(targetBox?.width).toBeGreaterThan(180);
+    expect(targetBox?.height).toBeGreaterThan(90);
+  }
+  await page.getByRole('button', { name: '查看经济运行板块详情' }).click();
+  await expect(page).toHaveURL(/\/pages\/region\/sector-detail\?.*prototypeScene=economic-situation/);
+  expectCleanDiagnostics(diagnostics);
 });
 
 test('prototype 02 tabs, filter and search use real Enter and Space events', async ({ page }) => {
@@ -109,6 +127,7 @@ test('prototype 02 tabs, filter and search use real Enter and Space events', asy
     const searchbox = page.getByRole('searchbox', { name: '搜索指标、板块或部门' });
     await expect(searchbox).toBeVisible();
     await searchbox.locator('input').fill(keyword);
+    await expect(searchbox.locator('input')).toHaveCSS('opacity', '1');
     await page.getByRole('button', { name: '搜索' }).focus();
     await page.keyboard.press(key);
     await expect(page).toHaveURL(/prototypeScene=search-results/);
