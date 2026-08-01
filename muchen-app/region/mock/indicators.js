@@ -1,0 +1,116 @@
+const freezeFixture = (value) => {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
+  Object.values(value).forEach(freezeFixture);
+  return Object.freeze(value);
+};
+
+export const normalizeIndicatorKeyword = (value) =>
+  Array.from(String(value ?? '').trim()).slice(0, 64).join('');
+
+const createSector = ({
+  id,
+  name,
+  description,
+  count,
+  icon,
+  color,
+  descriptionLines = 1,
+  detailScene = null,
+}) => ({
+  id,
+  name,
+  description,
+  count,
+  icon,
+  color,
+  descriptionLines,
+  detailScene,
+});
+
+export const createIndicatorsFixture = () =>
+  freezeFixture({
+    scene: 'sector',
+    header: {
+      title: '全部数据',
+      subtitle: '23个专题 · 281条责任项',
+      searchPlaceholder: '搜索指标、板块或部门',
+    },
+    tabs: [
+      { key: 'sector', label: '按板块' },
+      { key: 'department', label: '按部门' },
+    ],
+    section: {
+      title: '主题板块',
+      totalLabel: '共8个一级板块',
+    },
+    sectors: [
+      createSector({
+        id: 'economic',
+        name: '经济运行',
+        description: '经济态势、工业发展、电力监测',
+        count: 46,
+        icon: 'trend',
+        color: '#2c63ea',
+        descriptionLines: 2,
+        detailScene: 'economic-situation',
+      }),
+      createSector({
+        id: 'investment',
+        name: '项目投资',
+        description: '重大项目、招商引资',
+        count: 34,
+        icon: 'building',
+        color: '#3d9ed1',
+      }),
+      createSector({
+        id: 'ecology',
+        name: '生态安全',
+        description: '生态环保、公共安全',
+        count: 31,
+        icon: 'leaf',
+        color: '#56b8a5',
+      }),
+      createSector({
+        id: 'rural',
+        name: '乡村振兴',
+        description: '农业、水务、林草保护',
+        count: 36,
+        icon: 'layers',
+        color: '#f07641',
+      }),
+      createSector({
+        id: 'livelihood',
+        name: '民生保障',
+        description: '民政、人社、教育、卫健',
+        count: 58,
+        icon: 'people',
+        color: '#7656dc',
+        descriptionLines: 2,
+      }),
+      createSector({
+        id: 'culture',
+        name: '文旅科技',
+        description: '文化旅游、科技创新',
+        count: 21,
+        icon: 'spark',
+        color: '#2d63e9',
+      }),
+      createSector({
+        id: 'city',
+        name: '城市治理',
+        description: '市场、交通、12345热线',
+        count: 37,
+        icon: 'shield',
+        color: '#49a3d2',
+        descriptionLines: 2,
+      }),
+      createSector({
+        id: 'government',
+        name: '政务与关爱',
+        description: '数字政府、结对关爱',
+        count: 18,
+        icon: 'database',
+        color: '#7650dc',
+      }),
+    ],
+  });
