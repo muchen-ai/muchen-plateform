@@ -8,6 +8,13 @@
       @confirm="confirmReminder"
       @show-validation="showPrototypeValidationState"
     />
+    <report-reminder-validation-prototype-canvas
+      v-else-if="isPrototypeValidationCanvas"
+      @back="goBack"
+      @toggle-channel="togglePrototypeChannel"
+      @confirm="confirmReminder"
+      @restore-channels="restorePrototypeChannels"
+    />
     <view v-else class="report-reminder-page">
       <view class="report-reminder-header">
         <view
@@ -173,6 +180,7 @@
   import sheep from '@/sheep';
   import { createReportReminderFixture } from '@/region/mock/report-reminder';
   import ReportReminderPrototypeCanvas from '@/region/components/report-reminder-prototype-canvas.vue';
+  import ReportReminderValidationPrototypeCanvas from '@/region/components/report-reminder-validation-prototype-canvas.vue';
 
   const fixture = ref(createReportReminderFixture());
   const selectedDepartmentIds = ref(fixture.value.selectedDepartmentIds);
@@ -181,6 +189,9 @@
   const isPrototypeVisual = ref(false);
   const isPrototypeCanvas = computed(
     () => isPrototypeVisual.value && !channelError.value,
+  );
+  const isPrototypeValidationCanvas = computed(
+    () => isPrototypeVisual.value && channelError.value,
   );
 
   const selectedDepartmentCount = computed(() => selectedDepartmentIds.value.length);
@@ -215,6 +226,10 @@
   const showPrototypeValidationState = () => {
     isPrototypeVisual.value = false;
     showValidationState();
+  };
+  const restorePrototypeChannels = () => {
+    isPrototypeVisual.value = false;
+    restoreChannels();
   };
   const restoreChannels = () => {
     selectedChannelIds.value = Object.freeze(fixture.value.channels.map((channel) => channel.id));
