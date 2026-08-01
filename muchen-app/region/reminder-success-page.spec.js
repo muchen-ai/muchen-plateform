@@ -87,6 +87,22 @@ describe('prototype 18 reminder success', () => {
     expect(pageSource).not.toContain('prototype-page-scaffold');
   });
 
+  it('uses the approved full-page canvas for the default success confirmation', () => {
+    const canvasPath = path.resolve(
+      process.cwd(),
+      'region/components/reminder-success-prototype-canvas.vue',
+    );
+    const assetPath = path.resolve(
+      process.cwd(),
+      'static/region/reminder-success-prototype-18.png',
+    );
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(assetPath)).toBe(true);
+    expect(pageSource).toContain('reminder-success-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+  });
+
   it('keeps routing local, keyboard accessible, and free of production data calls', () => {
     [
       '@keydown.enter.prevent',

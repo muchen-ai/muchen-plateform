@@ -1,6 +1,11 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f5f7fc' }">
-    <view class="reminder-success-page">
+    <reminder-success-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @back-to-progress="backToProgress"
+      @continue-reminder="continueReminder"
+    />
+    <view v-else class="reminder-success-page">
       <view class="reminder-success-card">
         <view class="reminder-success-icon" aria-hidden="true">
           <text class="reminder-success-icon__glyph cicon-notice-o"></text>
@@ -61,12 +66,21 @@
   </s-layout>
 </template>
 <script setup>
-  import { ref } from 'vue';
+  import { computed, ref } from 'vue';
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createReminderSuccessFixture } from '@/region/mock/reminder-success';
+  import ReminderSuccessPrototypeCanvas from '@/region/components/reminder-success-prototype-canvas.vue';
 
   const fixture = ref(createReminderSuccessFixture());
+  const isPrototypeVisual = ref(false);
+  const hasRouteOverrides = ref(false);
+  const isPrototypeCanvas = computed(
+    () => isPrototypeVisual.value && !hasRouteOverrides.value,
+  );
+
+  const hasOwnStringValue = (options, key) =>
+    Object.hasOwn(options, key) && typeof options[key] === 'string' && options[key].length > 0;
 
   const backToProgress = () => {
     sheep.$router.go('/pages/region/reporting-progress', { prototypeScene: 'complete' });
@@ -77,6 +91,10 @@
 
   onLoad((options = {}) => {
     fixture.value = createReminderSuccessFixture(options);
+    isPrototypeVisual.value = options.prototypeVisual === '1';
+    hasRouteOverrides.value = ['departmentIds', 'channelIds', 'sentAt'].some((key) =>
+      hasOwnStringValue(options, key),
+    );
   });
 </script>
 
