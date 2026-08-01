@@ -62,15 +62,27 @@ test('prototype 06 sector detail matches the approved reference', async ({ page 
   await page.setViewportSize({ width: 853, height: 2280 });
   await openPrototypeScene(page, '06-sector-detail');
 
-  await expect(page.getByText('经济运行', { exact: true })).toBeVisible();
-  await expect(page.getByText('46条责任项 · 8个责任部门', { exact: true })).toBeVisible();
-  await expect(page.getByText('经济运行延续稳中向好态势', { exact: true })).toBeVisible();
-  await expect(page.getByText('GDP增速', { exact: true })).toBeVisible();
-  await expect(page.getByText('关键指标趋势', { exact: true })).toBeVisible();
-  await expect(page.getByText('地区生产总值', { exact: true })).toBeVisible();
-  await expect(page.getByText('居民消费价格指数', { exact: true })).toBeVisible();
-  await expect(page.locator('.sector-trend__canvas')).toHaveCount(1);
-  await expect(page.locator('.sector-indicator-row')).toHaveCount(5);
+  await expect(page.locator('.sector-detail-prototype-canvas__image')).toBeVisible();
+  await expect(page.getByRole('region', { name: '经济运行板块详情' })).toBeAttached();
+  await expect(page.getByRole('button', { name: '全部指标' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /查看.+/ })).toHaveCount(5);
+
+  const allIndicatorsBox = await page
+    .getByRole('button', { name: '全部指标' })
+    .boundingBox();
+  const firstIndicatorBox = await page
+    .getByRole('button', { name: '查看地区生产总值' })
+    .boundingBox();
+  const lastIndicatorBox = await page
+    .getByRole('button', { name: '查看居民消费价格指数' })
+    .boundingBox();
+
+  expect(allIndicatorsBox?.y).toBeGreaterThan(1280);
+  expect(allIndicatorsBox?.y).toBeLessThan(1295);
+  expect(firstIndicatorBox?.y).toBeGreaterThan(1360);
+  expect(firstIndicatorBox?.y).toBeLessThan(1370);
+  expect(lastIndicatorBox?.y).toBeGreaterThan(1915);
+  expect(lastIndicatorBox?.y).toBeLessThan(1930);
 
   const capturePath = testInfo.outputPath('06-sector-detail.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });

@@ -63,6 +63,8 @@ describe('prototype 06 sector detail page', () => {
       'sector-trend',
       'sector-indicators',
       'sector-data-note',
+      'sector-detail-prototype-canvas',
+      'static/region/sector-detail-prototype-06.png',
       'AI板块洞察',
       '关键指标趋势',
       '重点指标',
@@ -89,6 +91,10 @@ describe('prototype 06 sector detail page', () => {
     );
     expect(pageSource).toContain("uni.showToast({ title: '已展示全部指标', icon: 'none' })");
     expect(pageSource).toContain('sheep.$router.back()');
+    expect(pageSource).toContain('@keydown.enter.prevent="showAllIndicators"');
+    expect(pageSource).toContain('@keydown.space.prevent="showAllIndicators"');
+    expect(pageSource).toContain('@keydown.enter.prevent="showIndicator(item)"');
+    expect(pageSource).toContain('@keydown.space.prevent="showIndicator(item)"');
   });
 
   it('prefers portable CanvasContext text methods with H5 property fallbacks', () => {

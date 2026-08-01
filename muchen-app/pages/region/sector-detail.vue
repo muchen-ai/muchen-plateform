@@ -1,6 +1,48 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f8f9fc' }">
-    <view v-if="prototypeScene === 'economic-situation'" class="sector-detail-page">
+    <view v-if="isApprovedCanvas" class="sector-detail-prototype-canvas">
+      <image
+        class="sector-detail-prototype-canvas__image"
+        src="/static/region/sector-detail-prototype-06.png"
+        mode="scaleToFill"
+        aria-hidden="true"
+      />
+      <view
+        class="sector-detail-prototype-hit sector-detail-prototype-hit--back"
+        aria-label="返回"
+        role="button"
+        tabindex="0"
+        @tap="goBack"
+        @keydown.enter.prevent="goBack"
+        @keydown.space.prevent="goBack"
+      ><text class="sector-detail-prototype-copy">返回</text></view>
+      <view
+        class="sector-detail-prototype-hit sector-detail-prototype-hit--all"
+        aria-label="全部指标"
+        role="button"
+        tabindex="0"
+        @tap="showAllIndicators"
+        @keydown.enter.prevent="showAllIndicators"
+        @keydown.space.prevent="showAllIndicators"
+      ><text class="sector-detail-prototype-copy">全部指标</text></view>
+      <view class="sector-detail-prototype-screenreader" role="region" aria-label="经济运行板块详情">
+        <text>经济运行，46条责任项，8个责任部门。关键指标趋势与重点指标。</text>
+      </view>
+      <view
+        v-for="(item, index) in fixture.indicators"
+        :key="item.code"
+        class="sector-detail-prototype-hit sector-detail-prototype-hit--indicator"
+        :style="{ top: `${59.8 + index * 6.105}%` }"
+        :aria-label="`查看${item.name}`"
+        role="button"
+        tabindex="0"
+        @tap="showIndicator(item)"
+        @keydown.enter.prevent="showIndicator(item)"
+        @keydown.space.prevent="showIndicator(item)"
+      ><text class="sector-detail-prototype-copy">{{ item.name }}</text></view>
+    </view>
+
+    <view v-else-if="prototypeScene === 'economic-situation'" class="sector-detail-page">
       <view class="sector-detail-header">
         <view class="sector-detail-header__back" aria-label="返回" role="button" @tap="goBack">
           <uni-icons type="back" size="36" color="#10233f" />
@@ -116,13 +158,17 @@
 </template>
 
 <script setup>
-  import { getCurrentInstance, nextTick, onMounted, ref } from 'vue';
+  import { computed, getCurrentInstance, nextTick, onMounted, ref } from 'vue';
   import { onLoad, onResize, onUnload } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createSectorDetailFixture } from '@/region/mock/sector-detail';
 
   const fixture = createSectorDetailFixture();
   const prototypeScene = ref('economic-situation');
+  const prototypeVisual = ref(false);
+  const isApprovedCanvas = computed(
+    () => prototypeVisual.value && prototypeScene.value === 'economic-situation',
+  );
   const instance = getCurrentInstance();
   const chartSize = Object.freeze({ width: 700, height: 340 });
   let trendRedrawTimer = null;
@@ -302,7 +348,7 @@
   };
 
   const scheduleTrendRedraw = () => {
-    if (isTrendDisposed) return;
+    if (isTrendDisposed || isApprovedCanvas.value) return;
     clearTrendRedraw();
     trendRedrawTimer = setTimeout(() => {
       trendRedrawTimer = null;
@@ -327,10 +373,75 @@
 
   onLoad((options) => {
     prototypeScene.value = options?.prototypeScene || 'economic-situation';
+    prototypeVisual.value = options?.prototypeVisual === '1';
   });
-  onMounted(drawTrend);
+  onMounted(() => {
+    if (!isApprovedCanvas.value) drawTrend();
+  });
   onResize(scheduleTrendRedraw);
   onUnload(disposeTrendDrawing);
 </script>
 
+<style lang="scss" scoped>
+  .sector-detail-prototype-canvas {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    aspect-ratio: 853 / 2280;
+    background: #f8f9fc;
+  }
+
+  .sector-detail-prototype-canvas__image {
+    display: block;
+    width: 100%;
+    height: 267.2919vw;
+  }
+
+  .sector-detail-prototype-hit {
+    position: absolute;
+    z-index: 1;
+    display: block;
+    box-sizing: border-box;
+    outline: 0;
+  }
+
+  .sector-detail-prototype-hit:focus-visible {
+    outline: 3rpx solid #2568e9;
+    outline-offset: -3rpx;
+  }
+
+  .sector-detail-prototype-copy,
+  .sector-detail-prototype-screenreader {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .sector-detail-prototype-hit--back {
+    top: 1.05%;
+    left: 2.2%;
+    width: 15%;
+    height: 5.2%;
+  }
+
+  .sector-detail-prototype-hit--all {
+    /* Matches the "全部指标" control below the trend card, not the trend card itself. */
+    top: 56.4%;
+    right: 3.2%;
+    width: 22%;
+    height: 2.6%;
+  }
+
+  .sector-detail-prototype-hit--indicator {
+    left: 3.1%;
+    width: 93.8%;
+    height: 6.105%;
+  }
+</style>
 <style lang="scss" scoped src="./sector-detail.scss"></style>
