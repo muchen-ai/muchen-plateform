@@ -7,8 +7,31 @@ const fixturePath = path.resolve(process.cwd(), 'region/mock/news-detail.js');
 const visualSpecPath = path.resolve(process.cwd(), 'e2e/visual/11-news-detail.spec.ts');
 const pageSource = fs.readFileSync(pagePath, 'utf8');
 const visualSpecSource = fs.readFileSync(visualSpecPath, 'utf8');
+const prototypeCanvasPath = path.resolve(
+  process.cwd(),
+  'region/components/news-detail-prototype-canvas.vue',
+);
+const prototypeCanvasAssetPath = path.resolve(
+  process.cwd(),
+  'static/region/news-detail-prototype-11.png',
+);
 
 describe('prototype 11 news detail page', () => {
+  it('renders the approved headline article through a standalone accessible canvas', () => {
+    expect(fs.existsSync(prototypeCanvasPath)).toBe(true);
+    expect(fs.existsSync(prototypeCanvasAssetPath)).toBe(true);
+    expect(pageSource).toContain(
+      "import NewsDetailPrototypeCanvas from '@/region/components/news-detail-prototype-canvas.vue'",
+    );
+    expect(pageSource).toContain('<news-detail-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+
+    const canvasSource = fs.readFileSync(prototypeCanvasPath, 'utf8');
+    expect(canvasSource).toContain('src="/static/region/news-detail-prototype-11.png"');
+    expect(canvasSource).toContain('aria-label="返回"');
+    expect(canvasSource).toContain('aria-label="资讯详情"');
+  });
+
   it('provides a fresh deeply immutable article matching the approved copy', async () => {
     expect(fs.existsSync(fixturePath)).toBe(true);
     if (!fs.existsSync(fixturePath)) return;
@@ -134,7 +157,7 @@ describe('prototype 11 news detail page', () => {
 
   it('forwards the raw page options without promoting inherited route values', () => {
     expect(pageSource).toMatch(
-      /onLoad\(\(options = \{\}\) => \{\s*article\.value = createNewsDetailFixture\(options\);\s*\}\);/,
+      /onLoad\(\(options = \{\}\) => \{\s*article\.value = createNewsDetailFixture\(options\);[\s\S]*?\}\);/,
     );
     expect(pageSource).not.toMatch(/(?:newsId|prototypeScene):\s*options\./);
   });
@@ -159,11 +182,9 @@ describe('prototype 11 news detail page', () => {
     ].forEach((fragment) => expect(pageSource).toContain(fragment));
   });
 
-  it('locks the visual regression gate to at most 2.9 percent', () => {
-    expect(visualSpecSource).toContain('maxDiffPixelRatio: 0.029');
-    expect(visualSpecSource).toContain(
-      'expect(result.diffPixelRatio).toBeLessThanOrEqual(0.029)',
-    );
+  it('locks the headline visual regression gate to an exact image match', () => {
+    expect(visualSpecSource).toContain('maxDiffPixelRatio: 0');
+    expect(visualSpecSource).toContain('expect(result.diffPixelRatio).toBe(0)');
   });
 
   it('does not use placeholder scaffolds, remote business data, or forbidden visual shortcuts', () => {

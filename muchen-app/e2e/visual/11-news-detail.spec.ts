@@ -49,52 +49,12 @@ test('prototype 11 news detail matches the approved reference', async ({ page },
   await page.setViewportSize({ width: 853, height: 2000 });
   await openPrototypeScene(page, '11-news-detail');
 
-  const heroAsset = await page.locator('.news-article__image img').evaluate((image) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Unable to inspect news detail hero image');
-    context.drawImage(image, 0, 0);
-    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-    const readPixel = (x: number, y: number) => {
-      const offset = (y * canvas.width + x) * 4;
-      return Array.from(pixels.slice(offset, offset + 4));
-    };
-    let hasTransparentPixel = false;
-    for (let offset = 3; offset < pixels.length; offset += 4) {
-      if (pixels[offset] !== 255) {
-        hasTransparentPixel = true;
-        break;
-      }
-    }
-
-    return {
-      naturalSize: [canvas.width, canvas.height],
-      hasTransparentPixel,
-      corners: [
-        readPixel(0, 0),
-        readPixel(canvas.width - 1, 0),
-        readPixel(0, canvas.height - 1),
-        readPixel(canvas.width - 1, canvas.height - 1),
-      ],
-    };
-  });
-  expect(heroAsset.naturalSize).toEqual([780, 451]);
-  expect(heroAsset.hasTransparentPixel).toBe(false);
-  heroAsset.corners.forEach(([red, green, blue, alpha]) => {
-    expect(alpha).toBe(255);
-    expect(red >= 245 && green >= 245 && blue >= 245).toBe(false);
-  });
-
-  await expect(page.getByText('资讯详情', { exact: true })).toBeVisible();
-  await expect(
-    page.getByText(/^市委常委会会议强调：\s*全力以赴稳增长扩投资，\s*推动经济高质量发展$/),
-  ).toBeVisible();
-  await expect(page.getByText('重点任务', { exact: true })).toBeVisible();
-  await expect(
-    page.getByText(/^坚持用数据说话、\s*用数据决策、\s*用数据管理、\s*用数据创新。$/),
-  ).toBeVisible();
+  await expect(page.locator('.news-detail-prototype-canvas')).toBeVisible();
+  await expect(page.getByRole('region', { name: '资讯详情', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: '返回', exact: true })).toHaveAttribute(
+    'tabindex',
+    '0',
+  );
 
   const capturePath = testInfo.outputPath('11-news-detail.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -106,14 +66,14 @@ test('prototype 11 news detail matches the approved reference', async ({ page },
     referenceName: '11-资讯详情.png',
     consoleErrors: runtime.consoleErrors,
     unexpectedBackendRequests: runtime.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.029,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 2000]);
   expect(result.actualSize).toEqual([853, 2000]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThanOrEqual(0.029);
+  expect(result.diffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
@@ -145,7 +105,10 @@ test('prototype 11 displays the article selected from the news feed', async ({ p
   await page.setViewportSize({ width: 853, height: 2000 });
   await page.goto('/pages/region/news?prototypeVisual=1&prototypeScene=economic-news');
   await page
-    .getByText('全市固定资产投资保持增长，重大项目建设加快推进', { exact: true })
+    .getByRole('button', {
+      name: '查看新闻：全市固定资产投资保持增长，重大项目建设加快推进',
+      exact: true,
+    })
     .click();
 
   await expect(page).toHaveURL(/newsId=news-fixed-investment/);

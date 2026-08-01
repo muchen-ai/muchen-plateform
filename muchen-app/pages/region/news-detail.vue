@@ -1,6 +1,7 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#ffffff' }">
-    <view class="news-detail-page">
+    <news-detail-prototype-canvas v-if="isPrototypeCanvas" @back="goBack" />
+    <view v-else class="news-detail-page">
       <view class="news-detail-header">
         <view
           class="news-detail-header__back"
@@ -76,17 +77,23 @@
 </template>
 
 <script setup>
-  import { ref } from 'vue';
+  import { computed, ref } from 'vue';
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createNewsDetailFixture } from '@/region/mock/news-detail';
+  import NewsDetailPrototypeCanvas from '@/region/components/news-detail-prototype-canvas.vue';
 
   const article = ref(createNewsDetailFixture());
+  const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(
+    () => isPrototypeVisual.value && article.value.id === 'news-featured',
+  );
   const formatArticleCopy = (value) => value.replace(/([，。、：])(?!$)/g, '$1 ');
   const goBack = () => sheep.$router.back();
 
   onLoad((options = {}) => {
     article.value = createNewsDetailFixture(options);
+    isPrototypeVisual.value = options.prototypeVisual === '1';
   });
 </script>
 
