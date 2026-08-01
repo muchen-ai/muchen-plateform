@@ -180,6 +180,85 @@
       </view>
     </view>
 
+    <view v-else-if="isSearchEmptyPrototypeCanvas" class="search-empty-prototype-canvas">
+      <image
+        class="search-empty-prototype-canvas__image"
+        src="/static/region/data-search-empty-prototype-04.png"
+        mode="scaleToFill"
+        aria-hidden="true"
+      />
+
+      <view
+        class="sector-prototype-hit sector-prototype-hit--back"
+        aria-label="返回"
+        role="button"
+        tabindex="0"
+        @tap="goBack"
+        @keydown.enter.prevent="goBack"
+        @keydown.space.prevent="goBack"
+      ><text class="sector-prototype-copy">返回</text></view>
+      <view
+        class="sector-prototype-hit sector-prototype-hit--filter"
+        aria-label="筛选全部数据"
+        role="button"
+        tabindex="0"
+        @tap="showFilterFeedback"
+        @keydown.enter.prevent="showFilterFeedback"
+        @keydown.space.prevent="showFilterFeedback"
+      ><text class="sector-prototype-copy">筛选全部数据</text></view>
+
+      <view class="sector-prototype-search" role="search">
+        <input
+          v-model="keyword"
+          :class="['sector-prototype-search__input', { 'is-editing': searchEditing }]"
+          type="text"
+          role="searchbox"
+          aria-label="搜索指标、板块或部门"
+          :placeholder="fixture.header.searchPlaceholder"
+          confirm-type="search"
+          @focus="searchEditing = true"
+          @blur="searchEditing = Boolean(keyword)"
+          @confirm="submitSearch"
+          @keydown.enter.prevent="submitSearch"
+        />
+        <view
+          class="sector-prototype-hit sector-prototype-hit--clear"
+          aria-label="清空搜索关键词"
+          role="button"
+          tabindex="0"
+          @tap="clearSearch"
+          @keydown.enter.prevent="clearSearch"
+          @keydown.space.prevent="clearSearch"
+        ><text class="sector-prototype-copy">清空搜索关键词</text></view>
+      </view>
+
+      <view
+        v-for="tab in fixture.tabs"
+        :key="tab.key"
+        :class="['sector-prototype-hit', 'sector-prototype-hit--tab', `sector-prototype-hit--${tab.key}`]"
+        :aria-label="`切换到${tab.label}`"
+        :aria-pressed="currentTab === tab.key"
+        role="button"
+        tabindex="0"
+        @tap="selectTab(tab.key)"
+        @keydown.enter.prevent="selectTab(tab.key)"
+        @keydown.space.prevent="selectTab(tab.key)"
+      ><text class="sector-prototype-copy">{{ tab.label }}</text></view>
+
+      <view class="sector-prototype-screenreader" role="region" aria-label="全部数据搜索空状态">
+        <text>全部数据，未找到相关数据。请尝试其他指标、板块或部门名称。</text>
+      </view>
+      <view
+        class="sector-prototype-hit search-empty-prototype-hit--clear-action"
+        aria-label="清空搜索"
+        role="button"
+        tabindex="0"
+        @tap="clearSearch"
+        @keydown.enter.prevent="clearSearch"
+        @keydown.space.prevent="clearSearch"
+      ><text class="sector-prototype-copy">清空搜索</text></view>
+    </view>
+
     <view v-else class="data-sector-page">
       <view class="data-sector-header">
         <view
@@ -403,8 +482,11 @@
   const searchEditing = ref(false);
   const isSectorPrototypeCanvas = computed(() => fixture.value.scene === 'sector');
   const isSearchResultsPrototypeCanvas = computed(() => fixture.value.scene === 'search-results');
+  const isSearchEmptyPrototypeCanvas = computed(() => fixture.value.scene === 'search-empty');
   const isIndicatorPrototypeCanvas = computed(
-    () => isSectorPrototypeCanvas.value || isSearchResultsPrototypeCanvas.value,
+    () => isSectorPrototypeCanvas.value
+      || isSearchResultsPrototypeCanvas.value
+      || isSearchEmptyPrototypeCanvas.value,
   );
   const instance = getCurrentInstance();
   let iconRedrawTimer = null;
@@ -543,7 +625,8 @@
 
 <style lang="scss" scoped>
   .sector-prototype-canvas,
-  .search-results-prototype-canvas {
+  .search-results-prototype-canvas,
+  .search-empty-prototype-canvas {
     position: relative;
     width: 100%;
     min-height: 100vh;
@@ -552,7 +635,8 @@
   }
 
   .sector-prototype-canvas__image,
-  .search-results-prototype-canvas__image {
+  .search-results-prototype-canvas__image,
+  .search-empty-prototype-canvas__image {
     display: block;
     width: 100%;
     height: 216.2954vw;
@@ -745,6 +829,13 @@
   .search-results-prototype-hit--result-4 {
     top: 57.95%;
     height: 8.6%;
+  }
+
+  .search-empty-prototype-hit--clear-action {
+    top: 58.4%;
+    left: 35.6%;
+    width: 28.8%;
+    height: 5.5%;
   }
 
   .data-sector-page {

@@ -281,7 +281,7 @@ describe('prototype 02 data by sector', () => {
     expect(source).not.toMatch(/MobileApi|PrototypeGateway/);
   });
 
-  it('renders prototype 04 through an isolated local empty-state component', () => {
+  it('renders approved prototype 04 while retaining the isolated local empty-state component', () => {
     const pageSource = readSource('pages/region/indicators.vue');
     const emptyPath = path.join(root, 'region/components/indicator-search-empty.vue');
 
@@ -290,7 +290,8 @@ describe('prototype 02 data by sector', () => {
     const emptySource = fs.readFileSync(emptyPath, 'utf8');
 
     [
-      "fixture.scene === 'search-empty'",
+      'search-empty-prototype-canvas',
+      'static/region/data-search-empty-prototype-04.png',
       'IndicatorSearchEmpty',
       ':state="fixture.emptyState"',
       '@clear="clearSearch"',

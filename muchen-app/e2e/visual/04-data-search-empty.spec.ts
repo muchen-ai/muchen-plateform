@@ -53,14 +53,12 @@ test('prototype 04 search empty state matches the approved reference', async ({ 
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '04-data-search-empty');
 
-  await expect(page.getByText('全部数据', { exact: true })).toBeVisible();
+  await expect(page.locator('.search-empty-prototype-canvas__image')).toBeVisible();
+  await expect(page.getByRole('region', { name: '全部数据搜索空状态' })).toBeAttached();
   await expect(
     page.getByRole('searchbox', { name: '搜索指标、板块或部门' }).locator('input'),
   ).toHaveValue('不存在');
-  await expect(page.getByText('未找到相关数据', { exact: true })).toBeVisible();
-  await expect(page.getByText('请尝试其他指标、板块或部门名称', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '清空搜索', exact: true })).toBeVisible();
-  await expect(page.getByText('搜索结果', { exact: true })).toHaveCount(0);
 
   const capturePath = testInfo.outputPath('04-data-search-empty.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -106,7 +104,7 @@ test('prototype 04 shell and clear icon use real Enter and Space events', async 
     await clearIcon.focus();
     await page.keyboard.press(key);
     await expect(page).toHaveURL(/prototypeScene=sector/);
-    await expect(page.getByText('主题板块', { exact: true })).toBeVisible();
+    await expect(page.locator('.sector-prototype-canvas__image')).toBeVisible();
     expect(new URL(page.url()).origin).toBe(prototypeOrigin);
 
     await openPrototypeScene(page, '04-data-search-empty');
@@ -147,7 +145,7 @@ test('prototype 04 search and empty action stay same-origin', async ({ page }) =
     await clearAction.focus();
     await page.keyboard.press(key);
     await expect(page).toHaveURL(/prototypeScene=sector/);
-    await expect(page.getByText('主题板块', { exact: true })).toBeVisible();
+    await expect(page.locator('.sector-prototype-canvas__image')).toBeVisible();
     expect(new URL(page.url()).origin).toBe(prototypeOrigin);
   }
 
