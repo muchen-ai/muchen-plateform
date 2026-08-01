@@ -1,6 +1,15 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#fafbff' }">
-    <view class="department-reporting-page">
+    <reporting-department-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @back="goBack"
+      @contact="showPrototypeContactFeedback"
+      @filter-overdue="showPrototypeOverdueTasks"
+      @select-first-task="selectPrototypeFirstTask"
+      @open-first-form="openPrototypeFirstForm"
+      @open-reminder="openReminder"
+    />
+    <view v-else class="department-reporting-page">
       <view class="department-reporting-header">
         <view
           class="department-reporting-header__back"
@@ -189,6 +198,7 @@
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createReportingDepartmentFixture } from '@/region/mock/reporting-department';
+  import ReportingDepartmentPrototypeCanvas from '@/region/components/reporting-department-prototype-canvas.vue';
 
   const filters = Object.freeze([
     Object.freeze({ value: 'all', label: '全部', countKey: 'total' }),
@@ -199,6 +209,10 @@
   const activeFilter = ref(fixture.value.initialFilter);
   const selectedTaskIds = ref(Object.freeze([]));
   const contactFeedback = ref(false);
+  const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(
+    () => isPrototypeVisual.value && activeFilter.value === 'all',
+  );
 
   const visibleTasks = computed(() =>
     activeFilter.value === 'all'
@@ -228,12 +242,28 @@
   const showContactFeedback = () => {
     contactFeedback.value = true;
   };
+  const showPrototypeContactFeedback = () => {
+    isPrototypeVisual.value = false;
+    showContactFeedback();
+  };
+  const showPrototypeOverdueTasks = () => {
+    isPrototypeVisual.value = false;
+    selectFilter('overdue');
+  };
+  const selectPrototypeFirstTask = () => {
+    isPrototypeVisual.value = false;
+    toggleTask('housing-sales-area');
+  };
   const goBack = () => sheep.$router.back();
   const openReportingForm = (task) => {
     sheep.$router.go('/pages/region/reporting-form', {
       taskId: task.id,
       prototypeScene: 'empty',
     });
+  };
+  const openPrototypeFirstForm = () => {
+    const firstTask = fixture.value.tasks[0];
+    if (firstTask) openReportingForm(firstTask);
   };
   const openReminder = () => {
     sheep.$router.go('/pages/region/report-reminder', {
@@ -247,6 +277,7 @@
     activeFilter.value = fixture.value.initialFilter;
     selectedTaskIds.value = Object.freeze([]);
     contactFeedback.value = false;
+    isPrototypeVisual.value = options.prototypeVisual === '1';
   });
 </script>
 

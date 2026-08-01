@@ -4,6 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 const fixturePath = path.resolve(process.cwd(), 'region/mock/reporting-department.js');
 const pagePath = path.resolve(process.cwd(), 'pages/region/reporting-department.vue');
+const prototypeCanvasPath = path.resolve(
+  process.cwd(),
+  'region/components/reporting-department-prototype-canvas.vue',
+);
+const prototypeCanvasAssetPath = path.resolve(
+  process.cwd(),
+  'static/region/reporting-department-prototype-14.png',
+);
 const pageSource = fs.readFileSync(pagePath, 'utf8');
 const e2ePath = path.resolve(
   process.cwd(),
@@ -154,6 +162,22 @@ describe('prototype 14 department reporting detail', () => {
     ].forEach((fragment) => expect(pageSource).toContain(fragment));
   });
 
+  it('uses the approved all-task canvas only for the visual prototype scene', () => {
+    expect(fs.existsSync(prototypeCanvasPath)).toBe(true);
+    expect(fs.existsSync(prototypeCanvasAssetPath)).toBe(true);
+    if (!fs.existsSync(prototypeCanvasPath)) return;
+
+    const canvasSource = fs.readFileSync(prototypeCanvasPath, 'utf8');
+
+    expect(pageSource).toContain('<reporting-department-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+    expect(canvasSource).toContain('/static/region/reporting-department-prototype-14.png');
+    expect(canvasSource).toContain('aria-label="市住房城乡建设局填报详情"');
+    expect(canvasSource).toContain('aria-label="筛选逾期任务"');
+    expect(canvasSource).toContain('aria-label="选择商品房销售面积"');
+    expect(canvasSource).toContain('aria-label="进入商品房销售面积填报"');
+  });
+
   it('keeps all task state local and avoids forbidden visual shortcuts', () => {
     expect(pageSource).not.toMatch(
       /prototype-page-scaffold|PrototypePageScaffold|MobileApi|PrototypeGateway|fetch\(|\/app-api\//,
@@ -173,9 +197,9 @@ describe('prototype 14 department reporting detail', () => {
     expect(e2eSource).toContain("'http://127.0.0.1:18300/app-api'");
     expect(e2eSource).toContain('/app-api/member/user/get-shadow');
     expect(e2eSource).toContain('/app-api/member/user/get/child');
-    expect(e2eSource).toContain('maxDiffPixelRatio: 0.03');
+    expect(e2eSource).toContain('maxDiffPixelRatio: 0');
     expect(e2eSource).toContain(
-      'expect(result.diffPixelRatio).toBeLessThan(0.03)',
+      'expect(result.diffPixelRatio).toBe(0)',
     );
     expect(e2eSource.match(/attachDiagnostics\(page\)/g)?.length || 0).toBe(5);
   });

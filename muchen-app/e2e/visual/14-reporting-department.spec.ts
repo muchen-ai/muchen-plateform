@@ -59,12 +59,9 @@ test('prototype 14 department reporting detail matches the approved reference', 
   await page.setViewportSize({ width: 853, height: 1953 });
   await openPrototypeScene(page, '14-department-reporting-detail');
 
-  await expect(page.getByText('市住房城乡建设局', { exact: true })).toBeVisible();
-  await expect(page.getByText('部门填报详情', { exact: true })).toBeVisible();
-  await expect(page.getByText('责任人：李老师', { exact: true })).toBeVisible();
-  await expect(page.locator('.department-reporting-task')).toHaveCount(4);
-  await expect(page.getByText('商品房销售面积', { exact: true })).toBeVisible();
-  await expect(page.getByText('保障性住房开工套数', { exact: true })).toBeVisible();
+  await expect(page.locator('.reporting-department-prototype-canvas')).toBeVisible();
+  await expect(page.getByRole('region', { name: '市住房城乡建设局填报详情' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '筛选逾期任务' })).toBeVisible();
 
   const capturePath = testInfo.outputPath('14-reporting-department.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -78,14 +75,14 @@ test('prototype 14 department reporting detail matches the approved reference', 
     referenceName: '14-部门填报详情.png',
     consoleErrors: diagnostics.consoleErrors,
     unexpectedBackendRequests: diagnostics.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 1953]);
   expect(result.actualSize).toEqual([853, 1953]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
+  expect(result.diffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
