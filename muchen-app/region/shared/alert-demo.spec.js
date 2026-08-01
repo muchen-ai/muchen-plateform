@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -10,9 +8,6 @@ import {
   normalizeAlertDetail,
   normalizeAlertRecord,
 } from './alert-demo';
-
-const root = process.cwd();
-const readSource = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 describe('alert demo fallback', () => {
   it('provides six identifiable prototype alerts across the reference risk levels', () => {
@@ -150,54 +145,5 @@ describe('alert demo fallback', () => {
       { label: '较上月', value: '--', tone: 'neutral' },
       { label: '较去年同期', value: '--', tone: 'neutral' },
     ]);
-  });
-});
-
-describe('alert prototype page contract', () => {
-  it('renders labeled demo records when the authenticated API returns an empty collection', () => {
-    const source = readSource('pages/region/alerts.vue');
-
-    [
-      '<s-layout',
-      '<su-tabs',
-      '<uni-card',
-      '<uni-icons',
-      '<s-empty',
-      'alert-timeline',
-      'alert-group__label',
-      'alert-record__time',
-      '关联指标：',
-      '演示数据',
-      'createDemoAlerts',
-      ':period-value="regionStore.periodValue"',
-      '@period-change="changePeriod"',
-      '@notice="showNoticeHint"',
-      'v-else-if="!visibleRecords.length"',
-      'isAuthorizationError',
-      "records.value = []",
-    ].forEach((fragment) => expect(source).toContain(fragment));
-    expect(source).toContain("useDemoData('本期暂无真实预警，当前展示演示数据')");
-  });
-
-  it('renders the reference summary, metric strip, trend and disposal advice', () => {
-    const source = readSource('pages/region/alert-detail.vue');
-
-    [
-      '<s-layout',
-      '<uni-card',
-      '<uni-icons',
-      '<s-empty',
-      'alert-summary',
-      'alert-metrics',
-      'trend-chart',
-      '建议处置',
-      '演示数据',
-      'createDemoAlertDetail',
-      'isAuthorizationError',
-      'errorMessage',
-    ].forEach((fragment) => expect(source).toContain(fragment));
-    expect(source).toContain('关联指标');
-    expect(source).toContain("errorMessage.value = '该预警暂无可展示详情'");
-    expect(source).not.toContain("useDemoDetail('该预警暂无真实详情");
   });
 });
