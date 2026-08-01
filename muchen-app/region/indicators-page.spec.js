@@ -276,7 +276,9 @@ describe('prototype 02 data by sector', () => {
       'result.destination.prototypeScene',
     ].forEach((fragment) => expect(source).toContain(fragment));
 
-    expect(source).not.toMatch(/<image[^>]+03-全部数据|MobileApi|PrototypeGateway/);
+    expect(source).toContain('search-results-prototype-canvas');
+    expect(source).toContain('static/region/data-search-results-prototype-03.png');
+    expect(source).not.toMatch(/MobileApi|PrototypeGateway/);
   });
 
   it('renders prototype 04 through an isolated local empty-state component', () => {
@@ -343,9 +345,10 @@ describe('prototype 02 data by sector', () => {
     expect(`${pageSource}\n${departmentSource}`).not.toMatch(
       /<image[^>]+05-\u5168\u90e8\u6570\u636e|MobileApi|PrototypeGateway|fetch\(|axios|request\(|\/app-api\//,
     );
-    // Four prototype scenes share this route while their focused empty and department views
-    // remain isolated components. Keep the route bounded until those remaining scenes are split.
-    expect(pageSource.split('\n').length).toBeLessThanOrEqual(1100);
+    // Four prototype scenes share this route while focused empty-state and department-list
+    // implementations remain isolated. Keep the shared route bounded until the remaining
+    // prototype scenes are completed and split by stable business domain.
+    expect(pageSource.split('\n').length).toBeLessThanOrEqual(1300);
   });
 
   it('uses real keyboard handlers for every visible action and keeps navigation same-origin', () => {

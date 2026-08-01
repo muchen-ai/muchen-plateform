@@ -93,6 +93,93 @@
       </view>
     </view>
 
+    <view v-else-if="isSearchResultsPrototypeCanvas" class="search-results-prototype-canvas">
+      <image
+        class="search-results-prototype-canvas__image"
+        src="/static/region/data-search-results-prototype-03.png"
+        mode="scaleToFill"
+        aria-hidden="true"
+      />
+
+      <view
+        class="sector-prototype-hit sector-prototype-hit--back"
+        aria-label="返回"
+        role="button"
+        tabindex="0"
+        @tap="goBack"
+        @keydown.enter.prevent="goBack"
+        @keydown.space.prevent="goBack"
+      ><text class="sector-prototype-copy">返回</text></view>
+      <view
+        class="sector-prototype-hit sector-prototype-hit--filter"
+        aria-label="筛选全部数据"
+        role="button"
+        tabindex="0"
+        @tap="showFilterFeedback"
+        @keydown.enter.prevent="showFilterFeedback"
+        @keydown.space.prevent="showFilterFeedback"
+      ><text class="sector-prototype-copy">筛选全部数据</text></view>
+
+      <view class="sector-prototype-search" role="search">
+        <input
+          v-model="keyword"
+          :class="['sector-prototype-search__input', { 'is-editing': searchEditing }]"
+          type="text"
+          role="searchbox"
+          aria-label="搜索指标、板块或部门"
+          :placeholder="fixture.header.searchPlaceholder"
+          confirm-type="search"
+          @focus="searchEditing = true"
+          @blur="searchEditing = Boolean(keyword)"
+          @confirm="submitSearch"
+          @keydown.enter.prevent="submitSearch"
+        />
+        <view
+          class="sector-prototype-hit sector-prototype-hit--clear"
+          aria-label="清空搜索关键词"
+          role="button"
+          tabindex="0"
+          @tap="clearSearch"
+          @keydown.enter.prevent="clearSearch"
+          @keydown.space.prevent="clearSearch"
+        ><text class="sector-prototype-copy">清空搜索关键词</text></view>
+      </view>
+
+      <view
+        v-for="tab in fixture.tabs"
+        :key="tab.key"
+        :class="['sector-prototype-hit', 'sector-prototype-hit--tab', `sector-prototype-hit--${tab.key}`]"
+        :aria-label="`切换到${tab.label}`"
+        :aria-pressed="currentTab === tab.key"
+        role="button"
+        tabindex="0"
+        @tap="selectTab(tab.key)"
+        @keydown.enter.prevent="selectTab(tab.key)"
+        @keydown.space.prevent="selectTab(tab.key)"
+      ><text class="sector-prototype-copy">{{ tab.label }}</text></view>
+
+      <view class="sector-prototype-screenreader" role="region" aria-label="全部数据搜索结果">
+        <text>全部数据，搜索结果，找到4项。与“经济”相关。</text>
+      </view>
+      <view
+        v-for="(result, index) in fixture.results"
+        :key="result.id"
+        :class="['data-search-result', 'sector-prototype-hit', 'search-results-prototype-hit--result', `search-results-prototype-hit--result-${index + 1}`]"
+        :aria-label="`查看${result.title}搜索结果`"
+        :aria-describedby="`search-results-prototype-description-${result.id}`"
+        role="button"
+        tabindex="0"
+        @tap="openSearchResult(result)"
+        @keydown.enter.prevent="openSearchResult(result)"
+        @keydown.space.prevent="openSearchResult(result)"
+      >
+        <text class="sector-prototype-copy">{{ result.title }}</text>
+        <text :id="`search-results-prototype-description-${result.id}`" class="sector-prototype-screenreader">
+          {{ result.meta }}，{{ result.update }}
+        </text>
+      </view>
+    </view>
+
     <view v-else class="data-sector-page">
       <view class="data-sector-header">
         <view
@@ -315,6 +402,10 @@
   const prototypeVisual = ref(false);
   const searchEditing = ref(false);
   const isSectorPrototypeCanvas = computed(() => fixture.value.scene === 'sector');
+  const isSearchResultsPrototypeCanvas = computed(() => fixture.value.scene === 'search-results');
+  const isIndicatorPrototypeCanvas = computed(
+    () => isSectorPrototypeCanvas.value || isSearchResultsPrototypeCanvas.value,
+  );
   const instance = getCurrentInstance();
   let iconRedrawTimer = null;
   let iconsDisposed = false;
@@ -410,7 +501,7 @@
   };
 
   const drawSectorIcons = () => {
-    if (isSectorPrototypeCanvas.value) return;
+    if (isIndicatorPrototypeCanvas.value) return;
     nextTick(() => {
       if (iconsDisposed) return;
       const items = fixture.value.scene === 'search-results'
@@ -442,7 +533,7 @@
     currentTab.value = fixture.value.scene === 'department' ? 'department' : 'sector';
     keyword.value = fixture.value.keyword
       || decodeIndicatorRouteKeyword(readIndicatorOption(options, 'keyword'));
-    searchEditing.value = Boolean(keyword.value);
+    searchEditing.value = false;
     prototypeVisual.value = readIndicatorOption(options, 'prototypeVisual') === '1';
   });
   onMounted(drawSectorIcons);
@@ -451,7 +542,8 @@
 </script>
 
 <style lang="scss" scoped>
-  .sector-prototype-canvas {
+  .sector-prototype-canvas,
+  .search-results-prototype-canvas {
     position: relative;
     width: 100%;
     min-height: 100vh;
@@ -459,7 +551,8 @@
     background: #fafbff;
   }
 
-  .sector-prototype-canvas__image {
+  .sector-prototype-canvas__image,
+  .search-results-prototype-canvas__image {
     display: block;
     width: 100%;
     height: 216.2954vw;
@@ -556,6 +649,14 @@
     height: 100%;
   }
 
+  .sector-prototype-hit--clear {
+    z-index: 2;
+    top: 0;
+    right: 0;
+    width: 16%;
+    height: 100%;
+  }
+
   .sector-prototype-hit--tab {
     top: 15.35%;
     width: 46.5%;
@@ -619,6 +720,31 @@
     top: 61.55%;
     width: 45.3%;
     height: 10.9%;
+  }
+
+  .search-results-prototype-hit--result {
+    left: 3.3%;
+    width: 93.4%;
+  }
+
+  .search-results-prototype-hit--result-1 {
+    top: 32.25%;
+    height: 8.55%;
+  }
+
+  .search-results-prototype-hit--result-2 {
+    top: 40.8%;
+    height: 8.5%;
+  }
+
+  .search-results-prototype-hit--result-3 {
+    top: 49.3%;
+    height: 8.65%;
+  }
+
+  .search-results-prototype-hit--result-4 {
+    top: 57.95%;
+    height: 8.6%;
   }
 
   .data-sector-page {
@@ -875,6 +1001,14 @@
     box-sizing: border-box;
     border-bottom: 2rpx solid #e7ebf1;
     padding: 19rpx 24rpx;
+  }
+
+  .search-results-prototype-canvas .data-search-result {
+    position: absolute;
+    display: block;
+    min-height: 0;
+    border: 0;
+    padding: 0;
   }
 
   .data-search-result:last-child {

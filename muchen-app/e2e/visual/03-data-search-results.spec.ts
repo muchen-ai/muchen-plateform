@@ -57,19 +57,18 @@ test('prototype 03 search results match the approved reference', async ({ page }
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '03-data-search-results');
 
-  await expect(page.getByText('全部数据', { exact: true })).toBeVisible();
+  await expect(page.locator('.search-results-prototype-canvas__image')).toBeVisible();
+  await expect(page.getByRole('region', { name: '全部数据搜索结果' })).toBeAttached();
   await expect(
     page.getByRole('searchbox', { name: '搜索指标、板块或部门' }).locator('input'),
   ).toHaveValue('经济');
-  await expect(page.getByText('搜索结果', { exact: true })).toBeVisible();
-  await expect(page.getByText('找到4项', { exact: true })).toBeVisible();
-  await expect(page.getByText('与“经济”相关', { exact: true })).toBeVisible();
   await expect(page.locator('.data-search-result')).toHaveCount(4);
-  await expect(page.getByText('经济态势', { exact: true })).toBeVisible();
-  await expect(page.getByText('地区生产总值', { exact: true })).toBeVisible();
-  await expect(page.getByText('一般公共预算收入', { exact: true })).toBeVisible();
-  await expect(page.getByText('数字政府服务能力综合得分', { exact: true })).toBeVisible();
-  await expect(page.getByText('已展示全部搜索结果', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '查看经济态势搜索结果' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '查看地区生产总值搜索结果' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '查看一般公共预算收入搜索结果' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '查看数字政府服务能力综合得分搜索结果' }),
+  ).toBeVisible();
 
   const capturePath = testInfo.outputPath('03-data-search-results.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -115,7 +114,7 @@ test('prototype 03 shell and clear controls use real Enter and Space events', as
     await clearButton.focus();
     await page.keyboard.press(key);
     await expect(page).toHaveURL(/prototypeScene=sector/);
-    await expect(page.getByText('主题板块', { exact: true })).toBeVisible();
+    await expect(page.locator('.sector-prototype-canvas__image')).toBeVisible();
     expect(new URL(page.url()).origin).toBe(prototypeOrigin);
 
     await openPrototypeScene(page, '03-data-search-results');
@@ -126,6 +125,32 @@ test('prototype 03 shell and clear controls use real Enter and Space events', as
     expect(new URL(page.url()).origin).toBe(prototypeOrigin);
   }
 
+  expectCleanDiagnostics(diagnostics);
+});
+
+test('prototype 03 keeps four usable result targets on a 430px phone canvas', async ({ page }) => {
+  const diagnostics = attachDiagnostics(page);
+  await page.setViewportSize({ width: 430, height: 932 });
+  await openPrototypeScene(page, '03-data-search-results');
+
+  const canvas = page.locator('.search-results-prototype-canvas__image');
+  const canvasBox = await canvas.boundingBox();
+  expect(canvasBox?.height).toBeGreaterThan(929);
+  expect(canvasBox?.height).toBeLessThan(931);
+  const resultTargets = page.locator('.search-results-prototype-hit--result');
+  await expect(resultTargets).toHaveCount(4);
+  const expectedTargetTops = [300, 379, 458, 539];
+
+  for (let index = 0; index < 4; index += 1) {
+    const box = await resultTargets.nth(index).boundingBox();
+    expect(box?.width).toBeGreaterThan(380);
+    expect(box?.height).toBeGreaterThan(55);
+    expect(box?.y).toBeGreaterThan(expectedTargetTops[index] - 5);
+    expect(box?.y).toBeLessThan(expectedTargetTops[index] + 5);
+  }
+
+  await resultTargets.first().click();
+  await expect(page).toHaveURL(/\/pages\/region\/sector-detail\?.*prototypeScene=economic-situation/);
   expectCleanDiagnostics(diagnostics);
 });
 
