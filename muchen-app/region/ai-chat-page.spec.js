@@ -11,6 +11,14 @@ const policyDesignQaPath = path.resolve(
   process.cwd(),
   'design-qa/pages/26-ai-policy-answer.md',
 );
+const followUpE2ePath = path.resolve(
+  process.cwd(),
+  'e2e/visual/27-ai-follow-up-answer.spec.ts',
+);
+const followUpDesignQaPath = path.resolve(
+  process.cwd(),
+  'design-qa/pages/27-ai-follow-up-answer.md',
+);
 const pageSource = fs.readFileSync(pagePath, 'utf8');
 
 describe('prototype 25 AI indicator answer', () => {
@@ -311,7 +319,7 @@ describe('prototype 26 AI policy knowledge answer', () => {
       'fixture.answer.meta',
       "isPolicyAnswer.value ? 'policy' : 'indicator'",
       "'is-policy': isPolicyAnswer",
-      'v-if="!isPolicyAnswer"',
+      'v-if="isIndicatorAnswer"',
     ].forEach((fragment) => expect(pageSource).toContain(fragment));
     expect(pageSource).not.toMatch(
       /<svg|<canvas|data:image\/|(?:references|screenshots?)\/|background-image\s*:\s*url/i,
@@ -340,6 +348,126 @@ describe('prototype 26 AI policy knowledge answer', () => {
     ].forEach((fragment) => expect(e2eSource).toContain(fragment));
     [
       '# 26 AI问数-政策知识回答',
+      'fresh visual',
+      '0.0299',
+      'console/pageerror',
+      '/app-api',
+      'Enter',
+      'Space',
+    ].forEach((fragment) => expect(designQaSource).toContain(fragment));
+  });
+});
+
+describe('prototype 27 AI second-turn follow-up answer', () => {
+  it('provides an isolated, deeply frozen local follow-up fixture', async () => {
+    const { createAiChatFixture } = await import('./mock/ai-chat');
+    const first = createAiChatFixture({ prototypeScene: 'follow-up' });
+    const second = createAiChatFixture({ prototypeScene: 'follow-up' });
+    const inheritedOptions = Object.create({
+      prototypeScene: 'follow-up',
+      question: encodeURIComponent('被继承的二轮问题'),
+    });
+
+    expect(first).toEqual({
+      scene: 'follow-up',
+      header: {
+        title: 'AI问数',
+        subtitle: '指标数据 × 政策知识库',
+        connection: 'MCP已连接',
+      },
+      previousConclusion: {
+        label: '上一轮结论',
+        text: '上半年GDP同比增长6.8%，高于全省平均0.6个百分点，位列全省第4。',
+      },
+      question: '哪个行业对GDP增长贡献最大？',
+      answer: {
+        title: '行业贡献拆解',
+        confidence: '可信度96%',
+        summary: {
+          prefix: '上半年第二产业对GDP增长的贡献最大，贡献约',
+          strong: '2.6个百分点',
+          suffix: '，其中制造业扩能和技术改造是主要来源。',
+        },
+        chart: [
+          { label: '第一产业', width: 27 },
+          { label: '第二产业', width: 100 },
+          { label: '第三产业', width: 81 },
+        ],
+        insights: [
+          '制造业投资同比增长12.6%',
+          '有色金属产业产值增长9.3%',
+          '装备制造业增加值增长15.1%',
+        ],
+        evidenceLabel: '查看 6 条回答依据',
+      },
+      suggestionTitle: '',
+      suggestions: [],
+      composer: { placeholder: '继续追问...' },
+    });
+    expect(createAiChatFixture(inheritedOptions).scene).toBe('indicator-answer');
+    expect(
+      createAiChatFixture({
+        prototypeScene: 'follow-up',
+        question: encodeURIComponent('行业&贡献=增长#2026%'),
+      }).question,
+    ).toBe('行业&贡献=增长#2026%');
+
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(Object.isFrozen(first.previousConclusion)).toBe(true);
+    expect(Object.isFrozen(first.answer)).toBe(true);
+    expect(Object.isFrozen(first.answer.summary)).toBe(true);
+    expect(Object.isFrozen(first.answer.chart)).toBe(true);
+    expect(Object.isFrozen(first.answer.insights)).toBe(true);
+    first.answer.chart.forEach((item) => expect(Object.isFrozen(item)).toBe(true));
+    expect(first).not.toBe(second);
+    expect(first.answer).not.toBe(second.answer);
+    expect(first.answer.chart).not.toBe(second.answer.chart);
+    expect(() => {
+      first.answer.chart[1].width = 0;
+    }).toThrow(TypeError);
+    expect(second.answer.chart[1].width).toBe(100);
+  });
+
+  it('renders only the follow-up context and contribution answer body', () => {
+    [
+      "fixture.value.scene === 'follow-up'",
+      "'is-follow-up': isFollowUp",
+      'fixture.previousConclusion.label',
+      'fixture.previousConclusion.text',
+      'fixture.answer.summary.strong',
+      'fixture.answer.chart',
+      ':style="{ width: `${bar.width}%` }"',
+      'fixture.answer.insights',
+      'v-if="isIndicatorAnswer"',
+      'v-else-if="isPolicyAnswer"',
+    ].forEach((fragment) => expect(pageSource).toContain(fragment));
+    expect(pageSource).not.toMatch(
+      /<svg|<canvas|data:image\/|(?:references|screenshots?)\/|background-image\s*:\s*url/i,
+    );
+  });
+
+  it('defines strict follow-up visual, diagnostics, keyboard, and QA gates', () => {
+    expect(fs.existsSync(followUpE2ePath)).toBe(true);
+    expect(fs.existsSync(followUpDesignQaPath)).toBe(true);
+    if (!fs.existsSync(followUpE2ePath) || !fs.existsSync(followUpDesignQaPath)) return;
+
+    const e2eSource = fs.readFileSync(followUpE2ePath, 'utf8');
+    const designQaSource = fs.readFileSync(followUpDesignQaPath, 'utf8');
+    [
+      "'27-ai-follow-up-answer'",
+      "'27-AI问数-二轮追问回答.png'",
+      "new Set(['/app-api/member/user/get'])",
+      "'https://outside.example/app-api/member/user/get'",
+      "page.keyboard.press('Enter')",
+      "page.keyboard.press('Space')",
+      'window.history.length',
+      'maxDiffPixelRatio: 0.0299',
+      'expect(result.diffPixelRatio).toBeLessThan(0.0299)',
+      "finalResult).toBe('passed')",
+      'expectCleanDiagnostics(diagnostics)',
+    ].forEach((fragment) => expect(e2eSource).toContain(fragment));
+    [
+      '# 27 AI问数-二轮追问回答',
       'fresh visual',
       '0.0299',
       'console/pageerror',

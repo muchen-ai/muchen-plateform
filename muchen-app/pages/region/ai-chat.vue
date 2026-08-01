@@ -1,16 +1,8 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#fafbff' }">
-    <view class="ai-chat-page" :class="{ 'is-policy': isPolicyAnswer }">
+    <view class="ai-chat-page" :class="{ 'is-policy': isPolicyAnswer, 'is-follow-up': isFollowUp }">
       <header class="ai-chat-header">
-        <view
-          class="ai-chat-header__back"
-          role="button"
-          tabindex="0"
-          aria-label="返回"
-          @tap="goBack"
-          @keydown.enter.stop.prevent="goBack"
-          @keydown.space.stop.prevent="goBack"
-        >
+        <view class="ai-chat-header__back" role="button" tabindex="0" aria-label="返回" @tap="goBack" @keydown.enter.stop.prevent="goBack" @keydown.space.stop.prevent="goBack">
           <uni-icons type="arrowthinleft" size="54" color="#071b3f" />
         </view>
         <view class="ai-chat-heading">
@@ -21,6 +13,10 @@
       </header>
 
       <main class="ai-chat-conversation">
+        <section v-if="isFollowUp" class="ai-chat-previous">
+          <text class="ai-chat-previous__label">{{ fixture.previousConclusion.label }}</text>
+          <text class="ai-chat-previous__text">{{ fixture.previousConclusion.text }}</text>
+        </section>
         <section class="ai-chat-question">
           <text class="ai-chat-question__bubble">{{ fixture.question }}</text>
           <view class="ai-chat-question__avatar" aria-hidden="true">
@@ -58,7 +54,7 @@
               <text class="ai-chat-card__confidence">{{ fixture.answer.confidence }}</text>
             </view>
 
-            <template v-if="!isPolicyAnswer">
+            <template v-if="isIndicatorAnswer">
             <view class="ai-chat-summary">
               <text class="ai-chat-summary__line"
                 >{{ fixture.answer.summary.prefix
@@ -134,7 +130,7 @@
             </view>
             </template>
 
-            <template v-else>
+            <template v-else-if="isPolicyAnswer">
               <text class="ai-chat-policy-intro">{{ fixture.answer.introduction }}</text>
               <view class="ai-chat-policy-requirements">
                 <view
@@ -155,15 +151,20 @@
               </view>
             </template>
 
-            <view
-              class="ai-chat-evidence"
-              role="button"
-              tabindex="0"
-              aria-label="查看回答依据"
-              @tap="openEvidence"
-              @keydown.enter.stop.prevent="openEvidence"
-              @keydown.space.stop.prevent="openEvidence"
-            >
+            <template v-else>
+              <text class="ai-chat-follow-summary">{{ fixture.answer.summary.prefix }}<text class="ai-chat-follow-summary__strong">{{ fixture.answer.summary.strong }}</text>{{ fixture.answer.summary.suffix }}</text>
+              <view class="ai-chat-follow-chart" aria-label="三次产业贡献对比">
+                <view class="ai-chat-follow-chart__grid"><view v-for="line in 5" :key="line" :style="{ left: `${(line - 1) * 25}%` }"></view></view>
+                <view v-for="bar in fixture.answer.chart" :key="bar.label" class="ai-chat-follow-chart__row">
+                  <text>{{ bar.label }}</text><view class="ai-chat-follow-chart__track"><view class="ai-chat-follow-chart__bar" :style="{ width: `${bar.width}%` }"></view></view>
+                </view>
+              </view>
+              <view class="ai-chat-follow-insights">
+                <text v-for="insight in fixture.answer.insights" :key="insight"><text class="ai-chat-insight__bullet">•</text> {{ insight }}</text>
+              </view>
+            </template>
+
+            <view class="ai-chat-evidence" role="button" tabindex="0" aria-label="查看回答依据" @tap="openEvidence" @keydown.enter.stop.prevent="openEvidence" @keydown.space.stop.prevent="openEvidence">
               <view class="ai-chat-evidence__label">
                 <text class="cicon-file-text-o" aria-hidden="true"></text>
                 <text>{{ fixture.answer.evidenceLabel }}</text>
@@ -173,19 +174,9 @@
           </article>
         </section>
 
-        <section v-if="!isPolicyAnswer" class="ai-chat-suggestions">
+        <section v-if="isIndicatorAnswer" class="ai-chat-suggestions">
           <text class="ai-chat-suggestions__title">{{ fixture.suggestionTitle }}</text>
-          <view
-            v-for="suggestion in fixture.suggestions"
-            :key="suggestion.id"
-            class="ai-chat-suggestion"
-            role="button"
-            tabindex="0"
-            :aria-label="`继续追问：${suggestion.label}`"
-            @tap="openFollowUp(suggestion.label)"
-            @keydown.enter.stop.prevent="openFollowUp(suggestion.label)"
-            @keydown.space.stop.prevent="openFollowUp(suggestion.label)"
-          >
+          <view v-for="suggestion in fixture.suggestions" :key="suggestion.id" class="ai-chat-suggestion" role="button" tabindex="0" :aria-label="`继续追问：${suggestion.label}`" @tap="openFollowUp(suggestion.label)" @keydown.enter.stop.prevent="openFollowUp(suggestion.label)" @keydown.space.stop.prevent="openFollowUp(suggestion.label)">
             <text>{{ suggestion.label }}</text>
             <uni-icons type="arrowthinright" size="36" color="#2462ed" />
           </view>
@@ -193,25 +184,8 @@
       </main>
 
       <footer class="ai-chat-composer">
-        <input
-          v-model="followUpQuestion"
-          class="ai-chat-composer__input"
-          :placeholder="fixture.composer.placeholder"
-          placeholder-class="ai-chat-composer__placeholder"
-          aria-label="继续追问"
-          :maxlength="200"
-          confirm-type="send"
-          @confirm="submitFollowUp"
-        />
-        <view
-          class="ai-chat-composer__send"
-          role="button"
-          tabindex="0"
-          aria-label="发送追问"
-          @tap="submitFollowUp"
-          @keydown.enter.stop.prevent="submitFollowUp"
-          @keydown.space.stop.prevent="submitFollowUp"
-        >
+        <input v-model="followUpQuestion" class="ai-chat-composer__input" :placeholder="fixture.composer.placeholder" placeholder-class="ai-chat-composer__placeholder" aria-label="继续追问" :maxlength="200" confirm-type="send" @confirm="submitFollowUp" />
+        <view class="ai-chat-composer__send" role="button" tabindex="0" aria-label="发送追问" @tap="submitFollowUp" @keydown.enter.stop.prevent="submitFollowUp" @keydown.space.stop.prevent="submitFollowUp">
           <uni-icons type="paperplane-filled" size="52" color="#ffffff" />
         </view>
       </footer>
@@ -232,9 +206,12 @@
   const PLOT_HEIGHT = 204;
   const fixture = ref(createAiChatFixture());
   const followUpQuestion = ref('');
+  const isIndicatorAnswer = computed(() => fixture.value.scene === 'indicator-answer');
   const isPolicyAnswer = computed(() => fixture.value.scene === 'policy-answer');
+  const isFollowUp = computed(() => fixture.value.scene === 'follow-up');
 
   const chartPoints = computed(() => {
+    if (!isIndicatorAnswer.value) return [];
     const { labels, values } = fixture.value.answer.chart;
     return values.map((value, index) => {
       const x = (index / (values.length - 1)) * PLOT_WIDTH;
@@ -792,4 +769,22 @@
   .ai-chat-policy-meta { display: flex; flex-direction: column; margin-top: 14.5rpx; color: #7f8793; font-size: 15.5rpx; line-height: 27rpx; transform: translate(-1rpx, -1rpx); }
   .is-policy .ai-chat-evidence { margin-top: 11.5rpx; }
   .is-policy .ai-chat-composer { top: 1065.5rpx; }
+  .is-follow-up .ai-chat-conversation { padding-top: 30rpx; }
+  .is-follow-up .ai-chat-question__bubble { padding: 0 25rpx 0 24rpx; }
+  .ai-chat-previous { display: flex; width: 560rpx; height: 144rpx; box-sizing: border-box; flex-direction: column; margin: 0 0 25rpx 95rpx; padding: 29rpx 23rpx 0; border: 2rpx solid #d7e2f1; border-radius: 19rpx; background: #f3f7ff; box-shadow: 0 7rpx 23rpx rgba(37, 58, 91, 0.04); }
+  .ai-chat-previous__label { display: flex; width: 99rpx; height: 28rpx; align-items: center; justify-content: center; border-radius: 15rpx; background: #e9f1ff; color: #2462ed; font-size: 16rpx; font-weight: 800; line-height: 28rpx; }
+  .ai-chat-previous__text { margin-top: 7rpx; color: #4f5d76; font-size: 18rpx; line-height: 31rpx; }
+  .is-follow-up .ai-chat-card { height: 660rpx; }
+  .ai-chat-follow-summary { display: block; margin-top: 17rpx; color: #54627a; font-size: 19.5rpx; line-height: 32rpx; }
+  .ai-chat-follow-summary__strong { color: #245ee7; font-size: 20rpx; font-weight: 800; }
+  .ai-chat-follow-chart { position: relative; display: flex; height: 278rpx; flex-direction: column; justify-content: space-around; margin: 15rpx 0 0 8rpx; }
+  .ai-chat-follow-chart__grid { position: absolute; left: 136rpx; top: 0; width: 438rpx; height: 100%; }
+  .ai-chat-follow-chart__grid > view { position: absolute; top: 0; height: 100%; border-left: 2rpx dashed #dce3ee; }
+  .ai-chat-follow-chart__row { position: relative; z-index: 1; display: flex; height: 78rpx; align-items: center; color: #657187; font-size: 19rpx; }
+  .ai-chat-follow-chart__row > text { width: 136rpx; box-sizing: border-box; padding-right: 16rpx; text-align: right; }
+  .ai-chat-follow-chart__track { width: 438rpx; height: 73rpx; }
+  .ai-chat-follow-chart__bar { height: 73rpx; border-radius: 0 8rpx 8rpx 0; background: #2b62eb; }
+  .ai-chat-follow-insights { display: flex; flex-direction: column; margin: 17rpx 0 0 10rpx; color: #5a6780; font-size: 17.5rpx; line-height: 32rpx; }
+  .is-follow-up .ai-chat-evidence { margin-top: 19rpx; }
+  .is-follow-up .ai-chat-composer { top: 1236rpx; }
 </style>

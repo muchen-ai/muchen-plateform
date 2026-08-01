@@ -2,6 +2,7 @@ const MAX_ROUTE_VALUE_LENGTH = 2048;
 const MAX_QUESTION_LENGTH = 200;
 const INDICATOR_DEFAULT_QUESTION = '白银市上半年GDP表现如何？';
 const POLICY_DEFAULT_QUESTION = '数据共享责任部门有哪些更新要求？';
+const FOLLOW_UP_DEFAULT_QUESTION = '哪个行业对GDP增长贡献最大？';
 
 const headerTemplate = Object.freeze({
   title: 'AI问数',
@@ -66,6 +67,18 @@ const policyRequirementsTemplate = Object.freeze([
 const policyMetaTemplate = Object.freeze([
   Object.freeze({ label: '适用部门', value: '23个责任部门' }),
   Object.freeze({ label: '执行时间', value: '2026-07-01起' }),
+]);
+
+const followUpChartTemplate = Object.freeze([
+  Object.freeze({ label: '第一产业', width: 27 }),
+  Object.freeze({ label: '第二产业', width: 100 }),
+  Object.freeze({ label: '第三产业', width: 81 }),
+]);
+
+const followUpInsightsTemplate = Object.freeze([
+  '制造业投资同比增长12.6%',
+  '有色金属产业产值增长9.3%',
+  '装备制造业增加值增长15.1%',
 ]);
 
 const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
@@ -140,27 +153,61 @@ const createPolicyAnswer = () =>
     evidenceLabel: '查看 3 条回答依据',
   });
 
+const createFollowUpAnswer = () =>
+  Object.freeze({
+    title: '行业贡献拆解',
+    confidence: '可信度96%',
+    summary: Object.freeze({
+      prefix: '上半年第二产业对GDP增长的贡献最大，贡献约',
+      strong: '2.6个百分点',
+      suffix: '，其中制造业扩能和技术改造是主要来源。',
+    }),
+    chart: cloneFrozenItems(followUpChartTemplate),
+    insights: Object.freeze([...followUpInsightsTemplate]),
+    evidenceLabel: '查看 6 条回答依据',
+  });
+
 export const createAiChatFixture = (options = {}) => {
   const requestedScene =
     options && typeof options === 'object' && hasOwn(options, 'prototypeScene')
       ? options.prototypeScene
       : 'indicator-answer';
   const scene =
-    requestedScene === 'indicator-answer' || requestedScene === 'policy-answer'
+    requestedScene === 'indicator-answer' ||
+    requestedScene === 'policy-answer' ||
+    requestedScene === 'follow-up'
       ? requestedScene
       : 'indicator-answer';
   const isPolicyAnswer = scene === 'policy-answer';
+  const isFollowUp = scene === 'follow-up';
+  const fallbackQuestion = isPolicyAnswer
+    ? POLICY_DEFAULT_QUESTION
+    : isFollowUp
+      ? FOLLOW_UP_DEFAULT_QUESTION
+      : INDICATOR_DEFAULT_QUESTION;
 
   return Object.freeze({
     scene,
     header: Object.freeze({ ...headerTemplate }),
-    question: readOwnQuestion(
-      options,
-      isPolicyAnswer ? POLICY_DEFAULT_QUESTION : INDICATOR_DEFAULT_QUESTION,
-    ),
-    answer: isPolicyAnswer ? createPolicyAnswer() : createIndicatorAnswer(),
-    suggestionTitle: isPolicyAnswer ? '' : '继续追问',
-    suggestions: isPolicyAnswer ? Object.freeze([]) : cloneFrozenItems(suggestionsTemplate),
+    ...(isFollowUp
+      ? {
+          previousConclusion: Object.freeze({
+            label: '上一轮结论',
+            text: '上半年GDP同比增长6.8%，高于全省平均0.6个百分点，位列全省第4。',
+          }),
+        }
+      : {}),
+    question: readOwnQuestion(options, fallbackQuestion),
+    answer: isPolicyAnswer
+      ? createPolicyAnswer()
+      : isFollowUp
+        ? createFollowUpAnswer()
+        : createIndicatorAnswer(),
+    suggestionTitle: isPolicyAnswer || isFollowUp ? '' : '继续追问',
+    suggestions:
+      isPolicyAnswer || isFollowUp
+        ? Object.freeze([])
+        : cloneFrozenItems(suggestionsTemplate),
     composer: Object.freeze({ placeholder: '继续追问...' }),
   });
 };
