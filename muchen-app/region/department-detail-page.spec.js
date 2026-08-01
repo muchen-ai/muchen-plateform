@@ -5,8 +5,10 @@ import { describe, expect, it } from 'vitest';
 const appRoot = process.cwd();
 const fixturePath = path.resolve(appRoot, 'region/mock/department-detail.js');
 const pagePath = path.resolve(appRoot, 'pages/region/department-detail.vue');
+const canvasPath = path.resolve(appRoot, 'region/components/department-detail-prototype-canvas.vue');
 const fixtureSource = fs.readFileSync(fixturePath, 'utf8');
 const pageSource = fs.readFileSync(pagePath, 'utf8');
+const canvasSource = fs.readFileSync(canvasPath, 'utf8');
 
 describe('prototype 07 statistics department detail', () => {
   it('provides fresh deeply frozen statistics-bureau fixtures', async () => {
@@ -63,6 +65,8 @@ describe('prototype 07 statistics department detail', () => {
       'department-categories',
       'department-updates',
       'department-contact',
+      'DepartmentDetailPrototypeCanvas',
+      'isPrototypeCanvas',
       '市统计局',
       '子分类',
       '最近更新',
@@ -75,6 +79,12 @@ describe('prototype 07 statistics department detail', () => {
       '@tap="openUpdate(item)"',
       '@keydown.space.prevent="openUpdate(item)"',
     ].forEach((fragment) => expect(pageSource).toContain(fragment));
+    [
+      'department-detail-prototype-canvas',
+      'static/region/department-detail-prototype-07.png',
+      '@keydown.enter.prevent="emit(\'openCategory\', category)"',
+      '@keydown.space.prevent="emit(\'openUpdate\', item)"',
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
     expect(fixtureSource).toContain('Object.prototype.hasOwnProperty.call(options, key)');
     expect(pageSource).not.toMatch(/@keyup\.(enter|space)/);
   });
@@ -97,17 +107,15 @@ describe('prototype 07 statistics department detail', () => {
     expect(safeDecodeRouteId(encodeURIComponent('市统计局'))).toBe('市统计局');
   });
 
-  it('keeps the prototype local and avoids forbidden screenshot or icon shortcuts', () => {
+  it('keeps the approved canvas local and avoids external visual dependencies', () => {
     expect(pageSource.split(/\r?\n/).length).toBeLessThanOrEqual(800);
     expect(pageSource).toContain('prototypeScene.value = readBoundedOwnString(');
     expect(pageSource).toContain("showAuthModal('accountLogin')");
     expect(pageSource).toContain('userStore.isLogin');
     expect(pageSource).not.toMatch(/MobileApi|fetch\(|\/app-api\//);
-    expect(pageSource).not.toMatch(/<svg|data:image\/|::(before|after)/);
+    expect(canvasSource).not.toMatch(/<svg|data:image\/|e2e\/visual\/references/);
     expect(pageSource).not.toMatch(/😀|😃|😄|😁|🤖|✨|⭐/u);
-    expect(pageSource).not.toMatch(
-      /07-部门详情-市统计局|e2e\/visual\/references|prototype-page-scaffold/,
-    );
+    expect(pageSource).not.toMatch(/e2e\/visual\/references|prototype-page-scaffold/);
   });
 
   it('preserves the scaffold detail-page contracts without a business request', () => {

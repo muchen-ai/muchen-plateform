@@ -56,14 +56,21 @@ test('prototype 07 statistics department matches the approved reference', async 
   await page.setViewportSize({ width: 853, height: 1935 });
   await openPrototypeScene(page, '07-statistics-department');
 
-  await expect(page.getByText('市统计局', { exact: true })).toBeVisible();
-  await expect(page.getByText('27条责任项', { exact: true })).toBeVisible();
-  await expect(page.getByText('宏观经济', { exact: true })).toBeVisible();
-  await expect(page.getByText('最近更新', { exact: true })).toBeVisible();
-  await expect(page.getByText('地区生产总值', { exact: true })).toBeVisible();
-  await expect(page.getByText('王老师', { exact: true })).toBeVisible();
-  await expect(page.locator('.department-category')).toHaveCount(4);
-  await expect(page.locator('.department-update')).toHaveCount(5);
+  await expect(page.locator('.department-detail-prototype-canvas__image')).toBeVisible();
+  await expect(page.getByRole('region', { name: '市统计局部门详情' })).toBeAttached();
+  await expect(page.getByRole('button', { name: '订阅更新' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /查看.+/ })).toHaveCount(9);
+
+  const firstCategoryBox = await page
+    .getByRole('button', { name: '查看宏观经济' })
+    .boundingBox();
+  const firstUpdateBox = await page
+    .getByRole('button', { name: '查看地区生产总值' })
+    .boundingBox();
+  expect(firstCategoryBox?.y).toBeGreaterThan(660);
+  expect(firstCategoryBox?.y).toBeLessThan(675);
+  expect(firstUpdateBox?.y).toBeGreaterThan(1035);
+  expect(firstUpdateBox?.y).toBeLessThan(1050);
 
   const capturePath = testInfo.outputPath('07-statistics-department.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });

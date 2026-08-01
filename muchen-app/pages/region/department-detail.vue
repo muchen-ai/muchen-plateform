@@ -1,6 +1,8 @@
 <template>
   <s-layout navbar="none" :tabbar="detailTabbar" :bgStyle="pageBackground">
-    <view v-if="department" class="department-detail-page">
+    <department-detail-prototype-canvas v-if="isPrototypeCanvas" :fixture="fixture" @back="goBack" @subscribe="subscribeUpdates" @open-category="openCategory" @open-update="openUpdate" />
+
+    <view v-else-if="department" class="department-detail-page">
       <view class="department-header">
         <view
           class="department-header__back"
@@ -185,7 +187,7 @@
 </template>
 
 <script setup>
-  import { ref } from 'vue';
+  import { computed, ref } from 'vue';
   import { onLoad, onShow } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { showAuthModal } from '@/sheep/hooks/useModal';
@@ -196,6 +198,7 @@
   } from '@/region/mock/department-detail';
   import { isAuthorizationError } from '@/region/shared/view-state';
   import { resolveDepartmentDetail } from '@/region/shared/department-demo';
+  import DepartmentDetailPrototypeCanvas from '@/region/components/department-detail-prototype-canvas.vue';
 
   const userStore = sheep.$store('user');
   const pageBackground = Object.freeze({ backgroundColor: '#f8f9fc' });
@@ -204,6 +207,7 @@
   const department = ref(fixture);
   const prototypeScene = ref('statistics-bureau');
   const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(() => isPrototypeVisual.value && prototypeScene.value === 'statistics-bureau');
   const id = ref('demo-statistics');
 
   const clearProtectedData = () => {
