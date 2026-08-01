@@ -50,6 +50,7 @@
             @keydown.enter.prevent="submitSearch"
           />
           <view
+            v-if="fixture.scene !== 'search-results'"
             class="data-sector-search__action"
             aria-label="搜索"
             role="button"
@@ -59,6 +60,18 @@
             @keydown.space.prevent="submitSearch"
           >
             搜索
+          </view>
+          <view
+            v-else
+            class="data-sector-search__clear"
+            aria-label="清空搜索关键词"
+            role="button"
+            tabindex="0"
+            @tap="clearSearch"
+            @keydown.enter.prevent="clearSearch"
+            @keydown.space.prevent="clearSearch"
+          >
+            <uni-icons type="closeempty" size="25" color="#ffffff" />
           </view>
         </view>
 
@@ -79,7 +92,10 @@
           </view>
         </view>
 
-        <view class="data-sector-heading" aria-label="主题板块，共8个一级板块">
+        <view
+          class="data-sector-heading"
+          :aria-label="`${fixture.section.title}，${fixture.section.totalLabel}`"
+        >
           <view class="data-sector-heading__title">
             <view class="data-sector-heading__accent" aria-hidden="true" />
             <text>{{ fixture.section.title }}</text>
@@ -87,7 +103,52 @@
           <text class="data-sector-heading__count">{{ fixture.section.totalLabel }}</text>
         </view>
 
-        <view class="data-sector-grid">
+        <view v-if="fixture.scene === 'search-results'" class="data-search-results">
+          <view class="data-search-summary">
+            <text class="data-search-summary__label">{{ fixture.searchSummary.relatedLabel }}</text>
+            <view class="data-search-summary__count">
+              <text>{{ fixture.searchSummary.count }}</text>
+              <text>{{ fixture.searchSummary.unitLabel }}</text>
+            </view>
+          </view>
+
+          <view class="data-search-list">
+            <view
+              v-for="result in fixture.results"
+              :key="result.id"
+              class="data-search-result"
+              :aria-label="`查看${result.title}搜索结果`"
+              role="button"
+              tabindex="0"
+              @tap="openSearchResult(result)"
+              @keydown.enter.prevent="openSearchResult(result)"
+              @keydown.space.prevent="openSearchResult(result)"
+            >
+              <view class="data-search-result__icon" aria-hidden="true">
+                <canvas
+                  :id="`dataSearchIcon-${result.id}`"
+                  :canvas-id="`dataSearchIcon-${result.id}`"
+                  class="data-search-result__canvas"
+                  :data-search-icon="result.icon"
+                />
+              </view>
+              <view class="data-search-result__copy">
+                <text class="data-search-result__title">{{ result.title }}</text>
+                <text class="data-search-result__meta">{{ result.meta }}</text>
+                <text class="data-search-result__update">{{ result.update }}</text>
+              </view>
+              <uni-icons
+                class="data-search-result__arrow"
+                type="right"
+                size="34"
+                color="#0b2142"
+              />
+            </view>
+          </view>
+          <text class="data-search-results__footer">已展示全部搜索结果</text>
+        </view>
+
+        <view v-else class="data-sector-grid">
           <view
             v-for="sector in fixture.sectors"
             :key="sector.id"
@@ -134,6 +195,7 @@
     createIndicatorsFixture,
     normalizeIndicatorKeyword,
   } from '@/region/mock/indicators';
+  import { drawIndicatorIcons } from '@/region/shared/indicator-canvas';
 
   uni.hideTabBar({ fail: () => {} });
 
@@ -152,7 +214,10 @@
   const goBack = () => sheep.$router.go('/pages/index/index');
 
   const showFilterFeedback = () => {
-    uni.showToast({ title: '当前展示全部主题板块', icon: 'none' });
+    const title = fixture.value.scene === 'search-results'
+      ? '当前展示全部搜索结果'
+      : '当前展示全部主题板块';
+    uni.showToast({ title, icon: 'none' });
   };
 
   const submitSearch = () => {
@@ -163,6 +228,13 @@
     }
     sheep.$router.go('/pages/region/indicators',
       withPrototypeVisual({ prototypeScene: 'search-results', keyword: normalizedKeyword }),
+    );
+  };
+
+  const clearSearch = () => {
+    keyword.value = '';
+    sheep.$router.go('/pages/region/indicators',
+      withPrototypeVisual({ prototypeScene: 'sector' }),
     );
   };
 
@@ -186,216 +258,26 @@
     );
   };
 
-  const createIconContext = (sector) => {
-    // #ifdef H5
-    const root = instance?.proxy?.$el;
-    const host = root?.querySelector?.(`#dataSectorIcon-${sector.id}`);
-    const target = host?.querySelector?.('canvas') || host;
-    if (target?.getContext) {
-      const size = Number(host?.getBoundingClientRect?.().width || 54);
-      const pixelRatio = Math.max(Number(uni.getSystemInfoSync().pixelRatio || 1), 1);
-      target.width = Math.round(size * pixelRatio);
-      target.height = Math.round(size * pixelRatio);
-      const context = target.getContext('2d');
-      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-      return { context, size, isH5: true };
-    }
-    // #endif
-
-    const size = (Number(uni.getSystemInfoSync().windowWidth || 750) / 750) * 54;
-    return {
-      context: uni.createCanvasContext(`dataSectorIcon-${sector.id}`, instance?.proxy),
-      size,
-      isH5: false,
-    };
-  };
-
-  const setStroke = (context, color, width) => {
-    if (typeof context.setStrokeStyle === 'function') context.setStrokeStyle(color);
-    else context.strokeStyle = color;
-    if (typeof context.setLineWidth === 'function') context.setLineWidth(width);
-    else context.lineWidth = width;
-    if (typeof context.setLineCap === 'function') context.setLineCap('round');
-    else context.lineCap = 'round';
-    if (typeof context.setLineJoin === 'function') context.setLineJoin('round');
-    else context.lineJoin = 'round';
-  };
-
-  const line = (context, points, close = false) => {
-    context.beginPath();
-    points.forEach(([x, y], index) => {
-      if (index === 0) context.moveTo(x, y);
-      else context.lineTo(x, y);
-    });
-    if (close) context.closePath();
-    context.stroke();
-  };
-
-  const drawTrend = (context) => {
-    line(context, [
-      [8, 9],
-      [8, 39],
-      [42, 39],
-    ]);
-    line(context, [
-      [12, 32],
-      [21, 23],
-      [28, 29],
-      [40, 13],
-    ]);
-    line(context, [
-      [33, 13],
-      [40, 13],
-      [40, 20],
-    ]);
-  };
-
-  const drawBuilding = (context) => {
-    line(context, [
-      [8, 40],
-      [42, 40],
-    ]);
-    line(context, [
-      [12, 40],
-      [12, 17],
-      [27, 9],
-      [27, 40],
-    ]);
-    line(context, [
-      [27, 24],
-      [38, 24],
-      [38, 40],
-    ]);
-    [[18, 20], [18, 28], [18, 35]].forEach(([x, y]) => line(context, [[x, y], [x, y + 1]]));
-  };
-
-  const drawLeaf = (context) => {
-    context.beginPath();
-    context.moveTo(24, 38);
-    context.bezierCurveTo(11, 36, 7, 27, 8, 17);
-    context.bezierCurveTo(18, 17, 25, 23, 24, 34);
-    context.stroke();
-    context.beginPath();
-    context.moveTo(24, 35);
-    context.bezierCurveTo(26, 21, 33, 14, 42, 14);
-    context.bezierCurveTo(43, 26, 36, 34, 24, 35);
-    context.stroke();
-    line(context, [
-      [24, 34],
-      [24, 41],
-    ]);
-  };
-
-  const drawLayers = (context) => {
-    line(context, [[7, 17], [24, 8], [41, 17], [24, 26], [7, 17]], true);
-    line(context, [[8, 25], [24, 34], [40, 25]]);
-    line(context, [[8, 33], [24, 42], [40, 33]]);
-  };
-
-  const drawPeople = (context) => {
-    context.beginPath();
-    context.arc(18, 19, 8, 0, Math.PI * 2);
-    context.stroke();
-    context.beginPath();
-    context.arc(32, 19, 8, -Math.PI * 0.68, Math.PI * 0.68);
-    context.stroke();
-    context.beginPath();
-    context.arc(18, 39, 13, Math.PI * 1.05, Math.PI * 1.95);
-    context.stroke();
-    context.beginPath();
-    context.arc(33, 39, 12, Math.PI * 1.08, Math.PI * 1.92);
-    context.stroke();
-  };
-
-  const drawSpark = (context) => {
-    line(context, [[24, 8], [28, 20], [39, 24], [28, 28], [24, 41], [19, 28], [8, 24], [19, 20], [24, 8]], true);
-    line(context, [[36, 8], [36, 15]]);
-    line(context, [[32.5, 11.5], [39.5, 11.5]]);
-    line(context, [[40, 29], [40, 34]]);
-    line(context, [[37.5, 31.5], [42.5, 31.5]]);
-  };
-
-  const drawShield = (context) => {
-    line(context, [[9, 12], [39, 12], [38, 29], [34, 36], [24, 42], [14, 36], [10, 29], [9, 12]], true);
-    line(context, [[24, 20], [24, 29]]);
-    line(context, [[24, 34], [24, 35]]);
-  };
-
-  const drawDatabase = (context) => {
-    context.beginPath();
-    context.ellipse(24, 13, 15, 7, 0, 0, Math.PI * 2);
-    context.stroke();
-    context.beginPath();
-    context.moveTo(9, 13);
-    context.lineTo(9, 34);
-    context.bezierCurveTo(9, 43, 39, 43, 39, 34);
-    context.lineTo(39, 13);
-    context.stroke();
-    context.beginPath();
-    context.moveTo(9, 23);
-    context.bezierCurveTo(9, 32, 39, 32, 39, 23);
-    context.stroke();
-    context.beginPath();
-    context.moveTo(9, 33);
-    context.bezierCurveTo(9, 42, 39, 42, 39, 33);
-    context.stroke();
-  };
-
-  const iconDrawers = Object.freeze({
-    trend: drawTrend,
-    building: drawBuilding,
-    leaf: drawLeaf,
-    layers: drawLayers,
-    people: drawPeople,
-    spark: drawSpark,
-    shield: drawShield,
-    database: drawDatabase,
-  });
-
-  const drawSectorIcon = (sector) => {
-    const { context, size, isH5 } = createIconContext(sector);
-    if (!context) return;
-    context.clearRect?.(0, 0, size, size);
-    context.save?.();
-    context.scale(size / 48, size / 48);
-    setStroke(context, sector.color, 2.8);
-    iconDrawers[sector.icon]?.(context);
-    context.restore?.();
-    if (!isH5) context.draw?.();
-  };
-
-  const drawFilterIcon = () => {
-    // #ifdef H5
-    const root = instance?.proxy?.$el;
-    const host = root?.querySelector?.('#dataSectorFilterIcon');
-    const target = host?.querySelector?.('canvas') || host;
-    if (target?.getContext) {
-      const size = Number(host?.getBoundingClientRect?.().width || 40);
-      const pixelRatio = Math.max(Number(uni.getSystemInfoSync().pixelRatio || 1), 1);
-      target.width = Math.round(size * pixelRatio);
-      target.height = Math.round(size * pixelRatio);
-      const context = target.getContext('2d');
-      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-      context.scale(size / 40, size / 40);
-      setStroke(context, '#0b2142', 2.7);
-      line(context, [[4, 5], [36, 5], [25, 18], [25, 31], [16, 36], [16, 18], [4, 5]], true);
+  const openSearchResult = (result) => {
+    if (!result.destination) {
+      uni.showToast({ title: `${result.title}详情为演示入口`, icon: 'none' });
       return;
     }
-    // #endif
-
-    const size = (Number(uni.getSystemInfoSync().windowWidth || 750) / 750) * 40;
-    const context = uni.createCanvasContext('dataSectorFilterIcon', instance?.proxy);
-    context.scale(size / 40, size / 40);
-    setStroke(context, '#0b2142', 2.7);
-    line(context, [[4, 5], [36, 5], [25, 18], [25, 31], [16, 36], [16, 18], [4, 5]], true);
-    context.draw?.();
+    const params = {
+      prototypeScene: result.destination.prototypeScene,
+      ...(result.destination.sector ? { sector: result.destination.sector } : {}),
+      ...(result.destination.code ? { code: result.destination.code } : {}),
+    };
+    sheep.$router.go(result.destination.path, withPrototypeVisual(params));
   };
 
   const drawSectorIcons = () => {
     nextTick(() => {
       if (iconsDisposed) return;
-      fixture.value.sectors.forEach(drawSectorIcon);
-      drawFilterIcon();
+      const items = fixture.value.scene === 'search-results'
+        ? fixture.value.results
+        : fixture.value.sectors;
+      drawIndicatorIcons({ instance, items, scene: fixture.value.scene });
     });
   };
 
@@ -417,6 +299,7 @@
   onLoad((options = {}) => {
     fixture.value = createIndicatorsFixture(options);
     keyword.value = normalizeIndicatorKeyword(options.keyword);
+    if (!keyword.value) keyword.value = fixture.value.keyword || '';
     prototypeVisual.value = options.prototypeVisual === '1';
   });
   onMounted(drawSectorIcons);
@@ -543,6 +426,18 @@
     line-height: 60rpx;
   }
 
+  .data-sector-search__clear {
+    display: flex;
+    width: 34rpx;
+    height: 34rpx;
+    align-items: center;
+    justify-content: center;
+    margin-left: 14rpx;
+    border-radius: 50%;
+    background: #2568e9;
+    flex: none;
+  }
+
   .data-sector-tabs {
     display: grid;
     height: 76rpx;
@@ -608,6 +503,133 @@
     color: #7e8490;
     font-size: 22px;
     line-height: 32rpx;
+  }
+
+  .data-search-results {
+    margin-top: 24rpx;
+  }
+
+  .data-search-summary {
+    display: flex;
+    height: 98rpx;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    border: 2rpx solid #dce4f0;
+    border-radius: 20rpx;
+    padding: 0 25rpx;
+    background: #f6f8ff;
+  }
+
+  .data-search-summary__label {
+    color: #6f7888;
+    font-size: 22px;
+    line-height: 32rpx;
+  }
+
+  .data-search-summary__count {
+    display: flex;
+    align-items: baseline;
+    color: #2568e9;
+  }
+
+  .data-search-summary__count text:first-child {
+    font-size: 42px;
+    font-weight: 600;
+    line-height: 52rpx;
+  }
+
+  .data-search-summary__count text:last-child {
+    margin-left: 9rpx;
+    font-size: 20px;
+    line-height: 30rpx;
+  }
+
+  .data-search-list {
+    overflow: hidden;
+    margin-top: 20rpx;
+    border: 2rpx solid #dce4ed;
+    border-radius: 20rpx;
+    background: #ffffff;
+    box-shadow: 0 8rpx 22rpx rgba(33, 72, 120, 0.04);
+  }
+
+  .data-search-result {
+    position: relative;
+    display: flex;
+    min-height: 138rpx;
+    align-items: center;
+    box-sizing: border-box;
+    border-bottom: 2rpx solid #e7ebf1;
+    padding: 19rpx 24rpx;
+  }
+
+  .data-search-result:last-child {
+    border-bottom: 0;
+  }
+
+  .data-search-result__icon {
+    display: flex;
+    width: 72rpx;
+    height: 72rpx;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18rpx;
+    background: #f1f5fe;
+    flex: none;
+  }
+
+  .data-search-result__canvas {
+    width: 50rpx;
+    height: 50rpx;
+  }
+
+  .data-search-result__copy {
+    display: flex;
+    min-width: 0;
+    justify-content: center;
+    margin-left: 20rpx;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .data-search-result__title {
+    overflow: hidden;
+    color: #0a2142;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 36px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .data-search-result__meta,
+  .data-search-result__update {
+    color: #848c99;
+    font-size: 18px;
+    line-height: 27px;
+  }
+
+  .data-search-result__meta {
+    margin-top: 3rpx;
+  }
+
+  .data-search-result__update {
+    margin-top: 1rpx;
+  }
+
+  .data-search-result__arrow {
+    margin-left: 12rpx;
+    flex: none;
+  }
+
+  .data-search-results__footer {
+    display: block;
+    margin-top: 23rpx;
+    color: #979eaa;
+    font-size: 18px;
+    line-height: 28rpx;
+    text-align: center;
   }
 
   .data-sector-grid {

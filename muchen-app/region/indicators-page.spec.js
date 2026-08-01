@@ -7,7 +7,7 @@ const mockPath = path.join(root, 'region/mock/indicators.js');
 const readSource = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 const loadIndicatorsModule = async () => {
-  expect(fs.existsSync(mockPath), 'prototype 02 needs a dedicated local fixture').toBe(true);
+  expect(fs.existsSync(mockPath), 'indicator prototypes need a dedicated local fixture').toBe(true);
   if (!fs.existsSync(mockPath)) return null;
   return import('./mock/indicators.js');
 };
@@ -58,17 +58,63 @@ describe('prototype 02 data by sector', () => {
     expect(Object.isFrozen(first.sectors[0])).toBe(true);
   });
 
-  it('normalizes unsupported prototype scenes to page 02 without implementing pages 03-05', async () => {
+  it('provides a fresh, deeply frozen search-results fixture matching prototype 03', async () => {
+    const indicatorsModule = await loadIndicatorsModule();
+    if (!indicatorsModule) return;
+
+    const first = indicatorsModule.createIndicatorsFixture({ prototypeScene: 'search-results' });
+    const second = indicatorsModule.createIndicatorsFixture({ prototypeScene: 'search-results' });
+
+    expect(first).not.toBe(second);
+    expect(first).toMatchObject({
+      scene: 'search-results',
+      keyword: '经济',
+      section: { title: '搜索结果', totalLabel: '找到4项' },
+      searchSummary: {
+        relatedLabel: '与“经济”相关',
+        count: 4,
+        unitLabel: '个板块或指标',
+      },
+    });
+    expect(first.results.map((result) => [result.title, result.meta, result.update])).toEqual([
+      ['经济态势', '专题板块', '46条责任项'],
+      ['地区生产总值', '市统计局 · 季度', '更新至2026年上半年'],
+      ['一般公共预算收入', '市财政局 · 月度', '更新至2026年6月'],
+      ['数字政府服务能力综合得分', '市大数据中心 · 月度', '更新至2026年6月'],
+    ]);
+    expect(first.results[0].destination).toEqual({
+      path: '/pages/region/sector-detail',
+      prototypeScene: 'economic-situation',
+      sector: 'economic',
+    });
+    expect(first.results[1].destination).toEqual({
+      path: '/pages/region/indicator-detail',
+      prototypeScene: 'regional-gdp',
+      code: 'GDP',
+    });
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(Object.isFrozen(first.searchSummary)).toBe(true);
+    expect(Object.isFrozen(first.results)).toBe(true);
+    expect(Object.isFrozen(first.results[0])).toBe(true);
+    expect(Object.isFrozen(first.results[0].destination)).toBe(true);
+  });
+
+  it('normalizes unsupported prototype scenes without implementing pages 04-05', async () => {
     const indicatorsModule = await loadIndicatorsModule();
     if (!indicatorsModule) return;
 
     expect(indicatorsModule.createIndicatorsFixture()).toMatchObject({ scene: 'sector' });
-    expect(
-      indicatorsModule.createIndicatorsFixture({ prototypeScene: 'search-results' }),
-    ).toMatchObject({ scene: 'sector' });
+    expect(indicatorsModule.createIndicatorsFixture({ prototypeScene: 'search-empty' })).toMatchObject({
+      scene: 'sector',
+    });
     expect(indicatorsModule.createIndicatorsFixture({ prototypeScene: 'department' })).toMatchObject({
       scene: 'sector',
     });
+    expect(
+      indicatorsModule.createIndicatorsFixture(
+        Object.create({ prototypeScene: 'search-results', keyword: '经济' }),
+      ),
+    ).toMatchObject({ scene: 'sector' });
   });
 
   it('bounds search keywords without splitting Unicode surrogate pairs', async () => {
@@ -102,7 +148,7 @@ describe('prototype 02 data by sector', () => {
       "prototypeScene: 'search-results'",
       "prototypeScene: 'department'",
       '23个专题 · 281条责任项',
-      '共8个一级板块',
+      'fixture.section.totalLabel',
       '<canvas',
       '<s-layout',
     ].forEach((fragment) => expect(source).toContain(fragment));
@@ -110,6 +156,27 @@ describe('prototype 02 data by sector', () => {
     expect(source).not.toMatch(
       /MobileApi|PrototypeGateway|fetch\(|axios|request\(|\/app-api\/|<svg|<image[^>]+02-全部数据/,
     );
+  });
+
+  it('renders the approved prototype-03 result structure without regressing the shared shell', () => {
+    const source = readSource('pages/region/indicators.vue');
+
+    [
+      "fixture.scene === 'search-results'",
+      'data-search-results',
+      'data-search-summary',
+      'data-search-list',
+      'data-search-result',
+      'fixture.searchSummary.relatedLabel',
+      'fixture.searchSummary.count',
+      'fixture.searchSummary.unitLabel',
+      '已展示全部搜索结果',
+      'clearSearch',
+      'openSearchResult',
+      'result.destination.prototypeScene',
+    ].forEach((fragment) => expect(source).toContain(fragment));
+
+    expect(source).not.toMatch(/<image[^>]+03-全部数据|MobileApi|PrototypeGateway/);
   });
 
   it('uses real keyboard handlers for every visible action and keeps navigation same-origin', () => {
@@ -131,6 +198,10 @@ describe('prototype 02 data by sector', () => {
       '@keydown.space.prevent="selectTab(tab.key)"',
       '@keydown.enter.prevent="openSector(sector)"',
       '@keydown.space.prevent="openSector(sector)"',
+      '@keydown.enter.prevent="clearSearch"',
+      '@keydown.space.prevent="clearSearch"',
+      '@keydown.enter.prevent="openSearchResult(result)"',
+      '@keydown.space.prevent="openSearchResult(result)"',
       "sheep.$router.go('/pages/index/index')",
       "sheep.$router.go('/pages/region/indicators'",
       "sheep.$router.go('/pages/region/sector-detail'",
@@ -147,6 +218,24 @@ describe('prototype 02 data by sector', () => {
     [
       "openPrototypeScene(page, '02-data-by-sector')",
       "prototypeKey: '02-data-by-sector'",
+      'referenceSize).toEqual([853, 1845])',
+      'actualSize).toEqual([853, 1845])',
+      'expect(result.diffPixelRatio).toBeLessThan(0.03)',
+      'expect(result.consoleErrors).toEqual([])',
+      'expect(result.unexpectedBackendRequests).toEqual([])',
+      "for (const key of ['Enter', 'Space'])",
+    ].forEach((fragment) => expect(source).toContain(fragment));
+  });
+
+  it('defines a page-03 visual and keyboard gate below three percent', () => {
+    const e2ePath = path.join(root, 'e2e/visual/03-data-search-results.spec.ts');
+    expect(fs.existsSync(e2ePath)).toBe(true);
+    if (!fs.existsSync(e2ePath)) return;
+
+    const source = fs.readFileSync(e2ePath, 'utf8');
+    [
+      "openPrototypeScene(page, '03-data-search-results')",
+      "prototypeKey: '03-data-search-results'",
       'referenceSize).toEqual([853, 1845])',
       'actualSize).toEqual([853, 1845])',
       'expect(result.diffPixelRatio).toBeLessThan(0.03)',

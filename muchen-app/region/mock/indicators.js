@@ -7,6 +7,23 @@ const freezeFixture = (value) => {
 export const normalizeIndicatorKeyword = (value) =>
   Array.from(String(value ?? '').trim()).slice(0, 64).join('');
 
+const readOwnOption = (options, key) =>
+  options && typeof options === 'object' && Object.prototype.hasOwnProperty.call(options, key)
+    ? options[key]
+    : undefined;
+
+const createSharedShell = () => ({
+  header: {
+    title: '全部数据',
+    subtitle: '23个专题 · 281条责任项',
+    searchPlaceholder: '搜索指标、板块或部门',
+  },
+  tabs: [
+    { key: 'sector', label: '按板块' },
+    { key: 'department', label: '按部门' },
+  ],
+});
+
 const createSector = ({
   id,
   name,
@@ -27,18 +44,10 @@ const createSector = ({
   detailScene,
 });
 
-export const createIndicatorsFixture = () =>
-  freezeFixture({
+const createSectorFixture = () =>
+  ({
     scene: 'sector',
-    header: {
-      title: '全部数据',
-      subtitle: '23个专题 · 281条责任项',
-      searchPlaceholder: '搜索指标、板块或部门',
-    },
-    tabs: [
-      { key: 'sector', label: '按板块' },
-      { key: 'department', label: '按部门' },
-    ],
+    ...createSharedShell(),
     section: {
       title: '主题板块',
       totalLabel: '共8个一级板块',
@@ -114,3 +123,75 @@ export const createIndicatorsFixture = () =>
       }),
     ],
   });
+
+const createSearchResultsFixture = (keyword) => ({
+  scene: 'search-results',
+  ...createSharedShell(),
+  keyword,
+  section: {
+    title: '搜索结果',
+    totalLabel: '找到4项',
+  },
+  searchSummary: {
+    relatedLabel: `与“${keyword}”相关`,
+    count: 4,
+    unitLabel: '个板块或指标',
+  },
+  results: [
+    {
+      id: 'economic-situation',
+      title: '经济态势',
+      meta: '专题板块',
+      update: '46条责任项',
+      icon: 'trend',
+      color: '#2c63ea',
+      destination: {
+        path: '/pages/region/sector-detail',
+        prototypeScene: 'economic-situation',
+        sector: 'economic',
+      },
+    },
+    {
+      id: 'regional-gdp',
+      title: '地区生产总值',
+      meta: '市统计局 · 季度',
+      update: '更新至2026年上半年',
+      icon: 'bars',
+      color: '#2c63ea',
+      destination: {
+        path: '/pages/region/indicator-detail',
+        prototypeScene: 'regional-gdp',
+        code: 'GDP',
+      },
+    },
+    {
+      id: 'public-budget-revenue',
+      title: '一般公共预算收入',
+      meta: '市财政局 · 月度',
+      update: '更新至2026年6月',
+      icon: 'database',
+      color: '#2c63ea',
+      destination: null,
+    },
+    {
+      id: 'digital-government-score',
+      title: '数字政府服务能力综合得分',
+      meta: '市大数据中心 · 月度',
+      update: '更新至2026年6月',
+      icon: 'spark',
+      color: '#2c63ea',
+      destination: null,
+    },
+  ],
+});
+
+export const createIndicatorsFixture = (options = {}) => {
+  const scene = readOwnOption(options, 'prototypeScene') === 'search-results'
+    ? 'search-results'
+    : 'sector';
+  if (scene === 'search-results') {
+    const keyword = normalizeIndicatorKeyword(readOwnOption(options, 'keyword')) || '经济';
+    return freezeFixture(createSearchResultsFixture(keyword));
+  }
+  return freezeFixture(createSectorFixture());
+};
