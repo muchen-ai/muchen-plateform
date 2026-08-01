@@ -13,7 +13,7 @@
         >
           <uni-icons type="arrowthinleft" size="56" color="#0b2142" />
         </view>
-        <view class="data-sector-header__copy" aria-label="全部数据，23个专题 · 281条责任项">
+        <view class="data-sector-header__copy" :aria-label="`${fixture.header.title}，${fixture.header.subtitle}`">
           <text class="data-sector-header__title">{{ fixture.header.title }}</text>
           <text class="data-sector-header__subtitle">{{ fixture.header.subtitle }}</text>
         </view>
@@ -50,7 +50,7 @@
             @keydown.enter.prevent="submitSearch"
           />
           <view
-            v-if="fixture.scene === 'sector'"
+            v-if="fixture.scene === 'sector' || fixture.scene === 'department'"
             class="data-sector-search__action"
             aria-label="搜索"
             role="button"
@@ -109,7 +109,12 @@
           :state="fixture.emptyState"
           @clear="clearSearch"
         />
-
+        <IndicatorDepartmentList
+          v-else-if="fixture.scene === 'department'"
+          :departments="fixture.departments"
+          :footer="fixture.footer"
+          @open="openDepartment"
+        />
         <view v-else-if="fixture.scene === 'search-results'" class="data-search-results">
           <view class="data-search-summary">
             <text class="data-search-summary__label">{{ fixture.searchSummary.relatedLabel }}</text>
@@ -200,12 +205,14 @@
   import sheep from '@/sheep';
   import {
     createIndicatorsFixture,
+    decodeIndicatorRouteKeyword,
+    encodeIndicatorRouteKeyword,
     normalizeIndicatorKeyword,
     readIndicatorOption,
   } from '@/region/mock/indicators';
+  import IndicatorDepartmentList from '@/region/components/indicator-department-list.vue';
   import IndicatorSearchEmpty from '@/region/components/indicator-search-empty.vue';
   import { drawIndicatorIcons } from '@/region/shared/indicator-canvas';
-
   uni.hideTabBar({ fail: () => {} });
 
   const pageBackground = Object.freeze({ backgroundColor: '#fafbff' });
@@ -219,7 +226,6 @@
 
   const withPrototypeVisual = (params) =>
     prototypeVisual.value ? { ...params, prototypeVisual: '1' } : { ...params };
-
   const goBack = () => sheep.$router.go('/pages/index/index');
 
   const showFilterFeedback = () => {
@@ -227,6 +233,7 @@
       sector: '当前展示全部主题板块',
       'search-results': '当前展示全部搜索结果',
       'search-empty': '当前搜索没有匹配数据',
+      department: '当前展示全部责任部门',
     };
     const title = titles[fixture.value.scene] || titles.sector;
     uni.showToast({ title, icon: 'none' });
@@ -243,7 +250,7 @@
       ? 'search-empty'
       : 'search-results';
     sheep.$router.go('/pages/region/indicators',
-      withPrototypeVisual({ prototypeScene, keyword: normalizedKeyword }),
+      withPrototypeVisual({ prototypeScene, keyword: encodeIndicatorRouteKeyword(normalizedKeyword) }),
     );
   };
 
@@ -256,7 +263,17 @@
 
   const selectTab = (tabKey) => {
     if (tabKey === 'sector') {
+      if (fixture.value.scene === 'department') {
+        sheep.$router.go('/pages/region/indicators',
+          withPrototypeVisual({ prototypeScene: 'sector' }),
+        );
+        return;
+      }
       currentTab.value = 'sector';
+      return;
+    }
+    if (fixture.value.scene === 'department') {
+      currentTab.value = 'department';
       return;
     }
     sheep.$router.go('/pages/region/indicators',
@@ -287,12 +304,24 @@
     sheep.$router.go(result.destination.path, withPrototypeVisual(params));
   };
 
+  const openDepartment = (department) => {
+    if (!department.destination) {
+      uni.showToast({ title: `${department.name}部门详情为演示入口`, icon: 'none' });
+      return;
+    }
+    sheep.$router.go(department.destination.path,
+      withPrototypeVisual({ prototypeScene: department.destination.prototypeScene }),
+    );
+  };
+
   const drawSectorIcons = () => {
     nextTick(() => {
       if (iconsDisposed) return;
       const items = fixture.value.scene === 'search-results'
         ? fixture.value.results
-        : fixture.value.sectors || [];
+        : fixture.value.scene === 'department'
+          ? fixture.value.departments
+          : fixture.value.sectors || [];
       drawIndicatorIcons({ instance, items, scene: fixture.value.scene });
     });
   };
@@ -314,8 +343,9 @@
 
   onLoad((options = {}) => {
     fixture.value = createIndicatorsFixture(options);
+    currentTab.value = fixture.value.scene === 'department' ? 'department' : 'sector';
     keyword.value = fixture.value.keyword
-      || normalizeIndicatorKeyword(readIndicatorOption(options, 'keyword'));
+      || decodeIndicatorRouteKeyword(readIndicatorOption(options, 'keyword'));
     prototypeVisual.value = readIndicatorOption(options, 'prototypeVisual') === '1';
   });
   onMounted(drawSectorIcons);

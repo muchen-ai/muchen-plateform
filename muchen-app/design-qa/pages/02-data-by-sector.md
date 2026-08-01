@@ -15,7 +15,7 @@
 - No actionable P0/P1/P2 mismatch remains.
 - The title, subtitle, search bar, two tabs, section summary, eight two-column sector cards, counts, icons, wrapping, and row-height rhythm preserve the approved composition.
 - Sector icons and the filter icon are drawn on local canvas elements; no reference screenshot, remote image, SVG, emoji, or text-glyph icon substitute is embedded.
-- Pages 03 and 04 now reuse this shell through explicit `search-results` and `search-empty` scenes; unsupported page-05 scene query values still normalize to the page-02 fixture.
+- Pages 03, 04, and 05 now reuse this shell through explicit `search-results`, `search-empty`, and `department` scenes; unknown or inherited scene query values still normalize to the page-02 fixture.
 
 **Full-view Comparison Evidence**
 

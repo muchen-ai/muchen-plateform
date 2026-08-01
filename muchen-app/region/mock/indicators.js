@@ -7,6 +7,26 @@ const freezeFixture = (value) => {
 export const normalizeIndicatorKeyword = (value) =>
   Array.from(String(value ?? '').trim()).slice(0, 64).join('');
 
+const INDICATOR_ROUTE_RESERVED_PATTERN = /[:/?#[\]@!$&'()*+,;=%]/;
+
+export const encodeIndicatorRouteKeyword = (value) => {
+  const keyword = normalizeIndicatorKeyword(value);
+  if (!INDICATOR_ROUTE_RESERVED_PATTERN.test(keyword)) return keyword;
+
+  return encodeURIComponent(keyword).replace(/[!'()*]/g, (character) =>
+    `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+};
+
+export const decodeIndicatorRouteKeyword = (value) => {
+  const routeValue = Array.from(String(value ?? '').trim()).slice(0, 768).join('');
+  try {
+    return normalizeIndicatorKeyword(decodeURIComponent(routeValue));
+  } catch {
+    return normalizeIndicatorKeyword(routeValue);
+  }
+};
+
 export const readIndicatorOption = (options, key) =>
   options && typeof options === 'object' && Object.prototype.hasOwnProperty.call(options, key)
     ? options[key]
@@ -196,18 +216,63 @@ const createSearchEmptyFixture = (keyword) => ({
   },
 });
 
+const createDepartmentFixture = () => ({
+  scene: 'department',
+  ...createSharedShell(),
+  header: {
+    ...createSharedShell().header,
+    subtitle: '按责任部门浏览指标资产',
+  },
+  section: {
+    title: '责任部门',
+    totalLabel: '共23个部门',
+  },
+  departments: [
+    {
+      id: 'statistics',
+      name: '市统计局',
+      description: '经济态势、人口就业',
+      count: 27,
+      icon: 'building',
+      color: '#2568e9',
+      destination: {
+        path: '/pages/region/department-detail',
+        prototypeScene: 'statistics-bureau',
+      },
+    },
+    { id: 'development', name: '市发展改革委', description: '重大项目、经济运行', count: 25 },
+    { id: 'industry', name: '市工业和信息化局', description: '工业发展、运行监测', count: 19 },
+    { id: 'finance', name: '市财政局', description: '财政收支、政府债务', count: 11 },
+    { id: 'environment', name: '市生态环境局', description: '空气、水、土壤环境', count: 15 },
+    { id: 'agriculture', name: '市农业农村局', description: '农业发展、乡村振兴', count: 21 },
+    { id: 'civil-affairs', name: '市民政局', description: '民政服务、结对关爱', count: 17 },
+    { id: 'human-resources', name: '市人力资源社会保障局', description: '就业、社保、欠薪治理', count: 14 },
+    { id: 'market', name: '市市场监督管理局', description: '市场主体、质量监管', count: 13 },
+    { id: 'health', name: '市卫生健康委', description: '医疗资源、公共卫生', count: 12 },
+    { id: 'culture', name: '市文化广电和旅游局', description: '游客接待、文旅消费', count: 10 },
+    { id: 'big-data', name: '市大数据中心', description: '数字政府服务能力', count: 8 },
+  ].map((department) => ({
+    icon: 'building',
+    color: '#2568e9',
+    destination: null,
+    ...department,
+  })),
+  footer: '另有市教育局、市水务局、市林草局、市科技局等11个责任部门',
+});
+
 export const createIndicatorsFixture = (options = {}) => {
   const requestedScene = readIndicatorOption(options, 'prototypeScene');
-  const scene = ['search-results', 'search-empty'].includes(requestedScene)
+  const scene = ['search-results', 'search-empty', 'department'].includes(requestedScene)
     ? requestedScene
     : 'sector';
   if (scene === 'search-results') {
-    const keyword = normalizeIndicatorKeyword(readIndicatorOption(options, 'keyword')) || '经济';
+    const keyword = decodeIndicatorRouteKeyword(readIndicatorOption(options, 'keyword')) || '经济';
     return freezeFixture(createSearchResultsFixture(keyword));
   }
   if (scene === 'search-empty') {
-    const keyword = normalizeIndicatorKeyword(readIndicatorOption(options, 'keyword')) || '不存在';
+    const keyword = decodeIndicatorRouteKeyword(readIndicatorOption(options, 'keyword')) || '不存在';
     return freezeFixture(createSearchEmptyFixture(keyword));
   }
+  if (scene === 'department') return freezeFixture(createDepartmentFixture());
   return freezeFixture(createSectorFixture());
 };

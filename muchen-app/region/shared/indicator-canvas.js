@@ -32,6 +32,16 @@ const drawBuilding = (context) => {
   [[18, 20], [18, 28], [18, 35]].forEach(([x, y]) => line(context, [[x, y], [x, y + 1]]));
 };
 
+const drawDepartmentBuilding = (context) => {
+  line(context, [[8, 40], [43, 40]]);
+  line(context, [[12, 40], [12, 17], [26, 9], [27, 40]]);
+  line(context, [[27, 19], [39, 19], [39, 40]]);
+  [20, 29.5].forEach((y) => {
+    line(context, [[17, y], [17, y + 1]]);
+    line(context, [[22, y], [22, y + 1]]);
+  });
+};
+
 const drawBars = (context) => {
   line(context, [[7, 40], [42, 40]]);
   line(context, [[11, 40], [11, 28], [18, 28], [18, 40]]);
@@ -121,7 +131,11 @@ const iconDrawers = Object.freeze({
 });
 
 const createIconContext = ({ instance, item, scene }) => {
-  const canvasPrefix = scene === 'search-results' ? 'dataSearchIcon' : 'dataSectorIcon';
+  const canvasPrefix = scene === 'search-results'
+    ? 'dataSearchIcon'
+    : scene === 'department'
+      ? 'dataDepartmentIcon'
+      : 'dataSectorIcon';
   // #ifdef H5
   const root = instance?.proxy?.$el;
   const host = root?.querySelector?.(`#${canvasPrefix}-${item.id}`);
@@ -137,7 +151,8 @@ const createIconContext = ({ instance, item, scene }) => {
   }
   // #endif
 
-  const size = (Number(uni.getSystemInfoSync().windowWidth || 750) / 750) * 54;
+  const baseSize = scene === 'department' ? 48 : 54;
+  const size = (Number(uni.getSystemInfoSync().windowWidth || 750) / 750) * baseSize;
   return {
     context: uni.createCanvasContext(`${canvasPrefix}-${item.id}`, instance?.proxy),
     size,
@@ -151,8 +166,9 @@ const drawItemIcon = ({ instance, item, scene }) => {
   context.clearRect?.(0, 0, size, size);
   context.save?.();
   context.scale(size / 48, size / 48);
-  setStroke(context, item.color, 2.8);
-  iconDrawers[item.icon]?.(context);
+  setStroke(context, item.color, scene === 'department' ? 2.9 : 2.8);
+  const drawer = scene === 'department' ? drawDepartmentBuilding : iconDrawers[item.icon];
+  drawer?.(context);
   context.restore?.();
   if (!isH5) context.draw?.();
 };

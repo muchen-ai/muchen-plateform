@@ -122,13 +122,54 @@ describe('prototype 02 data by sector', () => {
     expect(Object.isFrozen(first.emptyState)).toBe(true);
   });
 
-  it('normalizes unsupported prototype scenes without implementing page 05', async () => {
+  it('provides a fresh, deeply frozen department fixture matching prototype 05', async () => {
+    const indicatorsModule = await loadIndicatorsModule();
+    if (!indicatorsModule) return;
+
+    const first = indicatorsModule.createIndicatorsFixture({ prototypeScene: 'department' });
+    const second = indicatorsModule.createIndicatorsFixture({ prototypeScene: 'department' });
+
+    expect(first).not.toBe(second);
+    expect(first).toMatchObject({
+      scene: 'department',
+      header: { subtitle: '按责任部门浏览指标资产' },
+      section: { title: '责任部门', totalLabel: '共23个部门' },
+      footer: '另有市教育局、市水务局、市林草局、市科技局等11个责任部门',
+    });
+    expect(first.departments.map(({ name, description, count }) => [name, description, count]))
+      .toEqual([
+        ['市统计局', '经济态势、人口就业', 27],
+        ['市发展改革委', '重大项目、经济运行', 25],
+        ['市工业和信息化局', '工业发展、运行监测', 19],
+        ['市财政局', '财政收支、政府债务', 11],
+        ['市生态环境局', '空气、水、土壤环境', 15],
+        ['市农业农村局', '农业发展、乡村振兴', 21],
+        ['市民政局', '民政服务、结对关爱', 17],
+        ['市人力资源社会保障局', '就业、社保、欠薪治理', 14],
+        ['市市场监督管理局', '市场主体、质量监管', 13],
+        ['市卫生健康委', '医疗资源、公共卫生', 12],
+        ['市文化广电和旅游局', '游客接待、文旅消费', 10],
+        ['市大数据中心', '数字政府服务能力', 8],
+      ]);
+    expect(first.departments[0].destination).toEqual({
+      path: '/pages/region/department-detail',
+      prototypeScene: 'statistics-bureau',
+    });
+    expect(first.departments.slice(1).every(({ destination }) => destination === null)).toBe(true);
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(Object.isFrozen(first.section)).toBe(true);
+    expect(Object.isFrozen(first.departments)).toBe(true);
+    expect(Object.isFrozen(first.departments[0])).toBe(true);
+    expect(Object.isFrozen(first.departments[0].destination)).toBe(true);
+  });
+
+  it('normalizes unsupported and inherited prototype scenes', async () => {
     const indicatorsModule = await loadIndicatorsModule();
     if (!indicatorsModule) return;
 
     expect(indicatorsModule.createIndicatorsFixture()).toMatchObject({ scene: 'sector' });
     expect(indicatorsModule.createIndicatorsFixture({ prototypeScene: 'department' })).toMatchObject({
-      scene: 'sector',
+      scene: 'department',
     });
     expect(indicatorsModule.createIndicatorsFixture({ prototypeScene: 'unknown' })).toMatchObject({
       scene: 'sector',
@@ -153,6 +194,27 @@ describe('prototype 02 data by sector', () => {
     expect(indicatorsModule.normalizeIndicatorKeyword(`${'a'.repeat(64)}😀`)).toBe(
       'a'.repeat(64),
     );
+  });
+
+  it('encodes normalized keywords before crossing the shared router boundary', async () => {
+    const indicatorsModule = await loadIndicatorsModule();
+    if (!indicatorsModule) return;
+
+    expect(indicatorsModule.encodeIndicatorRouteKeyword).toBeTypeOf('function');
+    expect(indicatorsModule.encodeIndicatorRouteKeyword('经济')).toBe('经济');
+    expect(indicatorsModule.encodeIndicatorRouteKeyword(`${'a'.repeat(63)}😀`)).toBe(
+      `${'a'.repeat(63)}😀`,
+    );
+    expect(indicatorsModule.encodeIndicatorRouteKeyword('经济&prototypeScene=department#=')).toBe(
+      encodeURIComponent('经济&prototypeScene=department#='),
+    );
+    expect(indicatorsModule.decodeIndicatorRouteKeyword).toBeTypeOf('function');
+    expect(
+      indicatorsModule.decodeIndicatorRouteKeyword(
+        indicatorsModule.encodeIndicatorRouteKeyword('经济&prototypeScene=department#='),
+      ),
+    ).toBe('经济&prototypeScene=department#=');
+    expect(indicatorsModule.decodeIndicatorRouteKeyword('%E0%A4%A')).toBe('%E0%A4%A');
   });
 
   it('reads only own route options at the page boundary', async () => {
@@ -183,7 +245,7 @@ describe('prototype 02 data by sector', () => {
       "prototypeScene: 'economic-situation'",
       "fixture.scene === 'search-results'",
       "prototypeScene: 'department'",
-      '23个专题 · 281条责任项',
+      'fixture.header.subtitle',
       'fixture.section.totalLabel',
       '<canvas',
       '<s-layout',
@@ -247,6 +309,41 @@ describe('prototype 02 data by sector', () => {
     );
   });
 
+  it('renders prototype 05 through an isolated department-list component', () => {
+    const pageSource = readSource('pages/region/indicators.vue');
+    const departmentPath = path.join(root, 'region/components/indicator-department-list.vue');
+
+    expect(fs.existsSync(departmentPath), 'prototype 05 needs a focused department component')
+      .toBe(true);
+    if (!fs.existsSync(departmentPath)) return;
+    const departmentSource = fs.readFileSync(departmentPath, 'utf8');
+
+    [
+      "fixture.scene === 'department'",
+      'IndicatorDepartmentList',
+      ':departments="fixture.departments"',
+      ':footer="fixture.footer"',
+      '@open="openDepartment"',
+      "currentTab.value = fixture.value.scene === 'department' ? 'department' : 'sector'",
+      ':aria-label="`${fixture.header.title}，${fixture.header.subtitle}`"',
+    ].forEach((fragment) => expect(pageSource).toContain(fragment));
+    [
+      'indicator-department-list',
+      'indicator-department-row',
+      'dataDepartmentIcon-',
+      'department.description',
+      'department.count',
+      ':aria-label="`\u67e5\u770b${department.name}\u90e8\u95e8\u8be6\u60c5`"',
+      '@keydown.enter.prevent="openDepartment(department)"',
+      '@keydown.space.prevent="openDepartment(department)"',
+    ].forEach((fragment) => expect(departmentSource).toContain(fragment));
+
+    expect(`${pageSource}\n${departmentSource}`).not.toMatch(
+      /<image[^>]+05-\u5168\u90e8\u6570\u636e|MobileApi|PrototypeGateway|fetch\(|axios|request\(|\/app-api\//,
+    );
+    expect(pageSource.split('\n').length).toBeLessThanOrEqual(800);
+  });
+
   it('uses real keyboard handlers for every visible action and keeps navigation same-origin', () => {
     const source = readSource('pages/region/indicators.vue');
 
@@ -273,7 +370,8 @@ describe('prototype 02 data by sector', () => {
       "sheep.$router.go('/pages/index/index')",
       "sheep.$router.go('/pages/region/indicators'",
       "sheep.$router.go('/pages/region/sector-detail'",
-      "normalizeIndicatorKeyword(readIndicatorOption(options, 'keyword'))",
+      "decodeIndicatorRouteKeyword(readIndicatorOption(options, 'keyword'))",
+      'encodeIndicatorRouteKeyword(normalizedKeyword)',
       "readIndicatorOption(options, 'prototypeVisual') === '1'",
     ].forEach((fragment) => expect(source).toContain(fragment));
   });
@@ -329,6 +427,25 @@ describe('prototype 02 data by sector', () => {
       'expect(result.consoleErrors).toEqual([])',
       'expect(result.unexpectedBackendRequests).toEqual([])',
       "for (const key of ['Enter', 'Space'])",
+    ].forEach((fragment) => expect(source).toContain(fragment));
+  });
+
+  it('defines a page-05 visual and all-row keyboard gate below three percent', () => {
+    const e2ePath = path.join(root, 'e2e/visual/05-data-by-department.spec.ts');
+    expect(fs.existsSync(e2ePath)).toBe(true);
+    if (!fs.existsSync(e2ePath)) return;
+
+    const source = fs.readFileSync(e2ePath, 'utf8');
+    [
+      "openPrototypeScene(page, '05-data-by-department')",
+      "prototypeKey: '05-data-by-department'",
+      'referenceSize).toEqual([853, 2119])',
+      'actualSize).toEqual([853, 2119])',
+      'expect(result.diffPixelRatio).toBeLessThan(0.03)',
+      'expect(result.consoleErrors).toEqual([])',
+      'expect(result.unexpectedBackendRequests).toEqual([])',
+      "for (const key of ['Enter', 'Space'])",
+      'for (const department of visibleDepartments)',
     ].forEach((fragment) => expect(source).toContain(fragment));
   });
 });
