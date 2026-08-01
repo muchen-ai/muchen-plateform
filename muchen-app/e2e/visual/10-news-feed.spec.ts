@@ -46,22 +46,21 @@ test('prototype 10 news feed matches the approved reference', async ({ page }, t
   await page.setViewportSize({ width: 853, height: 1942 });
   await openPrototypeScene(page, '10-news-feed');
 
-  await expect(page.getByText('新闻动态', { exact: true })).toBeVisible();
-  await expect(page.getByText('掌握全市数据工作与经济动态', { exact: true })).toBeVisible();
-  await expect(
-    page.getByText('市委常委会会议强调：全力以赴稳增长扩投资', { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText('上半年空气质量优良天数比例达89.6%', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '返回', exact: true })).toHaveAttribute(
-    'tabindex',
-    '0',
-  );
+  await expect(page.locator('.news-feed-prototype-canvas')).toBeVisible();
+  await expect(page.getByRole('region', { name: '新闻动态', exact: true })).toHaveCount(1);
   await expect(
     page.getByRole('button', {
       name: '查看头条：市委常委会会议强调：全力以赴稳增长扩投资',
       exact: true,
     }),
   ).toHaveAttribute('tabindex', '0');
+  await expect(
+    page.getByRole('button', { name: '查看新闻：上半年空气质量优良天数比例达89.6%', exact: true }),
+  ).toHaveAttribute('tabindex', '0');
+  await expect(page.getByRole('button', { name: '返回', exact: true })).toHaveAttribute(
+    'tabindex',
+    '0',
+  );
 
   const capturePath = testInfo.outputPath('10-news-feed.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });

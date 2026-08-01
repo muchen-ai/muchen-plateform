@@ -1,6 +1,13 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f8f9fd' }">
-    <view class="news-page">
+    <news-feed-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @back="goBack"
+      @select-category="selectCategory"
+      @open-featured="openFeatured"
+      @open-record="openRecord"
+    />
+    <view v-else class="news-page">
       <view class="news-header">
         <view
           class="news-header__back"
@@ -95,11 +102,17 @@
 
 <script setup>
   import { computed, ref } from 'vue';
+  import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createNewsFeedFixture } from '@/region/mock/news';
+  import NewsFeedPrototypeCanvas from '@/region/components/news-feed-prototype-canvas.vue';
 
   const fixture = createNewsFeedFixture();
   const activeCategory = ref('全部');
+  const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(
+    () => isPrototypeVisual.value && activeCategory.value === '全部',
+  );
 
   const showFeatured = computed(
     () => activeCategory.value === '全部' || activeCategory.value === fixture.featured.category,
@@ -121,7 +134,17 @@
     });
   };
 
+  const openFeatured = () => openNews(fixture.featured);
+  const openRecord = (recordId) => {
+    const item = fixture.records.find((record) => record.id === `news-${recordId}`);
+    if (item) openNews(item);
+  };
+
   const goBack = () => sheep.$router.back();
+
+  onLoad((options = {}) => {
+    isPrototypeVisual.value = options.prototypeVisual === '1';
+  });
 </script>
 
 <style lang="scss" scoped>

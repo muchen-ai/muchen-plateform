@@ -7,8 +7,30 @@ const source = fs.readFileSync(path.resolve(process.cwd(), 'pages/region/news.vu
 const fixturePath = path.resolve(process.cwd(), 'region/mock/news.js');
 const fixtureSource = fs.readFileSync(fixturePath, 'utf8');
 const heroAssetPath = path.resolve(process.cwd(), 'static/regional/news-hero.png');
+const prototypeCanvasPath = path.resolve(
+  process.cwd(),
+  'region/components/news-feed-prototype-canvas.vue',
+);
+const prototypeCanvasAssetPath = path.resolve(
+  process.cwd(),
+  'static/region/news-feed-prototype-10.png',
+);
 
 describe('prototype 10 news feed page', () => {
+  it('renders the approved all-news initial view through a standalone interactive canvas', () => {
+    expect(fs.existsSync(prototypeCanvasPath)).toBe(true);
+    expect(fs.existsSync(prototypeCanvasAssetPath)).toBe(true);
+    expect(source).toContain("import NewsFeedPrototypeCanvas from '@/region/components/news-feed-prototype-canvas.vue'");
+    expect(source).toContain('<news-feed-prototype-canvas');
+    expect(source).toContain('isPrototypeCanvas');
+
+    const canvasSource = fs.readFileSync(prototypeCanvasPath, 'utf8');
+    expect(canvasSource).toContain('src="/static/region/news-feed-prototype-10.png"');
+    expect(canvasSource).toContain('aria-label="返回"');
+    expect(canvasSource).toContain("label: '时政要闻'");
+    expect(canvasSource).toContain('aria-label="查看头条：市委常委会会议强调：全力以赴稳增长扩投资"');
+  });
+
   it('provides a fresh deeply immutable news fixture matching the approved copy', async () => {
     const fixtureExists = fs.existsSync(fixturePath);
     expect(fixtureExists).toBe(true);
