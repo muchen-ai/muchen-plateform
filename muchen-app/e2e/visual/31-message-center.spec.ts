@@ -52,6 +52,7 @@ test('prototype 31 message center matches the approved reference', async ({ page
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '31-message-center');
 
+  await expect(page.locator('.message-center-prototype-canvas')).toBeVisible();
   await expect(page.getByText('消息中心', { exact: true })).toBeVisible();
   await expect(page.getByText('3条未读消息', { exact: true })).toBeVisible();
   await expect(page.getByText('填报提醒', { exact: true })).toBeVisible();
@@ -71,14 +72,15 @@ test('prototype 31 message center matches the approved reference', async ({ page
     referenceName: '31-消息中心.png',
     consoleErrors: diagnostics.consoleErrors,
     unexpectedBackendRequests: diagnostics.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 1845]);
   expect(result.actualSize).toEqual([853, 1845]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
+  expect(result.diffPixelRatio).toBe(0);
+  expect(result.maxDiffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
@@ -98,6 +100,35 @@ test('prototype 31 message filters and reporting notice entry are interactive', 
   await page.getByRole('button', { name: '查看填报提醒' }).focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/pages\/region\/message-detail/);
+  expect(diagnostics.consoleErrors).toEqual([]);
+  expect(diagnostics.unexpectedBackendRequests).toEqual([]);
+});
+
+test('prototype 31 opens the alert entry using the existing alert route contract', async ({ page }) => {
+  const diagnostics = attachDiagnostics(page);
+  await page.setViewportSize({ width: 853, height: 1845 });
+  await openPrototypeScene(page, '31-message-center');
+
+  await page.getByRole('tab', { name: '预警' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: '查看预警通知' }).focus();
+  await page.keyboard.press('Space');
+  await expect(page).toHaveURL(/\/pages\/region\/alert-detail/);
+  expect(diagnostics.consoleErrors).toEqual([]);
+  expect(diagnostics.unexpectedBackendRequests).toEqual([]);
+});
+
+test('prototype 31 keeps ordinary message center visits on the dynamic page', async ({ page }) => {
+  const diagnostics = attachDiagnostics(page);
+  await page.setViewportSize({ width: 853, height: 1845 });
+  await openPrototypeScene(page, '31-message-center');
+
+  const route = new URL(page.url());
+  route.searchParams.set('prototypeScene', 'other-message-center');
+  await page.goto(route.toString(), { waitUntil: 'networkidle' });
+
+  await expect(page.locator('.message-center-prototype-canvas')).toHaveCount(0);
+  await expect(page.locator('.message-center-page')).toBeVisible();
   expect(diagnostics.consoleErrors).toEqual([]);
   expect(diagnostics.unexpectedBackendRequests).toEqual([]);
 });

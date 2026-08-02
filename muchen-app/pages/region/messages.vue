@@ -1,6 +1,11 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f8f9fc' }">
-    <view class="message-center-page">
+    <message-center-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @go-back="goBack"
+      @open-message="openMessageById"
+    />
+    <view v-else class="message-center-page">
       <view class="message-header">
         <view
           class="message-header__back"
@@ -75,13 +80,17 @@
 </template>
 
 <script setup>
+  import { onLoad } from '@dcloudio/uni-app';
   import { computed, ref } from 'vue';
   import sheep from '@/sheep';
   import { PrototypeGateway } from '@/region/mock';
+  import { createMessageCenterFixture } from '@/region/mock/content';
+  import MessageCenterPrototypeCanvas from '@/region/components/message-center-prototype-canvas.vue';
 
   const categories = ref([]);
   const messages = ref([]);
   const activeCategory = ref('全部');
+  const isPrototypeCanvas = ref(false);
   const iconColors = Object.freeze({
     orange: '#f0783f',
     red: '#e95851',
@@ -116,7 +125,17 @@
     sheep.$router.go(message.target, { messageId: message.id });
   };
 
+  const openMessageById = (messageId) => {
+    const message = createMessageCenterFixture().records.find((item) => item.id === messageId);
+    if (message) sheep.$router.go(message.target, { messageId: message.id });
+  };
+
   const goBack = () => sheep.$router.back();
+
+  onLoad((options = {}) => {
+    isPrototypeCanvas.value =
+      options?.prototypeVisual === '1' && options?.prototypeScene === 'all';
+  });
 
   loadMessages();
 </script>

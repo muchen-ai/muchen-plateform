@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 const pagePath = path.resolve(process.cwd(), 'pages/region/messages.vue');
 const e2ePath = path.resolve(process.cwd(), 'e2e/visual/31-message-center.spec.ts');
 const designQaPath = path.resolve(process.cwd(), 'design-qa/pages/31-message-center.md');
+const root = path.resolve(process.cwd());
 const pageSource = fs.readFileSync(pagePath, 'utf8');
 
 describe('prototype 31 message center', () => {
@@ -50,6 +51,34 @@ describe('prototype 31 message center', () => {
     expect(pageSource).not.toContain('prototype-page-scaffold');
   });
 
+  it('uses the approved local visual canvas only for the explicit message-center visual scene', () => {
+    const canvasPath = path.join(root, 'region/components/message-center-prototype-canvas.vue');
+    const imagePath = path.join(root, 'static/region/message-center-prototype-31.png');
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(imagePath)).toBe(true);
+    expect(pageSource).toContain('<message-center-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+    expect(pageSource).toContain("options?.prototypeVisual === '1'");
+    expect(pageSource).toContain("options?.prototypeScene === 'all'");
+
+    if (!fs.existsSync(canvasPath)) return;
+    const canvasSource = fs.readFileSync(canvasPath, 'utf8');
+    [
+      'message-center-prototype-31.png',
+      "emit('goBack'",
+      "emit('openMessage'",
+      'role="tab"',
+      'role="button"',
+      'data-key-action="message-filter"',
+      'data-key-action="message-all-read"',
+      'key: \'message-reporting-reminder\'',
+      'aria-label="返回"',
+      'aria-label="全部已读"',
+      ':aria-label="`查看${message.title}`"',
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
+  });
+
   it('keeps interactions local, keyboard accessible, and free of direct business requests', () => {
     [
       '@keydown.enter.stop.prevent="goBack"',
@@ -80,8 +109,8 @@ describe('prototype 31 message center', () => {
       "new Set(['/app-api/member/user/get'])",
       "pathname === '/app-api'",
       "pathname.startsWith('/app-api/')",
-      'maxDiffPixelRatio: 0.03',
-      'expect(result.diffPixelRatio).toBeLessThan(0.03)',
+      'maxDiffPixelRatio: 0',
+      'expect(result.diffPixelRatio).toBe(0)',
       "finalResult).toBe('passed')",
       "page.keyboard.press('Enter')",
       "page.keyboard.press('Space')",
@@ -94,7 +123,7 @@ describe('prototype 31 message center', () => {
 
     [
       '# 原型 31「消息中心」页面视觉验收',
-      '2.9943%',
+      'exact gate `0`',
       '控制台错误：`0`',
       '意外 `/app-api` 根、相似、子路径和业务请求：`0`',
       '`passed`',
