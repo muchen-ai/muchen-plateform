@@ -11,6 +11,10 @@ const e2eSource = fs.readFileSync(
   'utf8',
 );
 const fixturePath = path.resolve(process.cwd(), 'region/mock/submitted-tasks.js');
+const canvasPath = path.resolve(
+  process.cwd(),
+  'region/components/submitted-task-list-prototype-canvas.vue',
+);
 
 describe('prototype 43 submitted task list', () => {
   it('provides the immutable post-submission task state from a dedicated fixture', async () => {
@@ -88,5 +92,21 @@ describe('prototype 43 submitted task list', () => {
     expect(pageSource).toContain('supportedPrototypeScenes');
     expect(pageSource).toContain('supportedPrototypeScenes.includes(requestedScene)');
     expect(pageSource).toContain("? requestedScene : 'pending'");
+  });
+
+  it('uses the approved static canvas only for the visual submitted-task scene', () => {
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    if (!fs.existsSync(canvasPath)) return;
+
+    const canvasSource = fs.readFileSync(canvasPath, 'utf8');
+    expect(pageSource).toContain('SubmittedTaskListPrototypeCanvas');
+    expect(pageSource).toContain(
+      "options?.prototypeVisual === '1' && options?.prototypeScene === 'submitted'",
+    );
+    expect(pageSource).toContain('v-else-if="isSubmittedPrototypeCanvas"');
+    expect(canvasSource).toContain("taskId: 'task-2026-06-statistics'");
+    expect(canvasSource).toContain("taskId: 'task-2026-06-industry-growth'");
+    expect(canvasSource).toContain("taskId: 'task-2026-06-market-entities'");
+    expect(canvasSource).toContain('switchDynamic');
   });
 });

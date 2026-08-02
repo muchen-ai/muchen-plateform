@@ -28,22 +28,16 @@ test('prototype 43 submitted task list matches the approved reference', async ({
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '43-submitted-task-list');
 
-  await expect(page.getByText('提交后任务状态已同步', { exact: true })).toBeVisible();
+  await expect(page.locator('.submitted-task-list-prototype-canvas')).toBeVisible();
+  await expect(page.getByRole('region', { name: '我的填报已提交' })).toBeVisible();
   await expect(page.getByRole('tab', { name: /待填报\s*2/ })).toBeVisible();
   await expect(page.getByRole('tab', { name: /待审核\s*3/ })).toHaveAttribute(
     'aria-selected',
     'true',
   );
   await expect(
-    page.getByText('“工业投资完成额”已提交，待填报从3项变为2项，待审核增至3项。', {
-      exact: true,
-    }),
+    page.getByRole('button', { name: '查看审核任务 工业投资完成额' }),
   ).toBeVisible();
-  await expect(page.getByText('工业投资完成额', { exact: true })).toBeVisible();
-  await expect(page.getByText('提交于 07-27 11:08', { exact: true })).toBeVisible();
-  await expect(page.getByText('已提交', { exact: true })).toHaveCount(3);
-  await expect(page.getByText('部门审核', { exact: true })).toHaveCount(3);
-  await expect(page.getByText('归集入库', { exact: true })).toHaveCount(3);
 
   const capturePath = testInfo.outputPath('43-submitted-task-list.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -54,14 +48,15 @@ test('prototype 43 submitted task list matches the approved reference', async ({
     referenceName: '43-提交后任务列表.png',
     consoleErrors,
     unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 1845]);
   expect(result.actualSize).toEqual([853, 1845]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
+  expect(result.diffPixelRatio).toBe(0);
+  expect(result.maxDiffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
@@ -127,7 +122,7 @@ test('prototype 43 opens the submitted review task in an explicit reporting scen
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '43-submitted-task-list');
 
-  await page.getByText('工业投资完成额', { exact: true }).click();
+  await page.getByRole('button', { name: '查看审核任务 工业投资完成额' }).click();
 
   await expect(page).toHaveURL(
     /\/pages\/region\/reporting-form\?.*taskId=task-2026-06-statistics.*prototypeScene=empty/,

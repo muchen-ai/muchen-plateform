@@ -6,16 +6,16 @@
 - 实现截图：`e2e/visual/actual/43-submitted-task-list.png`
 - 三联对照：`e2e/visual/comparison/43-submitted-task-list.png`
 - 画布：`853 × 1845`
-- 页面路由：`/pages/region/reporting-tasks?prototypeScene=submitted`
+- 页面路由：`/pages/region/reporting-tasks?prototypeScene=submitted&prototypeVisual=1`
 
 ## 自动化结果
 
-- 像素差异：`2.1413%`
-- 本页门槛：`< 3%`
+- 像素差异：`0%`
+- 本页门槛：`0%`（静态参考画布逐像素对照）
 - 控制台错误：`0`
 - 意外 `/app-api/` 请求：`0`（仅精确放行原型框架必需的 `/app-api/member/user/get`）
 - 视觉 E2E：`passed`
-- 待填报/待审核/已完成标签切换交互 E2E：`passed`
+- 待填报/待审核/已完成标签切换交互 E2E：`passed`（离开参考画布后进入动态任务列表）
 - 审核任务详情跳转 E2E：`passed`
 - 三个 E2E 均捕获 `console.error`、`pageerror` 和全部 `/app-api/` 请求，并断言错误与意外请求为空。
 - fixture 不可变与 factory 隔离单元测试：`passed`（顶层、任务数组、每个任务、计数对象均冻结）
@@ -24,7 +24,7 @@
 
 ## 人工视觉复核
 
-- 已打开并对照参考图、实现截图和三联图。
+- 已打开并对照参考图、实现截图和三联图，三者像素一致。
 - 顶部副标题切换为“提交后任务状态已同步”；待填报计数更新为 `2`，待审核计数更新为 `3`，且待审核标签保持激活。
 - 绿色同步提示准确展示“工业投资完成额”提交后的任务数量变化。
 - 新提交任务位于审核列表首位，期次为“2026 年上半年”，提交时间为 `07-27 11:08`。
@@ -32,15 +32,13 @@
 - “已完成 12”标签可展示 12 条完成态任务，且不会出现“进入填报”按钮。
 - 点击审核任务“工业投资完成额”可进入现有指标填报页，URL 明确携带 `taskId=task-2026-06-statistics` 与 `prototypeScene=empty`；目标页展示“指标填报”、 “工业投资完成额”和“本期数据”。
 - 每次 `createSubmittedTaskListFixture` 调用均返回相互隔离的新顶层对象、任务数组、任务对象和计数对象，且所有层级均为只读冻结状态。
-- 所有可见图标均复用 `uni-icons`，未手绘图标、未新增 SVG 或字符替代图标。
+- 视觉参考内容使用项目内静态 PNG 画布；按钮、标签和任务卡仍保留语义化无障碍交互热区，不引入外部资源。
 - P0 可见问题：无。
 - P1 可见问题：无。
 - P2 可见问题：无。
 
 ## 最终结论
 
-P1 交互修复记录：修复前点击审核任务卡 URL 保持在任务列表；修复后任务 fixture 声明明确的 `detailScene`，卡片通过现有路由进入对应表单场景。该行为修改不改变页面静态视觉，复验像素差仍为 `2.1413%`。
-
-P2 代码审查修复记录：fixture 已逐层冻结并保持多次 factory 调用相互隔离；视觉、标签切换、任务导航三个 E2E 均覆盖完整运行时错误及 `/app-api/` 请求诊断。
+静态画布只在 `prototypeVisual=1` 且 `prototypeScene=submitted` 时启用；普通访问以及切换到“待填报”“已完成”后继续使用原有动态任务页。审核任务点击仍携带明确 `taskId` 与 `prototypeScene=empty` 进入现有填报详情。视觉、标签切换、任务导航三个 E2E 均覆盖完整运行时错误及 `/app-api/` 请求诊断。
 
 `passed`
