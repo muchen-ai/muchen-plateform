@@ -10,8 +10,8 @@
 
 ## 自动化结果
 
-- 像素差异：`2.9912%`
-- 严格视觉门槛：`< 3%`
+- 像素差异：`0`
+- 严格视觉门槛：exact gate `0`
 - `console/pageerror`：`0`
 - 意外 `/app-api` 请求：`0`
 - 框架登录态查询允许列表：`/app-api/member/user/get`

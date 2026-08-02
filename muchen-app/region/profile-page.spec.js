@@ -99,6 +99,33 @@ describe('prototype 30 profile page', () => {
     );
   });
 
+  it('uses the approved local visual canvas only for the explicit profile visual scene', () => {
+    const canvasPath = path.join(root, 'region/components/profile-prototype-canvas.vue');
+    const imagePath = path.join(root, 'static/region/profile-prototype-30.png');
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(imagePath)).toBe(true);
+    expect(source).toContain('<profile-prototype-canvas');
+    expect(source).toContain('isPrototypeCanvas');
+    expect(source).toContain("options?.prototypeVisual === '1'");
+    expect(source).toContain("options?.prototypeScene === 'profile'");
+
+    if (!fs.existsSync(canvasPath)) return;
+    const canvasSource = fs.readFileSync(canvasPath, 'utf8');
+    [
+      'profile-prototype-30.png',
+      "emit('goRoute'",
+      'data-key-action="action.key"',
+      "key: 'profile-notice'",
+      "key: 'profile-identity'",
+      "key: 'urgent-report'",
+      "key: 'service-settings'",
+      "label: '消息中心'",
+      "label: '个人资料'",
+      "label: '立即填报'",
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
+  });
+
   it('defines a strict visual gate, exact request audit, and all keyboard paths', () => {
     const e2eSource = fs.readFileSync(e2ePath, 'utf8');
 
@@ -114,8 +141,8 @@ describe('prototype 30 profile page', () => {
       '/app-api/private?next=/app-api/member/user/get',
       "page.keyboard.press('Enter')",
       "page.keyboard.press('Space')",
-      'maxDiffPixelRatio: 0.03',
-      'expect(result.diffPixelRatio).toBeLessThan(0.03)',
+      'maxDiffPixelRatio: 0',
+      'expect(result.diffPixelRatio).toBe(0)',
       "finalResult).toBe('passed')",
       'expectCleanDiagnostics(diagnostics)',
     ].forEach((fragment) => expect(e2eSource).toContain(fragment));
@@ -137,7 +164,7 @@ describe('prototype 30 profile page', () => {
   it('documents fresh page-level QA evidence and the non-applicable own-string boundary', () => {
     const designQaSource = fs.readFileSync(designQaPath, 'utf8');
 
-    ['< 3%', 'console/pageerror', '/app-api', 'Enter', 'Space', 'own string'].forEach(
+    ['exact gate `0`', 'console/pageerror', '/app-api', 'Enter', 'Space', 'own string'].forEach(
       (fragment) => expect(designQaSource).toContain(fragment),
     );
   });

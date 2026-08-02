@@ -1,12 +1,13 @@
 <template>
   <s-layout
     title="我的"
-    tabbar="/pages/index/user"
+    :tabbar="isPrototypeCanvas ? undefined : '/pages/index/user'"
     navbar="none"
     :bgStyle="{ backgroundColor: '#f5f7fb' }"
     onShareAppMessage
   >
-    <view class="profile-page">
+    <profile-prototype-canvas v-if="isPrototypeCanvas" @go-route="goRoute" />
+    <view v-else class="profile-page">
       <view class="profile-hero">
         <view class="profile-hero__heading">
           <text class="profile-hero__title">我的</text>
@@ -147,15 +148,18 @@
 </template>
 
 <script setup>
-  import { onShow } from '@dcloudio/uni-app';
+  import { onLoad, onShow } from '@dcloudio/uni-app';
+  import { ref } from 'vue';
   import sheep from '@/sheep';
   import { showAuthModal } from '@/sheep/hooks/useModal';
   import PrototypeStatusTag from '@/region/components/prototype-status-tag.vue';
   import { createProfileFixture } from '@/region/mock/profile';
+  import ProfilePrototypeCanvas from '@/region/components/profile-prototype-canvas.vue';
 
   uni.hideTabBar({ fail: () => {} });
 
   const userStore = sheep.$store('user');
+  const isPrototypeCanvas = ref(false);
   const profile = createProfileFixture();
   const profileStats = Object.freeze([
     Object.freeze({ label: '待填报', value: profile.pendingReports }),
@@ -226,6 +230,11 @@
   const goRoute = (url) => {
     if (ensureLogin()) sheep.$router.go(url);
   };
+
+  onLoad((options = {}) => {
+    isPrototypeCanvas.value =
+      options?.prototypeVisual === '1' && options?.prototypeScene === 'profile';
+  });
 
   onShow(() => {
     if (ensureLogin()) userStore.updateUserData();

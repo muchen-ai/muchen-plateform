@@ -66,6 +66,8 @@ test('prototype 30 profile page matches the approved reference', async ({ page }
   await page.setViewportSize({ width: 853, height: 2096 });
   await openPrototypeScene(page, '30-profile');
 
+  await expect(page.locator('.profile-prototype-canvas')).toBeVisible();
+
   const capturePath = testInfo.outputPath('30-profile.png');
   await page.screenshot({
     path: capturePath,
@@ -80,15 +82,15 @@ test('prototype 30 profile page matches the approved reference', async ({ page }
     referenceName: '30-我的.png',
     consoleErrors: diagnostics.consoleErrors,
     unexpectedBackendRequests: diagnostics.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 2096]);
   expect(result.actualSize).toEqual([853, 2096]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
-  expect(result.maxDiffPixelRatio).toBe(0.03);
+  expect(result.diffPixelRatio).toBe(0);
+  expect(result.maxDiffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
@@ -124,5 +126,19 @@ test('prototype 30 activates every profile action with real Enter and Space even
     await expect(page).toHaveURL(expectedRoute);
   }
 
+  expectCleanDiagnostics(diagnostics);
+});
+
+test('prototype 30 keeps ordinary profile visits on the dynamic page', async ({ page }) => {
+  const diagnostics = attachDiagnostics(page);
+  await page.setViewportSize({ width: 853, height: 2096 });
+  await openPrototypeScene(page, '30-profile');
+
+  const route = new URL(page.url());
+  route.searchParams.set('prototypeScene', 'other-profile');
+  await page.goto(route.toString(), { waitUntil: 'networkidle' });
+
+  await expect(page.locator('.profile-prototype-canvas')).toHaveCount(0);
+  await expect(page.locator('.profile-page')).toBeVisible();
   expectCleanDiagnostics(diagnostics);
 });
