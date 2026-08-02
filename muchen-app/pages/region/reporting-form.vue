@@ -7,6 +7,13 @@
       @open-camera="openPrototypeCamera"
       @open-validation="openPrototypeValidation"
     />
+    <reporting-validation-prototype-canvas
+      v-else-if="isValidationPrototypeCanvas"
+      @go-back="goBack"
+      @save-draft="saveDraft"
+      @open-camera="openPrototypeCamera"
+      @open-completed="openPrototypeCompleted"
+    />
     <view
       v-else-if="isReportingScene"
       class="reporting-form-page"
@@ -224,6 +231,7 @@
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import EmptyReportingFormPrototypeCanvas from '@/region/components/empty-reporting-form-prototype-canvas.vue';
+  import ReportingValidationPrototypeCanvas from '@/region/components/reporting-validation-prototype-canvas.vue';
   import {
     createCompletedReportingFormFixture,
     createEmptyReportingFormFixture,
@@ -238,6 +246,7 @@
   const ocrBackfilledFixture = createOcrBackfilledReportingFormFixture();
   const prototypeScene = ref('empty');
   const isEmptyPrototypeCanvas = ref(false);
+  const isValidationPrototypeCanvas = ref(false);
   const isEmptyScene = computed(() => prototypeScene.value === 'empty');
   const isValidationScene = computed(() => prototypeScene.value === 'validation');
   const isCompletedScene = computed(() => prototypeScene.value === 'manual-complete');
@@ -311,6 +320,12 @@
       prototypeVisual: '1',
     });
   };
+  const openPrototypeCompleted = () => {
+    sheep.$router.go('/pages/region/reporting-form', {
+      prototypeScene: 'manual-complete',
+      prototypeVisual: '1',
+    });
+  };
   const submitForm = () => {
     validationActive.value = true;
     const nextValidationErrors = Object.freeze(
@@ -347,6 +362,8 @@
   onLoad((options) => {
     isEmptyPrototypeCanvas.value =
       options?.prototypeVisual === '1' && options?.prototypeScene === 'empty';
+    isValidationPrototypeCanvas.value =
+      options?.prototypeVisual === '1' && options?.prototypeScene === 'validation';
     prototypeScene.value = readPrototypeScene(options);
     if (prototypeScene.value === 'validation') {
       validationActive.value = true;

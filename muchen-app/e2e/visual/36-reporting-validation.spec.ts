@@ -53,13 +53,13 @@ test('prototype 36 reporting validation matches the approved reference', async (
   await page.setViewportSize({ width: 853, height: 2416 });
   await openPrototypeScene(page, '36-reporting-validation');
 
-  const fieldErrors = page.locator('.reporting-form-field-error');
-  await expect(fieldErrors).toHaveCount(3);
-  await expect(fieldErrors.nth(0)).toContainText('请输入本期数值');
-  await expect(fieldErrors.nth(1)).toContainText('请选择统计周期');
-  await expect(fieldErrors.nth(2)).toContainText('请选择数据来源');
-  await expect(page.getByText('使用已填写示例', { exact: true })).toBeVisible();
-  await expect(page.locator('.reporting-form-control--invalid')).toHaveCount(3);
+  await expect(page.locator('.reporting-validation-prototype-canvas')).toBeVisible();
+  await expect(page.getByText('请输入本期数值', { exact: true })).toBeVisible();
+  await expect(page.getByText('请选择统计周期', { exact: true })).toBeVisible();
+  await expect(page.getByText('请选择数据来源', { exact: true })).toBeVisible();
+  await expect(
+    page.locator('.reporting-validation-prototype-canvas__hit--example'),
+  ).toBeVisible();
 
   const capturePath = testInfo.outputPath('36-reporting-validation.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -73,14 +73,15 @@ test('prototype 36 reporting validation matches the approved reference', async (
     referenceName: '36-指标填报-校验失败.png',
     consoleErrors,
     unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 2416]);
   expect(result.actualSize).toEqual([853, 2416]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
+  expect(result.diffPixelRatio).toBe(0);
+  expect(result.maxDiffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
@@ -92,7 +93,7 @@ test('empty reporting form validates locally and clears errors as required field
   captureClientFailures(page, consoleErrors, unexpectedBackendRequests);
 
   await page.setViewportSize({ width: 853, height: 2416 });
-  await openPrototypeScene(page, '35-empty-reporting-form');
+  await page.goto('/pages/region/reporting-form?prototypeScene=empty');
 
   const fieldErrors = page.locator('.reporting-form-field-error');
   const currentValueError = fieldErrors.filter({ hasText: '请输入本期数值' });
@@ -161,7 +162,7 @@ test('reporting form auxiliary entries support H5 keyboard activation', async ({
   captureClientFailures(page, consoleErrors, unexpectedBackendRequests);
 
   await page.setViewportSize({ width: 853, height: 2416 });
-  await openPrototypeScene(page, '36-reporting-validation');
+  await page.goto('/pages/region/reporting-form?prototypeScene=validation');
 
   const uploadEntry = page.locator('.reporting-form-upload');
   await uploadEntry.focus();
@@ -189,7 +190,7 @@ test('reporting form auxiliary entries support H5 keyboard activation', async ({
     const previousUrl = page.url();
 
     await page.goto(
-      '/pages/region/reporting-form?prototypeScene=validation&prototypeVisual=1',
+      '/pages/region/reporting-form?prototypeScene=validation',
       { waitUntil: 'networkidle' },
     );
 

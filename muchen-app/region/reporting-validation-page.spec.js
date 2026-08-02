@@ -90,4 +90,11 @@ describe('prototype 36 reporting validation page', () => {
     expect(source).not.toMatch(/::(before|after)/);
     expect(source).not.toMatch(/<svg/i);
   });
+
+  it('uses the approved validation canvas only for the explicit visual scene', () => {
+    expect(source).toContain("options?.prototypeVisual === '1'");
+    expect(source).toContain("options?.prototypeScene === 'validation'");
+    expect(source).toContain('reporting-validation-prototype-canvas');
+    expect(source).toContain('ReportingValidationPrototypeCanvas');
+  });
 });
