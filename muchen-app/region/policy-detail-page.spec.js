@@ -120,6 +120,36 @@ describe('prototype 29 policy source detail', () => {
     expect(pageSource).not.toContain('@keyup.space');
   });
 
+  it('uses the approved local visual canvas only for the default policy source scene', () => {
+    const canvasPath = path.resolve(
+      appRoot,
+      'region/components/policy-detail-prototype-canvas.vue',
+    );
+    const imagePath = path.resolve(
+      appRoot,
+      'static/region/policy-detail-prototype-29.png',
+    );
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(imagePath)).toBe(true);
+    expect(pageSource).toContain('<policy-detail-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+    expect(pageSource).toContain("options?.prototypeScene === 'policy-source'");
+    expect(pageSource).toContain("!Object.hasOwn(options, 'policyId') || options.policyId === 'data-sharing-rules-2026'");
+
+    if (!fs.existsSync(canvasPath)) return;
+    const canvasSource = fs.readFileSync(canvasPath, 'utf8');
+    [
+      'policy-detail-prototype-29.png',
+      "emit('goBack')",
+      'aria-label="返回"',
+      'aria-label="返回回答"',
+      '白银市政务数据共享管理办法（2026年修订）',
+      '命中段落',
+      '关联段落',
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
+  });
+
   it('defines a strict visual gate, exact request audit, and all keyboard paths', () => {
     expect(fs.existsSync(e2ePath)).toBe(true);
     if (!fs.existsSync(e2ePath)) return;
@@ -141,8 +171,8 @@ describe('prototype 29 policy source detail', () => {
       'expect(new URL(page.url()).origin).toBe(enterOrigin)',
       'const spaceOrigin = new URL(page.url()).origin',
       'expect(new URL(page.url()).origin).toBe(spaceOrigin)',
-      'maxDiffPixelRatio: 0.0299',
-      'expect(result.diffPixelRatio).toBeLessThan(0.0299)',
+      'maxDiffPixelRatio: 0',
+      'expect(result.diffPixelRatio).toBe(0)',
       "finalResult).toBe('passed')",
       'expectCleanDiagnostics(diagnostics)',
     ].forEach((fragment) => expect(e2eSource).toContain(fragment));
@@ -156,7 +186,7 @@ describe('prototype 29 policy source detail', () => {
     [
       '# 29 政策原文详情',
       'fresh visual',
-      '0.0299',
+      'exact gate `0`',
       'console/pageerror',
       '/app-api',
       'Enter',

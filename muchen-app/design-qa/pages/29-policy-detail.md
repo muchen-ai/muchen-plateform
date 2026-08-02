@@ -2,8 +2,8 @@
 
 - Scope: `/pages/region/policy-detail` renders the approved policy source detail from a local deeply frozen fixture.
 - Reference: `e2e/visual/references/29-AI依据-政策原文详情.png` at 853x1845.
-- Visual gate: fresh visual comparison uses `maxDiffPixelRatio: 0.0299`, strictly below 3%.
-- Fresh visual result: passed at `0.025260121299923433` (about `2.5260%`) in real Chrome at 853x1845.
+- Visual gate: fresh visual comparison uses `maxDiffPixelRatio: 0`, exact gate `0`.
+- Fresh visual result: passed at `0` in real Chrome at 853x1845.
 - Interaction gate: real Enter and Space events cover both the header back control and the local return-to-answer action, with the pre-action origin asserted unchanged after every navigation.
 - Diagnostics gate: every audited browser flow ends with empty console/pageerror and unexpected request arrays.
 - Request gate: exact `/app-api` audit allows only `/app-api/member/user/get` and rejects root, similar, child, and query-masquerade paths.

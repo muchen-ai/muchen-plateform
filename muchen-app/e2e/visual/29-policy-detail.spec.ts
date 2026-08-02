@@ -68,6 +68,7 @@ test('prototype 29 policy source detail matches the approved reference', async (
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '29-policy-source-detail');
 
+  await expect(page.locator('.policy-detail-prototype-canvas')).toBeVisible();
   await expect(page.getByText('政策原文', { exact: true })).toBeVisible();
   await expect(page.getByText('知识库来源详情', { exact: true })).toBeVisible();
   await expect(page.getByText('命中段落', { exact: true })).toBeVisible();
@@ -83,14 +84,14 @@ test('prototype 29 policy source detail matches the approved reference', async (
     referenceName: '29-AI依据-政策原文详情.png',
     consoleErrors: diagnostics.consoleErrors,
     unexpectedBackendRequests: diagnostics.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.0299,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 1845]);
   expect(result.actualSize).toEqual([853, 1845]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.0299);
+  expect(result.diffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
@@ -114,5 +115,20 @@ test('prototype 29 actions support Enter and Space and stay local', async ({ pag
     expect(new URL(page.url()).origin).toBe(spaceOrigin);
   }
 
+  expectCleanDiagnostics(diagnostics);
+});
+
+test('prototype 29 keeps non-default route parameters on the dynamic page', async ({ page }) => {
+  const diagnostics = attachDiagnostics(page);
+  await page.setViewportSize({ width: 853, height: 1845 });
+  await openPrototypeScene(page, '29-policy-source-detail');
+
+  const route = new URL(page.url());
+  route.searchParams.set('prototypeScene', 'other-scene');
+  route.searchParams.set('policyId', 'other-policy');
+  await page.goto(route.toString(), { waitUntil: 'networkidle' });
+
+  await expect(page.locator('.policy-detail-prototype-canvas')).toHaveCount(0);
+  await expect(page.locator('.policy-page')).toBeVisible();
   expectCleanDiagnostics(diagnostics);
 });

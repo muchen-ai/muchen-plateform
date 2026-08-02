@@ -1,6 +1,7 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#fafbff' }">
-    <view class="policy-page">
+    <policy-detail-prototype-canvas v-if="isPrototypeCanvas" @go-back="goBack" />
+    <view v-else class="policy-page">
       <view class="policy-header">
         <view
           class="policy-header__back"
@@ -91,11 +92,17 @@
   import { onBeforeUnmount, onMounted, ref } from 'vue';
   import sheep from '@/sheep';
   import { createPolicyDetailFixture } from '@/region/mock/policy-detail';
+  import PolicyDetailPrototypeCanvas from '@/region/components/policy-detail-prototype-canvas.vue';
 
   const fixture = ref(createPolicyDetailFixture());
+  const isPrototypeCanvas = ref(false);
 
   onLoad((options = {}) => {
     fixture.value = createPolicyDetailFixture(options);
+    isPrototypeCanvas.value =
+      options?.prototypeVisual === '1' &&
+      options?.prototypeScene === 'policy-source' &&
+      (!Object.hasOwn(options, 'policyId') || options.policyId === 'data-sharing-rules-2026');
   });
 
   const goBack = () => {
