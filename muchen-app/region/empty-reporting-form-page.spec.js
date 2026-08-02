@@ -65,6 +65,13 @@ describe('prototype 35 empty reporting form page', () => {
     expect(source).not.toMatch(/::(before|after)/);
   });
 
+  it('uses the approved canvas only for the explicitly requested visual scene', () => {
+    expect(source).toContain("options?.prototypeVisual === '1'");
+    expect(source).toContain("options?.prototypeScene === 'empty'");
+    expect(source).toContain('empty-reporting-form-prototype-canvas');
+    expect(source).toContain('EmptyReportingFormPrototypeCanvas');
+  });
+
   it('distinguishes missing required values from a complete demo submission', () => {
     expect(typeof reporting.getReportingSubmissionFeedback).toBe('function');
 

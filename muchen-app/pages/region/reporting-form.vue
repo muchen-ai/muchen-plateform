@@ -1,7 +1,14 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f8f9fc' }">
+    <empty-reporting-form-prototype-canvas
+      v-if="isEmptyPrototypeCanvas"
+      @go-back="goBack"
+      @save-draft="saveDraft"
+      @open-camera="openPrototypeCamera"
+      @open-validation="openPrototypeValidation"
+    />
     <view
-      v-if="isReportingScene"
+      v-else-if="isReportingScene"
       class="reporting-form-page"
       :class="{
         'reporting-form-page--validation': hasValidationErrors,
@@ -216,6 +223,7 @@
   import { computed, ref } from 'vue';
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
+  import EmptyReportingFormPrototypeCanvas from '@/region/components/empty-reporting-form-prototype-canvas.vue';
   import {
     createCompletedReportingFormFixture,
     createEmptyReportingFormFixture,
@@ -229,6 +237,7 @@
   const completedFixture = createCompletedReportingFormFixture();
   const ocrBackfilledFixture = createOcrBackfilledReportingFormFixture();
   const prototypeScene = ref('empty');
+  const isEmptyPrototypeCanvas = ref(false);
   const isEmptyScene = computed(() => prototypeScene.value === 'empty');
   const isValidationScene = computed(() => prototypeScene.value === 'validation');
   const isCompletedScene = computed(() => prototypeScene.value === 'manual-complete');
@@ -290,6 +299,18 @@
 
   const saveDraft = () => showFeedback('草稿已保存');
   const openCamera = () => showFeedback('拍照智能填报功能准备中');
+  const openPrototypeCamera = () => {
+    sheep.$router.go('/pages/region/ocr-camera', {
+      prototypeScene: 'capture',
+      prototypeVisual: '1',
+    });
+  };
+  const openPrototypeValidation = () => {
+    sheep.$router.go('/pages/region/reporting-form', {
+      prototypeScene: 'validation',
+      prototypeVisual: '1',
+    });
+  };
   const submitForm = () => {
     validationActive.value = true;
     const nextValidationErrors = Object.freeze(
@@ -324,6 +345,8 @@
   const goBack = () => sheep.$router.back();
 
   onLoad((options) => {
+    isEmptyPrototypeCanvas.value =
+      options?.prototypeVisual === '1' && options?.prototypeScene === 'empty';
     prototypeScene.value = readPrototypeScene(options);
     if (prototypeScene.value === 'validation') {
       validationActive.value = true;
