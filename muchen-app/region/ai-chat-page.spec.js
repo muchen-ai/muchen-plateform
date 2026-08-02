@@ -506,6 +506,35 @@ describe('prototype 27 AI second-turn follow-up answer', () => {
     );
   });
 
+  it('uses the approved local visual canvas only for the default follow-up prototype scene', () => {
+    const canvasPath = path.resolve(
+      process.cwd(),
+      'region/components/ai-follow-up-answer-prototype-canvas.vue',
+    );
+    const imagePath = path.resolve(
+      process.cwd(),
+      'static/region/ai-follow-up-answer-prototype-27.png',
+    );
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(imagePath)).toBe(true);
+    expect(pageSource).toContain('<ai-follow-up-answer-prototype-canvas');
+    expect(pageSource).toContain('isFollowUpPrototypeCanvas');
+
+    if (!fs.existsSync(canvasPath)) return;
+    const canvasSource = fs.readFileSync(canvasPath, 'utf8');
+    [
+      'ai-follow-up-answer-prototype-27.png',
+      "emit('goBack')",
+      "emit('openEvidence')",
+      "emit('submitFollowUp'",
+      'aria-label="返回"',
+      'aria-label="查看回答依据"',
+      'aria-label="继续追问"',
+      'aria-label="发送追问"',
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
+  });
+
   it('defines strict follow-up visual, diagnostics, keyboard, and QA gates', () => {
     expect(fs.existsSync(followUpE2ePath)).toBe(true);
     expect(fs.existsSync(followUpDesignQaPath)).toBe(true);
@@ -521,15 +550,15 @@ describe('prototype 27 AI second-turn follow-up answer', () => {
       "page.keyboard.press('Enter')",
       "page.keyboard.press('Space')",
       'window.history.length',
-      'maxDiffPixelRatio: 0.0299',
-      'expect(result.diffPixelRatio).toBeLessThan(0.0299)',
+      'maxDiffPixelRatio: 0',
+      'expect(result.diffPixelRatio).toBe(0)',
       "finalResult).toBe('passed')",
       'expectCleanDiagnostics(diagnostics)',
     ].forEach((fragment) => expect(e2eSource).toContain(fragment));
     [
       '# 27 AI问数-二轮追问回答',
       'fresh visual',
-      '0.0299',
+      'exact gate `0`',
       'console/pageerror',
       '/app-api',
       'Enter',

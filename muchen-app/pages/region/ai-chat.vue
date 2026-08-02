@@ -13,6 +13,12 @@
       @open-evidence="openEvidence"
       @submit-follow-up="submitFollowUp"
     />
+    <ai-follow-up-answer-prototype-canvas
+      v-else-if="isFollowUpPrototypeCanvas"
+      @go-back="goBack"
+      @open-evidence="openEvidence"
+      @submit-follow-up="submitFollowUp"
+    />
     <view v-else class="ai-chat-page" :class="{ 'is-policy': isPolicyAnswer, 'is-follow-up': isFollowUp }">
       <header class="ai-chat-header">
         <view class="ai-chat-header__back" role="button" tabindex="0" aria-label="返回" @tap="goBack" @keydown.enter.stop.prevent="goBack" @keydown.space.stop.prevent="goBack">
@@ -216,6 +222,7 @@
   } from '@/region/mock/ai-chat';
   import AiIndicatorAnswerPrototypeCanvas from '@/region/components/ai-indicator-answer-prototype-canvas.vue';
   import AiPolicyAnswerPrototypeCanvas from '@/region/components/ai-policy-answer-prototype-canvas.vue';
+  import AiFollowUpAnswerPrototypeCanvas from '@/region/components/ai-follow-up-answer-prototype-canvas.vue';
 
   const PLOT_WIDTH = 498;
   const PLOT_HEIGHT = 204;
@@ -236,6 +243,12 @@
       isPrototypeVisual.value &&
       isPolicyAnswer.value &&
       fixture.value.question === '数据共享责任部门有哪些更新要求？',
+  );
+  const isFollowUpPrototypeCanvas = computed(
+    () =>
+      isPrototypeVisual.value &&
+      isFollowUp.value &&
+      fixture.value.question === '哪个行业对GDP增长贡献最大？',
   );
 
   const chartPoints = computed(() => {
