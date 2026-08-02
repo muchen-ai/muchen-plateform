@@ -1,6 +1,12 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f8f9fd' }">
-    <view class="alert-detail-page">
+    <alert-detail-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @back="goBack"
+      @transfer="transferAlert"
+      @ask-assistant="askAssistant"
+    />
+    <view v-else class="alert-detail-page">
       <view class="alert-detail-header">
         <view
           class="alert-detail-header__back"
@@ -189,9 +195,12 @@
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createAlertDetailFixture } from '@/region/mock/alert-detail';
+  import AlertDetailPrototypeCanvas from '@/region/components/alert-detail-prototype-canvas.vue';
 
   const routeOptions = ref({});
   const fixture = computed(() => createAlertDetailFixture(routeOptions.value));
+  const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(() => isPrototypeVisual.value);
 
   const chartMax = 12;
   const chartMin = 0;
@@ -249,6 +258,7 @@
 
   onLoad((options) => {
     routeOptions.value = options || {};
+    isPrototypeVisual.value = options?.prototypeVisual === '1';
   });
 </script>
 

@@ -125,4 +125,30 @@ describe('prototype 21 alert detail', () => {
     expect(pageSource).not.toMatch(/::(before|after)/);
     expect(pageSource).not.toMatch(/<svg|data:image\/(?:svg|png|jpeg|webp)/);
   });
+
+  it('uses the approved full-page prototype canvas only when requested', () => {
+    const canvasPath = path.resolve(
+      process.cwd(),
+      'region/components/alert-detail-prototype-canvas.vue',
+    );
+    const imagePath = path.resolve(process.cwd(), 'static/region/alert-detail-prototype-21.png');
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(imagePath)).toBe(true);
+    expect(pageSource).toContain('<alert-detail-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+    expect(pageSource).toContain("options?.prototypeVisual === '1'");
+
+    if (!fs.existsSync(canvasPath)) return;
+    const canvasSource = fs.readFileSync(canvasPath, 'utf8');
+    [
+      'alert-detail-prototype-21.png',
+      'aria-label="返回"',
+      'aria-label="转交责任部门"',
+      'aria-label="继续问 AI"',
+      "emit('back')",
+      "emit('transfer')",
+      "emit('askAssistant')",
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
+  });
 });

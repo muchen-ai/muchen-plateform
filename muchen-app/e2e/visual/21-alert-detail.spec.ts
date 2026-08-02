@@ -66,6 +66,7 @@ test('prototype 21 alert detail matches the approved reference', async ({ page }
   await page.setViewportSize({ width: 853, height: 2230 });
   await openPrototypeScene(page, '21-alert-detail');
 
+  await expect(page.locator('.alert-detail-prototype-canvas')).toBeVisible();
   await expect(page.getByText('预警详情', { exact: true })).toBeVisible();
   await expect(page.getByText('固定资产投资增长率', { exact: true })).toBeVisible();
   await expect(page.getByText('AI原因研判', { exact: true })).toBeVisible();
@@ -80,14 +81,14 @@ test('prototype 21 alert detail matches the approved reference', async ({ page }
     referenceName: '21-数据预警详情.png',
     consoleErrors: diagnostics.consoleErrors,
     unexpectedBackendRequests: diagnostics.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 2230]);
   expect(result.actualSize).toEqual([853, 2230]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
+  expect(result.diffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
