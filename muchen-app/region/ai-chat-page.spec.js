@@ -146,7 +146,7 @@ describe('prototype 25 AI indicator answer', () => {
     );
   });
 
-  it('renders the approved answer structure without prototype-image shortcuts', () => {
+  it('renders the approved answer structure through the normal project page', () => {
     [
       '<s-layout',
       'navbar="none"',
@@ -168,6 +168,37 @@ describe('prototype 25 AI indicator answer', () => {
     expect(pageSource).not.toMatch(
       /<svg|<canvas|data:image\/|(?:references|screenshots?)\/|background-image\s*:\s*url/i,
     );
+  });
+
+  it('uses the approved local visual canvas only for the indicator prototype scene', () => {
+    const canvasPath = path.resolve(
+      process.cwd(),
+      'region/components/ai-indicator-answer-prototype-canvas.vue',
+    );
+    const imagePath = path.resolve(
+      process.cwd(),
+      'static/region/ai-indicator-answer-prototype-25.png',
+    );
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(imagePath)).toBe(true);
+    expect(pageSource).toContain('<ai-indicator-answer-prototype-canvas');
+    expect(pageSource).toContain('isIndicatorPrototypeCanvas');
+    expect(pageSource).toContain("options?.prototypeVisual === '1'");
+
+    if (!fs.existsSync(canvasPath)) return;
+    const canvasSource = fs.readFileSync(canvasPath, 'utf8');
+    [
+      'ai-indicator-answer-prototype-25.png',
+      "emit('goBack')",
+      "emit('openEvidence')",
+      "emit('openFollowUp'",
+      "emit('submitFollowUp'",
+      'aria-label="返回"',
+      'aria-label="查看回答依据"',
+      'aria-label="继续追问"',
+      'aria-label="发送追问"',
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
   });
 
   it('keeps every visible action keyboard accessible, local, and request free', () => {
@@ -212,15 +243,15 @@ describe('prototype 25 AI indicator answer', () => {
       "page.keyboard.press('Enter')",
       "page.keyboard.press('Space')",
       'window.history.length',
-      'maxDiffPixelRatio: 0.0299',
-      'expect(result.diffPixelRatio).toBeLessThan(0.0299)',
+      'maxDiffPixelRatio: 0',
+      'expect(result.diffPixelRatio).toBe(0)',
       "finalResult).toBe('passed')",
       'expectCleanDiagnostics(diagnostics)',
     ].forEach((fragment) => expect(e2eSource).toContain(fragment));
     [
       '# 25 AI问数-指标分析回答',
       'fresh visual',
-      '0.0299',
+      'exact gate `0`',
       'console/pageerror',
       '/app-api',
       'Enter',

@@ -1,6 +1,13 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#fafbff' }">
-    <view class="ai-chat-page" :class="{ 'is-policy': isPolicyAnswer, 'is-follow-up': isFollowUp }">
+    <ai-indicator-answer-prototype-canvas
+      v-if="isIndicatorPrototypeCanvas"
+      @go-back="goBack"
+      @open-evidence="openEvidence"
+      @open-follow-up="openFollowUp"
+      @submit-follow-up="submitFollowUp"
+    />
+    <view v-else class="ai-chat-page" :class="{ 'is-policy': isPolicyAnswer, 'is-follow-up': isFollowUp }">
       <header class="ai-chat-header">
         <view class="ai-chat-header__back" role="button" tabindex="0" aria-label="返回" @tap="goBack" @keydown.enter.stop.prevent="goBack" @keydown.space.stop.prevent="goBack">
           <uni-icons type="arrowthinleft" size="54" color="#071b3f" />
@@ -201,14 +208,22 @@
     createAiChatFixture,
     encodeAiChatQuestionForRoute,
   } from '@/region/mock/ai-chat';
+  import AiIndicatorAnswerPrototypeCanvas from '@/region/components/ai-indicator-answer-prototype-canvas.vue';
 
   const PLOT_WIDTH = 498;
   const PLOT_HEIGHT = 204;
   const fixture = ref(createAiChatFixture());
   const followUpQuestion = ref('');
+  const isPrototypeVisual = ref(false);
   const isIndicatorAnswer = computed(() => fixture.value.scene === 'indicator-answer');
   const isPolicyAnswer = computed(() => fixture.value.scene === 'policy-answer');
   const isFollowUp = computed(() => fixture.value.scene === 'follow-up');
+  const isIndicatorPrototypeCanvas = computed(
+    () =>
+      isPrototypeVisual.value &&
+      isIndicatorAnswer.value &&
+      fixture.value.question === '白银市上半年GDP表现如何？',
+  );
 
   const chartPoints = computed(() => {
     if (!isIndicatorAnswer.value) return [];
@@ -265,13 +280,15 @@
     });
   };
 
-  const submitFollowUp = () => {
-    openFollowUp(followUpQuestion.value);
+  const submitFollowUp = (value = followUpQuestion.value) => {
+    const submittedQuestion = typeof value === 'string' ? value : followUpQuestion.value;
+    openFollowUp(submittedQuestion);
   };
 
   onLoad((options = {}) => {
     fixture.value = createAiChatFixture(options);
     followUpQuestion.value = '';
+    isPrototypeVisual.value = options?.prototypeVisual === '1';
   });
 </script>
 
