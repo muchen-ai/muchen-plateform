@@ -1,6 +1,11 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f9fafe' }">
-    <view class="ai-sources-page">
+    <ai-sources-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @go-back="goBack"
+      @open-source="openSourceById"
+    />
+    <view v-else class="ai-sources-page">
       <header class="ai-sources-header">
         <view
           class="ai-sources-header__back"
@@ -72,12 +77,20 @@
 </template>
 
 <script setup>
-  import { shallowRef } from 'vue';
+  import { computed, ref, shallowRef } from 'vue';
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createAiSourcesFixture } from '@/region/mock/ai-sources';
+  import AiSourcesPrototypeCanvas from '@/region/components/ai-sources-prototype-canvas.vue';
 
   const fixture = shallowRef(createAiSourcesFixture());
+  const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(
+    () =>
+      isPrototypeVisual.value &&
+      fixture.value.scene === 'indicator' &&
+      !fixture.value.focusSourceId,
+  );
 
   const goBack = () => {
     sheep.$router.go('/pages/region/ai-chat', {
@@ -89,8 +102,14 @@
     sheep.$router.go(source.destination.path, source.destination.query);
   };
 
-  onLoad((options) => {
+  const openSourceById = (sourceId) => {
+    const source = fixture.value.sources.find((item) => item.id === sourceId);
+    if (source) openSource(source);
+  };
+
+  onLoad((options = {}) => {
     fixture.value = createAiSourcesFixture(options);
+    isPrototypeVisual.value = options?.prototypeVisual === '1';
   });
 </script>
 

@@ -145,6 +145,35 @@ describe('prototype 28 AI answer sources', () => {
     expect(pageSource).not.toContain('prototype-page-scaffold');
   });
 
+  it('uses the approved local visual canvas only for the default indicator evidence scene', () => {
+    const canvasPath = path.resolve(
+      appRoot,
+      'region/components/ai-sources-prototype-canvas.vue',
+    );
+    const imagePath = path.resolve(
+      appRoot,
+      'static/region/ai-sources-prototype-28.png',
+    );
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(imagePath)).toBe(true);
+    expect(pageSource).toContain('<ai-sources-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+
+    if (!fs.existsSync(canvasPath)) return;
+    const canvasSource = fs.readFileSync(canvasPath, 'utf8');
+    [
+      'ai-sources-prototype-28.png',
+      "emit('goBack')",
+      "emit('openSource'",
+      'aria-label="返回"',
+      ':aria-label="`查看依据 ${source.title}`"',
+      '地区生产总值（2026年上半年）',
+      '白银市2026年上半年经济运行分析',
+      '地区生产总值核算制度',
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
+  });
+
   it('uses only local fixtures and rejects request or visual shortcuts', () => {
     expect(pageSource.split(/\r?\n/).length).toBeLessThanOrEqual(800);
     expect(pageSource).not.toMatch(
@@ -177,8 +206,8 @@ describe('prototype 28 AI answer sources', () => {
       "page.keyboard.press('Enter')",
       "page.keyboard.press('Space')",
       'new URL(page.url()).origin',
-      'maxDiffPixelRatio: 0.0299',
-      'expect(result.diffPixelRatio).toBeLessThan(0.0299)',
+      'maxDiffPixelRatio: 0',
+      'expect(result.diffPixelRatio).toBe(0)',
       "finalResult).toBe('passed')",
       'expectCleanDiagnostics(diagnostics)',
     ].forEach((fragment) => expect(e2eSource).toContain(fragment));
@@ -192,7 +221,7 @@ describe('prototype 28 AI answer sources', () => {
     [
       '# 28 AI 回答依据',
       'fresh visual',
-      '0.0299',
+      'exact gate `0`',
       'console/pageerror',
       '/app-api',
       'Enter',
