@@ -1,10 +1,17 @@
 <template>
   <s-layout
     navbar="none"
-    tabbar="/pages/region/ai-assistant"
+    :tabbar="isPrototypeCanvas ? '' : '/pages/region/ai-assistant'"
     :bgStyle="{ backgroundColor: '#f8faff' }"
   >
-    <view class="ai-assistant-page">
+    <ai-assistant-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @open-evidence="openEvidence"
+      @submit-question="submitQuestion"
+      @open-question="openQuestion"
+      @clear-recent="clearPrototypeRecentQuestions"
+    />
+    <view v-else class="ai-assistant-page">
       <view class="ai-assistant-hero">
         <view class="ai-assistant-toolbar">
           <view class="ai-assistant-brand">
@@ -150,19 +157,27 @@
 </template>
 
 <script setup>
-  import { ref } from 'vue';
+  import { computed, ref } from 'vue';
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import {
     createAiAssistantFixture,
     encodeAiQuestionForRoute,
   } from '@/region/mock/ai-assistant';
+  import AiAssistantPrototypeCanvas from '@/region/components/ai-assistant-prototype-canvas.vue';
 
   uni.hideTabBar({ fail: () => {} });
 
   const fixture = ref(createAiAssistantFixture());
   const question = ref('');
   const visibleRecentQuestions = ref([...fixture.value.recentQuestions]);
+  const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(
+    () =>
+      isPrototypeVisual.value &&
+      question.value.length === 0 &&
+      visibleRecentQuestions.value.length === fixture.value.recentQuestions.length,
+  );
 
   const openQuestion = (value, scene = 'indicator-answer') => {
     const encodedQuestion = encodeAiQuestionForRoute(value);
@@ -174,8 +189,9 @@
     });
   };
 
-  const submitQuestion = () => {
-    openQuestion(question.value, 'indicator-answer');
+  const submitQuestion = (value = question.value) => {
+    const submittedQuestion = typeof value === 'string' ? value : question.value;
+    openQuestion(submittedQuestion, 'indicator-answer');
   };
 
   const openEvidence = () => {
@@ -187,12 +203,17 @@
   const clearRecentQuestions = () => {
     visibleRecentQuestions.value = [];
   };
+  const clearPrototypeRecentQuestions = () => {
+    isPrototypeVisual.value = false;
+    clearRecentQuestions();
+  };
 
   onLoad((options = {}) => {
     const nextFixture = createAiAssistantFixture(options);
     fixture.value = nextFixture;
     question.value = nextFixture.initialQuestion;
     visibleRecentQuestions.value = [...nextFixture.recentQuestions];
+    isPrototypeVisual.value = options?.prototypeVisual === '1';
   });
 </script>
 

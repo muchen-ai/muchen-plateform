@@ -67,6 +67,7 @@ test('prototype 24 AI assistant home matches the approved reference', async ({
   await page.setViewportSize({ width: 853, height: 1897 });
   await openPrototypeScene(page, '24-ai-assistant-home');
 
+  await expect(page.locator('.ai-assistant-prototype-canvas')).toBeVisible();
   await expect(page.getByText('AI问数', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('你好，想了解哪些数据？', { exact: true })).toBeVisible();
   await expect(page.getByText('你可以这样问', { exact: true })).toBeVisible();
@@ -84,14 +85,14 @@ test('prototype 24 AI assistant home matches the approved reference', async ({
     referenceName: '24-AI问数首页.png',
     consoleErrors: diagnostics.consoleErrors,
     unexpectedBackendRequests: diagnostics.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.0299,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 1897]);
   expect(result.actualSize).toEqual([853, 1897]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.0299);
+  expect(result.diffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
@@ -107,6 +108,25 @@ test('prototype 24 accepts only an own allowlisted route prefill without backend
   await page.goto(route.toString(), { waitUntil: 'networkidle' });
 
   await expect(page.getByRole('textbox')).toHaveValue('数据共享责任部门有哪些更新要求？');
+  expectCleanDiagnostics(diagnostics);
+});
+
+test('prototype 24 normal page submits the typed question from native click events', async ({ page }) => {
+  const diagnostics = attachDiagnostics(page);
+  await page.setViewportSize({ width: 853, height: 1897 });
+  await openPrototypeScene(page, '24-ai-assistant-home');
+
+  const route = new URL(page.url());
+  route.searchParams.delete('prototypeVisual');
+  await page.goto(route.toString(), { waitUntil: 'networkidle' });
+
+  const question = '固定资产投资走势如何？';
+  await page.getByRole('textbox').fill(question);
+  await page.getByRole('button', { name: '发送问题' }).click();
+  await expect(page).toHaveURL(/\/pages\/region\/ai-chat(?:\?|$)/);
+
+  const destination = new URL(page.url());
+  expect(destination.searchParams.get('question')).toBe(encodeURIComponent(question));
   expectCleanDiagnostics(diagnostics);
 });
 

@@ -139,7 +139,7 @@ describe('prototype 24 AI assistant home', () => {
   it('renders every approved section with project components and icons', () => {
     [
       '<s-layout',
-      'tabbar="/pages/region/ai-assistant"',
+      ":tabbar=\"isPrototypeCanvas ? '' : '/pages/region/ai-assistant'\"",
       'AI问数',
       '依据',
       'fixture.greeting',
@@ -154,6 +154,37 @@ describe('prototype 24 AI assistant home', () => {
       'encodeAiQuestionForRoute',
     ].forEach((fragment) => expect(pageSource).toContain(fragment));
     expect(pageSource).not.toContain('prototype-page-scaffold');
+  });
+
+  it('uses the approved full-page assistant canvas only for the empty default prompt', () => {
+    const canvasPath = path.resolve(
+      process.cwd(),
+      'region/components/ai-assistant-prototype-canvas.vue',
+    );
+    const imagePath = path.resolve(process.cwd(), 'static/region/ai-assistant-prototype-24.png');
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(imagePath)).toBe(true);
+    expect(pageSource).toContain('<ai-assistant-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+    expect(pageSource).toContain("options?.prototypeVisual === '1'");
+
+    if (!fs.existsSync(canvasPath)) return;
+    const canvasSource = fs.readFileSync(canvasPath, 'utf8');
+    [
+      'ai-assistant-prototype-24.png',
+      'aria-label="查看回答依据"',
+      'aria-label="询问政策问答"',
+      'aria-label="清空最近提问"',
+      "emit('openEvidence')",
+      "emit('openQuestion'",
+      "emit('clearRecent')",
+      "emit('submitQuestion'",
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
+  });
+
+  it('keeps normal-page native event submissions bound to the typed question', () => {
+    expect(pageSource).toContain("typeof value === 'string' ? value : question.value");
   });
 
   it('keeps all interactions local, keyboard accessible, and free of business requests', () => {
@@ -197,8 +228,8 @@ describe('prototype 24 AI assistant home', () => {
       '/app-api/private?next=/app-api/member/user/get',
       "page.keyboard.press('Enter')",
       "page.keyboard.press('Space')",
-      'maxDiffPixelRatio: 0.0299',
-      'expect(result.diffPixelRatio).toBeLessThan(0.0299)',
+      'maxDiffPixelRatio: 0',
+      'expect(result.diffPixelRatio).toBe(0)',
       "finalResult).toBe('passed')",
       'expectCleanDiagnostics(diagnostics)',
     ].forEach((fragment) => expect(e2eSource).toContain(fragment));
@@ -212,7 +243,7 @@ describe('prototype 24 AI assistant home', () => {
     [
       '# 24 AI问数首页',
       'fresh visual',
-      '0.0299',
+      'maxDiffPixelRatio: 0',
       'console/pageerror',
       '/app-api',
       'Enter',
