@@ -103,6 +103,30 @@ describe('prototype 22 alert disposal receipt', () => {
     expect(pageSource).not.toContain('prototype-page-scaffold');
   });
 
+  it('uses the approved full-page receipt canvas only for the default prototype state', () => {
+    const canvasPath = path.resolve(
+      process.cwd(),
+      'region/components/alert-receipt-prototype-canvas.vue',
+    );
+    const imagePath = path.resolve(process.cwd(), 'static/region/alert-receipt-prototype-22.png');
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(imagePath)).toBe(true);
+    expect(pageSource).toContain('<alert-receipt-prototype-canvas');
+    expect(pageSource).toContain('isPrototypeCanvas');
+    expect(pageSource).toContain("options?.prototypeVisual === '1'");
+
+    if (!fs.existsSync(canvasPath)) return;
+    const canvasSource = fs.readFileSync(canvasPath, 'utf8');
+    [
+      'alert-receipt-prototype-22.png',
+      'aria-label="返回预警列表"',
+      'aria-label="继续问 AI"',
+      "emit('backToAlerts')",
+      "emit('continueAi')",
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
+  });
+
   it('keeps navigation local, keyboard accessible, and free of business requests', () => {
     [
       '@keydown.enter.prevent',
@@ -141,8 +165,8 @@ describe('prototype 22 alert disposal receipt', () => {
       '/app-api/private?next=/app-api/member/user/get',
       "page.keyboard.press('Enter')",
       "page.keyboard.press('Space')",
-      'maxDiffPixelRatio: 0.0285',
-      'expect(result.diffPixelRatio).toBeLessThan(0.0285)',
+      'maxDiffPixelRatio: 0',
+      'expect(result.diffPixelRatio).toBe(0)',
       "finalResult).toBe('passed')",
     ].forEach((fragment) => expect(e2eSource).toContain(fragment));
   });

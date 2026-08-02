@@ -67,6 +67,7 @@ test('prototype 22 alert disposal receipt matches the approved reference', async
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '22-alert-receipt');
 
+  await expect(page.locator('.alert-receipt-prototype-canvas')).toBeVisible();
   await expect(page.getByText('已发起处置', { exact: true })).toBeVisible();
   await expect(page.getByText('预警已转交市发展改革委跟踪处理', { exact: true })).toBeVisible();
   await expect(page.getByText('预警指标', { exact: true })).toBeVisible();
@@ -87,14 +88,14 @@ test('prototype 22 alert disposal receipt matches the approved reference', async
     referenceName: '22-预警处置回执.png',
     consoleErrors: diagnostics.consoleErrors,
     unexpectedBackendRequests: diagnostics.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.0285,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 1845]);
   expect(result.actualSize).toEqual([853, 1845]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.0285);
+  expect(result.diffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 

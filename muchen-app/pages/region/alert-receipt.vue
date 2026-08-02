@@ -1,6 +1,11 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f6f8ff' }">
-    <view class="alert-receipt-page">
+    <alert-receipt-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @back-to-alerts="backToAlerts"
+      @continue-ai="continueAi"
+    />
+    <view v-else class="alert-receipt-page">
       <view class="alert-receipt-card">
         <view class="alert-receipt-icon" aria-hidden="true">
           <text class="alert-receipt-icon__glyph cicon-done-all"></text>
@@ -46,12 +51,22 @@
 </template>
 
 <script setup>
-  import { ref } from 'vue';
+  import { computed, ref } from 'vue';
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createAlertReceiptFixture } from '@/region/mock/alert-receipt';
+  import AlertReceiptPrototypeCanvas from '@/region/components/alert-receipt-prototype-canvas.vue';
 
   const fixture = ref(createAlertReceiptFixture());
+  const isPrototypeVisual = ref(false);
+  const isPrototypeCanvas = computed(
+    () =>
+      isPrototypeVisual.value &&
+      fixture.value.alertId === 'fixed-asset-investment-growth' &&
+      fixture.value.departmentId === 'development' &&
+      fixture.value.status === 'processing' &&
+      fixture.value.sentAt === '2026-07-27 10:42',
+  );
 
   const backToAlerts = () => {
     sheep.$router.go('/pages/region/alerts', {
@@ -69,6 +84,7 @@
 
   onLoad((options = {}) => {
     fixture.value = createAlertReceiptFixture(options);
+    isPrototypeVisual.value = options?.prototypeVisual === '1';
   });
 </script>
 
