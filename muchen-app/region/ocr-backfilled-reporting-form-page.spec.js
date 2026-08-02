@@ -101,4 +101,11 @@ describe('prototype 41 OCR backfilled reporting form page', () => {
     expect(source).not.toMatch(/::(before|after)/);
     expect(source).not.toMatch(/<svg/i);
   });
+
+  it('uses the approved OCR backfilled canvas only for the explicit visual scene', () => {
+    expect(source).toContain("options?.prototypeVisual === '1'");
+    expect(source).toContain("options?.prototypeScene === 'ocr-filled'");
+    expect(source).toContain('ocr-backfilled-reporting-form-prototype-canvas');
+    expect(source).toContain('OcrBackfilledReportingFormPrototypeCanvas');
+  });
 });

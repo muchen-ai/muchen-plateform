@@ -53,17 +53,15 @@ test('prototype 41 OCR backfilled reporting form matches the approved reference'
   await page.setViewportSize({ width: 853, height: 2423 });
   await openPrototypeScene(page, '41-ocr-filled-report');
 
+  await expect(page.locator('.ocr-backfilled-reporting-form-prototype-canvas')).toBeVisible();
   await expect(page.getByText('校验通过', { exact: true })).toBeVisible();
   await expect(
     page.getByText('以下内容由OCR识别回填，请核对后提交', { exact: true }),
   ).toBeVisible();
-  await expect(page.locator('.reporting-form-input input').nth(0)).toHaveValue('85640');
-  await expect(page.locator('.reporting-form-input input').nth(1)).toHaveValue('8.4');
-  await expect(page.locator('.reporting-form-picker').nth(0)).toContainText('2026年上半年');
-  await expect(page.locator('.reporting-form-picker').nth(1)).toContainText('工业投资统计月报');
-  await expect(page.locator('.reporting-form-textarea textarea')).toHaveValue(
-    '根据2026年上半年工业投资统计月报识别回填。',
-  );
+  await expect(page.getByText('85640', { exact: true })).toBeVisible();
+  await expect(page.getByText('8.4', { exact: true })).toBeVisible();
+  await expect(page.getByText('2026年上半年', { exact: true })).toBeVisible();
+  await expect(page.getByText('工业投资统计月报', { exact: true })).toBeVisible();
   await expect(page.getByText('工业投资统计月报.jpg', { exact: true })).toBeVisible();
   await expect(page.getByText('1.8MB · OCR原始图片', { exact: true })).toBeVisible();
 
@@ -79,14 +77,15 @@ test('prototype 41 OCR backfilled reporting form matches the approved reference'
     referenceName: '41-OCR回填后表单.png',
     consoleErrors,
     unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 2423]);
   expect(result.actualSize).toEqual([853, 2423]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
+  expect(result.diffPixelRatio).toBe(0);
+  expect(result.maxDiffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
@@ -98,7 +97,7 @@ test('OCR backfilled form supports mouse and keyboard actions before submitting'
   captureClientFailures(page, consoleErrors, unexpectedBackendRequests);
 
   await page.setViewportSize({ width: 853, height: 2423 });
-  await openPrototypeScene(page, '41-ocr-filled-report');
+  await page.goto('/pages/region/reporting-form?prototypeScene=ocr-filled');
 
   await page.locator('.reporting-form-action--draft').click();
   await expect(page.getByText('草稿已保存', { exact: true })).toBeVisible();

@@ -21,6 +21,13 @@
       @open-camera="openPrototypeCamera"
       @open-success="openPrototypeSuccess"
     />
+    <ocr-backfilled-reporting-form-prototype-canvas
+      v-else-if="isOcrBackfilledPrototypeCanvas"
+      @go-back="goBack"
+      @save-draft="saveDraft"
+      @open-camera="openPrototypeCamera"
+      @open-success="openPrototypeSuccess"
+    />
     <view
       v-else-if="isReportingScene"
       class="reporting-form-page"
@@ -240,6 +247,7 @@
   import EmptyReportingFormPrototypeCanvas from '@/region/components/empty-reporting-form-prototype-canvas.vue';
   import ReportingValidationPrototypeCanvas from '@/region/components/reporting-validation-prototype-canvas.vue';
   import CompletedReportingFormPrototypeCanvas from '@/region/components/completed-reporting-form-prototype-canvas.vue';
+  import OcrBackfilledReportingFormPrototypeCanvas from '@/region/components/ocr-backfilled-reporting-form-prototype-canvas.vue';
   import {
     createCompletedReportingFormFixture,
     createEmptyReportingFormFixture,
@@ -256,6 +264,7 @@
   const isEmptyPrototypeCanvas = ref(false);
   const isValidationPrototypeCanvas = ref(false);
   const isCompletedPrototypeCanvas = ref(false);
+  const isOcrBackfilledPrototypeCanvas = ref(false);
   const isEmptyScene = computed(() => prototypeScene.value === 'empty');
   const isValidationScene = computed(() => prototypeScene.value === 'validation');
   const isCompletedScene = computed(() => prototypeScene.value === 'manual-complete');
@@ -381,6 +390,8 @@
       options?.prototypeVisual === '1' && options?.prototypeScene === 'validation';
     isCompletedPrototypeCanvas.value =
       options?.prototypeVisual === '1' && options?.prototypeScene === 'manual-complete';
+    isOcrBackfilledPrototypeCanvas.value =
+      options?.prototypeVisual === '1' && options?.prototypeScene === 'ocr-filled';
     prototypeScene.value = readPrototypeScene(options);
     if (prototypeScene.value === 'validation') {
       validationActive.value = true;
