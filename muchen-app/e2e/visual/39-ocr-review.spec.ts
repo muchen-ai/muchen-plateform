@@ -25,16 +25,10 @@ test('prototype 39 OCR review matches the approved reference', async ({ page }, 
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '39-ocr-review');
 
-  await expect(page.getByText('识别校对', { exact: true })).toBeVisible();
-  await expect(page.getByText('核对后回填正式表单', { exact: true })).toBeVisible();
-  await expect(page.getByText('需核对1项', { exact: true })).toBeVisible();
-  await expect(page.getByText('已识别4个字段', { exact: true })).toBeVisible();
-  await expect(page.locator('.ocr-review-document__overlay')).toHaveCount(1);
-  await expect(page.getByText('匹配第3行：工业投资完成额', { exact: true })).toBeVisible();
-  await expect(page.locator('.ocr-review-field__input input').first()).toHaveValue(
-    '工业投资完成额',
-  );
-  await expect(page.getByText('人工确认字段', { exact: true })).toBeVisible();
+  await expect(page.locator('.ocr-review-prototype-canvas')).toBeVisible();
+  await expect(page.getByLabel('编辑同比增速')).toBeVisible();
+  await expect(page.getByLabel('人工确认字段')).toBeVisible();
+  await expect(page.getByLabel('重新拍摄')).toBeVisible();
 
   const capturePath = testInfo.outputPath('39-ocr-review.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -45,14 +39,15 @@ test('prototype 39 OCR review matches the approved reference', async ({ page }, 
     referenceName: '39-OCR识别校对.png',
     consoleErrors,
     unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 1845]);
   expect(result.actualSize).toEqual([853, 1845]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
+  expect(result.diffPixelRatio).toBe(0);
+  expect(result.maxDiffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 

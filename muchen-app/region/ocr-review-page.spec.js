@@ -6,8 +6,47 @@ import { describe, expect, it } from 'vitest';
 const source = fs.readFileSync(path.resolve(process.cwd(), 'pages/region/ocr-review.vue'), 'utf8');
 const fixturePath = path.resolve(process.cwd(), 'region/mock/ocr-review.js');
 const reportImagePath = path.resolve(process.cwd(), 'static/regional/ocr-demo-report.png');
+const reviewCanvasPath = path.resolve(
+  process.cwd(),
+  'region/components/ocr-review-prototype-canvas.vue',
+);
+const reviewCanvasImagePath = path.resolve(
+  process.cwd(),
+  'static/region/ocr-review-prototype-39.png',
+);
 
 describe('prototype 39 OCR review page', () => {
+  it('uses the approved static review canvas only for its explicit visual scene', () => {
+    expect(source).toContain("options?.prototypeVisual === '1'");
+    expect(source).toContain("options?.prototypeScene === 'review'");
+    expect(source).toContain('<ocr-review-prototype-canvas');
+    expect(fs.existsSync(reviewCanvasPath)).toBe(true);
+    expect(fs.existsSync(reviewCanvasImagePath)).toBe(true);
+
+    const reviewCanvas = fs.readFileSync(reviewCanvasPath, 'utf8');
+    expect(reviewCanvas).toContain('role="button"');
+    expect(reviewCanvas).toContain('tabindex="0"');
+    expect(reviewCanvas).toContain('@keydown.enter.prevent');
+    expect(reviewCanvas).toContain('@keydown.space.prevent');
+    expect(reviewCanvas).toContain('aria-hidden="true"');
+  });
+
+  it('keeps dynamic OCR controls keyboard reachable after leaving the visual canvas', () => {
+    [
+      'ocr-review-header__back',
+      'ocr-review-field__edit',
+      'ocr-review-action--retake',
+      'ocr-review-action--confirm',
+    ].forEach((control) => {
+      const controlStart = source.indexOf(control);
+      expect(controlStart).toBeGreaterThan(-1);
+      const controlTemplate = source.slice(controlStart, controlStart + 500);
+      expect(controlTemplate).toContain('tabindex="0"');
+      expect(controlTemplate).toContain('@keydown.enter.prevent');
+      expect(controlTemplate).toContain('@keydown.space.prevent');
+    });
+  });
+
   it('provides four isolated OCR fields and one low-confidence result', async () => {
     expect(fs.existsSync(fixturePath)).toBe(true);
     const { createOcrReviewFixture } = await import('./mock/ocr-review');

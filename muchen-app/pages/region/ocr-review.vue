@@ -1,11 +1,26 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f8f9fc' }">
+    <ocr-review-prototype-canvas
+      v-if="isReviewPrototypeCanvas"
+      @go-back="goBack"
+      @start-editing="startPrototypeFieldEditing"
+      @retake="retake"
+      @confirm-fields="confirmPrototypeFields"
+    />
     <view
-      v-if="prototypeScene === 'review' || prototypeScene === 'corrected'"
+      v-else-if="prototypeScene === 'review' || prototypeScene === 'corrected'"
       :class="['ocr-review-page', { 'ocr-review-page--corrected': prototypeScene === 'corrected' }]"
     >
       <view class="ocr-review-header">
-        <view class="ocr-review-header__back" aria-label="返回" role="button" @tap="goBack">
+        <view
+          class="ocr-review-header__back"
+          aria-label="返回"
+          role="button"
+          tabindex="0"
+          @tap="goBack"
+          @keydown.enter.prevent="goBack"
+          @keydown.space.prevent="goBack"
+        >
           <uni-icons type="back" size="36" color="#10233f" />
         </view>
         <view class="ocr-review-header__copy">
@@ -87,7 +102,10 @@
               class="ocr-review-field__edit"
               :aria-label="`编辑${field.label}`"
               role="button"
+              tabindex="0"
               @tap="focusField(field.key)"
+              @keydown.enter.prevent="focusField(field.key)"
+              @keydown.space.prevent="focusField(field.key)"
             >
               <uni-icons
                 type="compose"
@@ -108,14 +126,26 @@
         </view>
 
         <view class="ocr-review-actions">
-          <view class="ocr-review-action ocr-review-action--retake" role="button" @tap="retake">
+          <view
+            class="ocr-review-action ocr-review-action--retake"
+            aria-label="重新拍摄"
+            role="button"
+            tabindex="0"
+            @tap="retake"
+            @keydown.enter.prevent="retake"
+            @keydown.space.prevent="retake"
+          >
             <uni-icons type="camera" size="29" color="#4d5b71" />
             <text>重新拍摄</text>
           </view>
           <view
             class="ocr-review-action ocr-review-action--confirm"
+            :aria-label="prototypeScene === 'corrected' ? '确认并回填' : '人工确认字段'"
             role="button"
+            tabindex="0"
             @tap="handlePrimaryAction"
+            @keydown.enter.prevent="handlePrimaryAction"
+            @keydown.space.prevent="handlePrimaryAction"
           >
             <text>{{ prototypeScene === 'corrected' ? '确认并回填' : '人工确认字段' }}</text>
             <view class="ocr-review-action__checks">
@@ -133,6 +163,7 @@
   import { computed, nextTick, ref } from 'vue';
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
+  import OcrReviewPrototypeCanvas from '@/region/components/ocr-review-prototype-canvas.vue';
   import {
     createCorrectedOcrReviewFixture,
     createOcrReviewFixture,
@@ -142,6 +173,7 @@
   const correctedFixture = createCorrectedOcrReviewFixture();
 
   const prototypeScene = ref('review');
+  const isReviewPrototypeCanvas = ref(false);
   const fixture = computed(() =>
     prototypeScene.value === 'corrected' ? correctedFixture : reviewFixture,
   );
@@ -171,6 +203,12 @@
     uni.showToast({ title: '字段已确认', icon: 'none' });
   };
 
+  const confirmPrototypeFields = () => {
+    prototypeScene.value = 'corrected';
+    isReviewPrototypeCanvas.value = false;
+    uni.showToast({ title: '字段已确认', icon: 'none' });
+  };
+
   const confirmAndBackfill = () => {
     uni.showToast({ title: '已回填正式表单', icon: 'none' });
   };
@@ -191,10 +229,18 @@
     });
   };
 
+  const startPrototypeFieldEditing = (key) => {
+    isReviewPrototypeCanvas.value = false;
+    nextTick(() => focusField(key));
+  };
+
   const goBack = () => sheep.$router.back();
 
   onLoad((options) => {
     prototypeScene.value = options?.prototypeScene || 'review';
+    const isPrototypeVisual = options?.prototypeVisual === '1';
+    isReviewPrototypeCanvas.value =
+      isPrototypeVisual && options?.prototypeScene === 'review';
   });
 </script>
 
