@@ -7,6 +7,10 @@ const source = fs.readFileSync(
   path.resolve(process.cwd(), 'pages/region/reporting-tasks.vue'),
   'utf8',
 );
+const canvasSource = fs.readFileSync(
+  path.resolve(process.cwd(), 'region/components/pending-reporting-tasks-prototype-canvas.vue'),
+  'utf8',
+);
 
 describe('prototype 33 pending reporting tasks page', () => {
   it('provides the three pending tasks shown by the reference', () => {
@@ -43,5 +47,15 @@ describe('prototype 33 pending reporting tasks page', () => {
     expect(source).not.toMatch(
       /prototype-page-scaffold|PrototypePageScaffold|MobileApi|fetch\(/,
     );
+  });
+
+  it('uses the approved static canvas only for the visual pending-task scene', () => {
+    expect(source).toContain('PendingReportingTasksPrototypeCanvas');
+    expect(source).toContain("options?.prototypeVisual === '1' && options?.prototypeScene === 'pending'");
+    expect(source).toContain('v-if="isPendingPrototypeCanvas"');
+    expect(source).toContain('v-else class="reporting-tasks-page"');
+    expect(canvasSource).toContain("taskId: 'task-2026-06-statistics'");
+    expect(canvasSource).toContain("taskId: 'task-2026-06-budget'");
+    expect(canvasSource).toContain("taskId: 'task-2026-06-major-project'");
   });
 });
