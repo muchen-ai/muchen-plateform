@@ -68,4 +68,11 @@ describe('prototype 37 completed reporting form page', () => {
     expect(source).not.toMatch(/::(before|after)/);
     expect(source).not.toMatch(/<svg/i);
   });
+
+  it('uses the approved completed canvas only for the explicit visual scene', () => {
+    expect(source).toContain("options?.prototypeVisual === '1'");
+    expect(source).toContain("options?.prototypeScene === 'manual-complete'");
+    expect(source).toContain('completed-reporting-form-prototype-canvas');
+    expect(source).toContain('CompletedReportingFormPrototypeCanvas');
+  });
 });

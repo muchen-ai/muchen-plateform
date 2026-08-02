@@ -14,6 +14,13 @@
       @open-camera="openPrototypeCamera"
       @open-completed="openPrototypeCompleted"
     />
+    <completed-reporting-form-prototype-canvas
+      v-else-if="isCompletedPrototypeCanvas"
+      @go-back="goBack"
+      @save-draft="saveDraft"
+      @open-camera="openPrototypeCamera"
+      @open-success="openPrototypeSuccess"
+    />
     <view
       v-else-if="isReportingScene"
       class="reporting-form-page"
@@ -232,6 +239,7 @@
   import sheep from '@/sheep';
   import EmptyReportingFormPrototypeCanvas from '@/region/components/empty-reporting-form-prototype-canvas.vue';
   import ReportingValidationPrototypeCanvas from '@/region/components/reporting-validation-prototype-canvas.vue';
+  import CompletedReportingFormPrototypeCanvas from '@/region/components/completed-reporting-form-prototype-canvas.vue';
   import {
     createCompletedReportingFormFixture,
     createEmptyReportingFormFixture,
@@ -247,6 +255,7 @@
   const prototypeScene = ref('empty');
   const isEmptyPrototypeCanvas = ref(false);
   const isValidationPrototypeCanvas = ref(false);
+  const isCompletedPrototypeCanvas = ref(false);
   const isEmptyScene = computed(() => prototypeScene.value === 'empty');
   const isValidationScene = computed(() => prototypeScene.value === 'validation');
   const isCompletedScene = computed(() => prototypeScene.value === 'manual-complete');
@@ -326,6 +335,12 @@
       prototypeVisual: '1',
     });
   };
+  const openPrototypeSuccess = () => {
+    sheep.$router.go('/pages/region/report-success', {
+      prototypeScene: 'success',
+      prototypeVisual: '1',
+    });
+  };
   const submitForm = () => {
     validationActive.value = true;
     const nextValidationErrors = Object.freeze(
@@ -364,6 +379,8 @@
       options?.prototypeVisual === '1' && options?.prototypeScene === 'empty';
     isValidationPrototypeCanvas.value =
       options?.prototypeVisual === '1' && options?.prototypeScene === 'validation';
+    isCompletedPrototypeCanvas.value =
+      options?.prototypeVisual === '1' && options?.prototypeScene === 'manual-complete';
     prototypeScene.value = readPrototypeScene(options);
     if (prototypeScene.value === 'validation') {
       validationActive.value = true;

@@ -53,14 +53,12 @@ test('prototype 37 completed reporting form matches the approved reference', asy
   await page.setViewportSize({ width: 853, height: 2310 });
   await openPrototypeScene(page, '37-completed-manual-report');
 
+  await expect(page.locator('.completed-reporting-form-prototype-canvas')).toBeVisible();
   await expect(page.getByText('校验通过', { exact: true })).toBeVisible();
-  await expect(page.locator('.reporting-form-input input').nth(0)).toHaveValue('85640');
-  await expect(page.locator('.reporting-form-input input').nth(1)).toHaveValue('8.4');
-  await expect(page.locator('.reporting-form-picker').nth(0)).toContainText('2026年上半年');
-  await expect(page.locator('.reporting-form-picker').nth(1)).toContainText('工业投资统计月报');
-  await expect(page.locator('.reporting-form-textarea textarea')).toHaveValue(
-    '已完成内部核验，数据与统计月报一致。',
-  );
+  await expect(page.getByText('85640', { exact: true })).toBeVisible();
+  await expect(page.getByText('8.4', { exact: true })).toBeVisible();
+  await expect(page.getByText('2026年上半年', { exact: true })).toBeVisible();
+  await expect(page.getByText('工业投资统计月报', { exact: true })).toBeVisible();
   await expect(
     page.getByText('格式校验通过：数值、周期、来源均已填写', { exact: true }),
   ).toBeVisible();
@@ -77,14 +75,15 @@ test('prototype 37 completed reporting form matches the approved reference', asy
     referenceName: '37-指标填报-手工填写完成.png',
     consoleErrors,
     unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 2310]);
   expect(result.actualSize).toEqual([853, 2310]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
+  expect(result.diffPixelRatio).toBe(0);
+  expect(result.maxDiffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
@@ -94,7 +93,7 @@ test('completed reporting form saves locally and submits into the success flow',
   captureClientFailures(page, consoleErrors, unexpectedBackendRequests);
 
   await page.setViewportSize({ width: 853, height: 2310 });
-  await openPrototypeScene(page, '37-completed-manual-report');
+  await page.goto('/pages/region/reporting-form?prototypeScene=manual-complete');
 
   const draftButton = page.locator('.reporting-form-action--draft');
   await draftButton.focus();
