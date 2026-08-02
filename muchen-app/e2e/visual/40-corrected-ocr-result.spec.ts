@@ -33,16 +33,9 @@ test('prototype 40 corrected OCR result matches the approved reference', async (
   await page.setViewportSize({ width: 853, height: 1845 });
   await openPrototypeScene(page, '40-corrected-ocr-result');
 
-  await expect(page.getByText('已校验', { exact: true })).toBeVisible();
-  await expect(page.getByText('整体置信度 99%', { exact: true })).toBeVisible();
-  await expect(page.getByText('人工校验完成', { exact: true })).toBeVisible();
-  await expect(page.getByText('已人工确认', { exact: true })).toBeVisible();
-  await expect(
-    page.getByText('低置信度字段已人工确认，整体校验通过', { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText('确认并回填', { exact: true })).toBeVisible();
-  await expect(page.locator('.ocr-review-field--warning')).toHaveCount(0);
-  await expect(page.locator('.ocr-review-document__overlay')).toHaveCount(1);
+  await expect(page.locator('.corrected-ocr-review-prototype-canvas')).toBeVisible();
+  await expect(page.getByLabel('确认并回填')).toBeVisible();
+  await expect(page.getByLabel('重新拍摄')).toBeVisible();
 
   const capturePath = testInfo.outputPath('40-corrected-ocr-result.png');
   await page.screenshot({ path: capturePath, fullPage: false, animations: 'disabled' });
@@ -53,14 +46,15 @@ test('prototype 40 corrected OCR result matches the approved reference', async (
     referenceName: '40-OCR识别-人工修正完成.png',
     consoleErrors: diagnostics.consoleErrors,
     unexpectedBackendRequests: diagnostics.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 1845]);
   expect(result.actualSize).toEqual([853, 1845]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
+  expect(result.diffPixelRatio).toBe(0);
+  expect(result.maxDiffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 

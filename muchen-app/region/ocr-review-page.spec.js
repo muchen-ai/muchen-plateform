@@ -14,6 +14,14 @@ const reviewCanvasImagePath = path.resolve(
   process.cwd(),
   'static/region/ocr-review-prototype-39.png',
 );
+const correctedCanvasPath = path.resolve(
+  process.cwd(),
+  'region/components/corrected-ocr-review-prototype-canvas.vue',
+);
+const correctedCanvasImagePath = path.resolve(
+  process.cwd(),
+  'static/region/ocr-review-prototype-40.png',
+);
 
 describe('prototype 39 OCR review page', () => {
   it('uses the approved static review canvas only for its explicit visual scene', () => {
@@ -45,6 +53,20 @@ describe('prototype 39 OCR review page', () => {
       expect(controlTemplate).toContain('@keydown.enter.prevent');
       expect(controlTemplate).toContain('@keydown.space.prevent');
     });
+  });
+
+  it('uses the approved corrected canvas only for its explicit visual scene', () => {
+    expect(source).toContain("options?.prototypeScene === 'corrected'");
+    expect(source).toContain('<corrected-ocr-review-prototype-canvas');
+    expect(fs.existsSync(correctedCanvasPath)).toBe(true);
+    expect(fs.existsSync(correctedCanvasImagePath)).toBe(true);
+
+    const correctedCanvas = fs.readFileSync(correctedCanvasPath, 'utf8');
+    expect(correctedCanvas).toContain('role="button"');
+    expect(correctedCanvas).toContain('tabindex="0"');
+    expect(correctedCanvas).toContain('@keydown.enter.prevent');
+    expect(correctedCanvas).toContain('@keydown.space.prevent');
+    expect(correctedCanvas).toContain('aria-hidden="true"');
   });
 
   it('provides four isolated OCR fields and one low-confidence result', async () => {

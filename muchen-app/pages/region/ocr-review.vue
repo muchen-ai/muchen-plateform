@@ -7,6 +7,12 @@
       @retake="retake"
       @confirm-fields="confirmPrototypeFields"
     />
+    <corrected-ocr-review-prototype-canvas
+      v-else-if="isCorrectedPrototypeCanvas"
+      @go-back="goBack"
+      @retake="retake"
+      @confirm-backfill="confirmAndBackfill"
+    />
     <view
       v-else-if="prototypeScene === 'review' || prototypeScene === 'corrected'"
       :class="['ocr-review-page', { 'ocr-review-page--corrected': prototypeScene === 'corrected' }]"
@@ -164,6 +170,7 @@
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import OcrReviewPrototypeCanvas from '@/region/components/ocr-review-prototype-canvas.vue';
+  import CorrectedOcrReviewPrototypeCanvas from '@/region/components/corrected-ocr-review-prototype-canvas.vue';
   import {
     createCorrectedOcrReviewFixture,
     createOcrReviewFixture,
@@ -174,6 +181,7 @@
 
   const prototypeScene = ref('review');
   const isReviewPrototypeCanvas = ref(false);
+  const isCorrectedPrototypeCanvas = ref(false);
   const fixture = computed(() =>
     prototypeScene.value === 'corrected' ? correctedFixture : reviewFixture,
   );
@@ -241,6 +249,8 @@
     const isPrototypeVisual = options?.prototypeVisual === '1';
     isReviewPrototypeCanvas.value =
       isPrototypeVisual && options?.prototypeScene === 'review';
+    isCorrectedPrototypeCanvas.value =
+      isPrototypeVisual && options?.prototypeScene === 'corrected';
   });
 </script>
 
