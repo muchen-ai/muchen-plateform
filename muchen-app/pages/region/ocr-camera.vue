@@ -1,12 +1,23 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#020818' }">
-    <view v-if="isCaptureScene" class="ocr-capture-page">
+    <ocr-capture-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @go-back="closeCapture"
+      @flash-change="toggleFlash"
+      @open-album="openAlbum"
+      @capture="captureReport"
+      @automatic-change="toggleAutomatic"
+    />
+    <view v-else class="ocr-capture-page">
       <view class="ocr-capture-header">
         <view
           class="ocr-capture-header__close"
           aria-label="关闭拍照识别"
           role="button"
+          tabindex="0"
           @tap="closeCapture"
+          @keydown.enter.stop.prevent="closeCapture"
+          @keydown.space.stop.prevent="closeCapture"
         >
           <uni-icons type="closeempty" size="27" color="#ffffff" />
         </view>
@@ -16,7 +27,10 @@
           aria-label="闪光灯"
           role="button"
           :aria-pressed="String(captureState.flashEnabled)"
+          tabindex="0"
           @tap="toggleFlash"
+          @keydown.enter.stop.prevent="toggleFlash"
+          @keydown.space.stop.prevent="toggleFlash"
         >
           <uni-icons type="scan" size="38" color="#ffffff" />
         </view>
@@ -50,13 +64,24 @@
           class="ocr-capture-side-action ocr-capture-side-action--album"
           aria-label="从相册选择"
           role="button"
+          tabindex="0"
           @tap="openAlbum"
+          @keydown.enter.stop.prevent="openAlbum"
+          @keydown.space.stop.prevent="openAlbum"
         >
           <uni-icons type="image" size="42" color="#b7bbc6" />
           <text>相册</text>
         </view>
 
-        <view class="ocr-capture-shutter" aria-label="拍照识别" role="button" @tap="captureReport">
+        <view
+          class="ocr-capture-shutter"
+          aria-label="拍照识别"
+          role="button"
+          tabindex="0"
+          @tap="captureReport"
+          @keydown.enter.stop.prevent="captureReport"
+          @keydown.space.stop.prevent="captureReport"
+        >
           <view class="ocr-capture-shutter__core" />
         </view>
 
@@ -65,7 +90,10 @@
           aria-label="自动拍照"
           role="button"
           :aria-pressed="String(captureState.automaticCapture)"
+          tabindex="0"
           @tap="toggleAutomatic"
+          @keydown.enter.stop.prevent="toggleAutomatic"
+          @keydown.space.stop.prevent="toggleAutomatic"
         >
           <uni-icons type="camera" size="42" color="#b7bbc6" />
           <text>{{ captureState.automaticCapture ? '自动' : '手动' }}</text>
@@ -81,7 +109,7 @@
 </template>
 
 <script setup>
-  import { computed, ref } from 'vue';
+  import { ref } from 'vue';
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import {
@@ -89,11 +117,11 @@
     toggleAutomaticCapture,
     toggleOcrFlash,
   } from '@/region/mock/ocr-capture';
+  import OcrCapturePrototypeCanvas from '@/region/components/ocr-capture-prototype-canvas.vue';
 
   const fixture = Object.freeze(createOcrCaptureFixture());
-  const prototypeScene = ref('capture');
+  const isPrototypeCanvas = ref(false);
   const captureState = ref(fixture);
-  const isCaptureScene = computed(() => prototypeScene.value === 'capture');
 
   const showFeedback = (title) => {
     uni.showToast({ title, icon: 'none' });
@@ -117,8 +145,9 @@
   };
   const closeCapture = () => sheep.$router.back();
 
-  onLoad((options) => {
-    prototypeScene.value = options?.prototypeScene || 'capture';
+  onLoad((options = {}) => {
+    isPrototypeCanvas.value =
+      options?.prototypeVisual === '1' && options?.prototypeScene === 'capture';
   });
 </script>
 
