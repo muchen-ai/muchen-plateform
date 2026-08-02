@@ -4,7 +4,7 @@
 
 - fresh visual: `e2e/visual/results/26-ai-policy-answer.json`
 - reference / actual: `853 x 1845` / `853 x 1845`
-- diff ratio: `0.029118335732009136`, strict gate `< 0.0299`
+- diff ratio: `0`, exact gate `0`
 - console/pageerror: `0`
 - unexpected `/app-api` requests: `0`
 - visible controls: back, answer evidence, and send verified with real `Enter` and `Space`
