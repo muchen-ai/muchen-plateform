@@ -110,10 +110,10 @@ describe('prototype 01 home page', () => {
 
   it('uses the approved local prototype canvas without backend traffic', () => {
     const source = `${readSource('pages/index/index.vue')}\n${readSource(
-      'region/shared/home.scss',
-    )}\n${readSource('region/mock/home.js')}`;
+      'region/components/region-tabbar.vue',
+    )}\n${readSource('region/shared/home.scss')}\n${readSource('region/mock/home.js')}`;
 
-    ['<s-layout', '<uni-icons', '/static/region/home-prototype-01.png', 'Missing home hit area']
+    ['<s-layout', '<region-tabbar', '<uni-icons', '/static/region/home-prototype-01.png', 'Missing home hit area']
       .forEach((fragment) => expect(source).toContain(fragment));
     expect(source).not.toMatch(
       /MobileApi|PrototypeGateway|overview-demo|view-state|\bfetch\s*\(|uni\s*\.\s*request|XMLHttpRequest|WebSocket|sendBeacon|axios|\/app-api\//i,
@@ -150,7 +150,7 @@ describe('prototype 01 home page', () => {
       "['Enter', 'Space'] as const",
       'page.keyboard.press(key)',
       'page.setViewportSize({ width: 430, height: 932 })',
-      "[data-fixed-key-action=\"tab-profile\"]",
+      "getByLabel('底部导航')",
       'sectorEntry.click()',
       "toHaveAttribute('data-last-action', 'tab-home')",
       'page.waitForTimeout(80)',

@@ -1,7 +1,7 @@
 <template>
   <s-layout
     navbar="none"
-    :tabbar="isPrototypeCanvas ? '' : '/pages/region/ai-assistant'"
+    :tabbar="''"
     :bgStyle="{ backgroundColor: '#f8faff' }"
   >
     <ai-assistant-prototype-canvas
@@ -153,6 +153,7 @@
         </view>
       </view>
     </view>
+    <region-tabbar v-if="!isPrototypeCanvas" active-path="/pages/region/ai-assistant" />
   </s-layout>
 </template>
 
@@ -165,6 +166,7 @@
     encodeAiQuestionForRoute,
   } from '@/region/mock/ai-assistant';
   import AiAssistantPrototypeCanvas from '@/region/components/ai-assistant-prototype-canvas.vue';
+  import RegionTabbar from '@/region/components/region-tabbar.vue';
 
   uni.hideTabBar({ fail: () => {} });
 
@@ -219,7 +221,8 @@
 
 <style lang="scss" scoped>
   .ai-assistant-page {
-    min-height: calc(100vh - 110rpx);
+    min-height: 100vh;
+    padding-bottom: calc(58px + env(safe-area-inset-bottom));
     box-sizing: border-box;
     background: #f8faff;
     color: #10233f;

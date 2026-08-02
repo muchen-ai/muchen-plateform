@@ -72,13 +72,12 @@ describe('regional application shell', () => {
     expect(readSource('pages/index/index.vue')).toContain('<s-layout');
   });
 
-  it('renders configured icons through the existing s-tabbar and has no custom replacement', () => {
-    const source = readSource('sheep/components/s-tabbar/s-tabbar.vue');
+  it('uses the shared regional navigation shell without adding a second UI framework', () => {
+    const source = readSource('region/components/region-tabbar.vue');
 
-    expect(source).toContain('<su-tabbar');
+    expect(source).toContain("from '@/region/shared/app-config'");
     expect(source).toContain('<uni-icons');
     expect(source).not.toMatch(/<u-[a-z]/);
-    expect(fs.existsSync(path.join(root, 'region/components/RegionalTabbar.vue'))).toBe(false);
   });
 
   it('does not add umicro uView, a second session key, or legacy regional tokens', () => {

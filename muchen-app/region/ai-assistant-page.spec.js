@@ -139,7 +139,8 @@ describe('prototype 24 AI assistant home', () => {
   it('renders every approved section with project components and icons', () => {
     [
       '<s-layout',
-      ":tabbar=\"isPrototypeCanvas ? '' : '/pages/region/ai-assistant'\"",
+      ':tabbar="\'\'"',
+      '<region-tabbar v-if="!isPrototypeCanvas" active-path="/pages/region/ai-assistant" />',
       'AI问数',
       '依据',
       'fixture.greeting',

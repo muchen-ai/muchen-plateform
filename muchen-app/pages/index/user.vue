@@ -1,7 +1,7 @@
 <template>
   <s-layout
     title="我的"
-    :tabbar="isPrototypeCanvas ? undefined : '/pages/index/user'"
+    :tabbar="''"
     navbar="none"
     :bgStyle="{ backgroundColor: '#f5f7fb' }"
     onShareAppMessage
@@ -144,6 +144,7 @@
         </view>
       </view>
     </view>
+    <region-tabbar v-if="!isPrototypeCanvas" active-path="/pages/index/user" />
   </s-layout>
 </template>
 
@@ -155,6 +156,7 @@
   import PrototypeStatusTag from '@/region/components/prototype-status-tag.vue';
   import { createProfileFixture } from '@/region/mock/profile';
   import ProfilePrototypeCanvas from '@/region/components/profile-prototype-canvas.vue';
+  import RegionTabbar from '@/region/components/region-tabbar.vue';
 
   uni.hideTabBar({ fail: () => {} });
 
@@ -245,6 +247,7 @@
   .profile-page {
     min-height: 1840rpx;
     box-sizing: border-box;
+    padding-bottom: calc(58px + env(safe-area-inset-bottom));
     background: #fafbff;
     color: #102646;
     font-family:

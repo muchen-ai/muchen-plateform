@@ -125,19 +125,78 @@ test('prototype 01 keeps mobile tap targets and navigation visible at phone widt
   await expect(page).toHaveURL(/\/pages\/region\/indicators(?:\?|$)/);
 
   await page.goto('/pages/index/index', { waitUntil: 'networkidle' });
-  const fixedTabbar = page.locator('.home-prototype-tabbar');
+  const fixedTabbar = page.getByLabel('底部导航');
   await expect(fixedTabbar).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath('01-home-phone-interactive-430.png'),
     fullPage: false,
     animations: 'disabled',
   });
-  const profileEntry = page.locator('[data-fixed-key-action="tab-profile"]');
+  const profileEntry = fixedTabbar.getByRole('button', { name: '我的' });
   await expect(profileEntry).toBeVisible();
   const profileBox = await profileEntry.boundingBox();
   expect((profileBox?.y || 0) + (profileBox?.height || 0)).toBeLessThanOrEqual(932);
   await profileEntry.click();
   await expect(page).toHaveURL(/\/pages\/index\/user(?:\?|$)/);
+});
+
+test('primary regional pages retain the same home-style bottom navigation', async ({ page }, testInfo) => {
+  const diagnostics = attachDiagnostics(page);
+  await page.setViewportSize({ width: 430, height: 932 });
+  await openPrototypeScene(page, '01-home');
+  await page.goto('/pages/index/index', { waitUntil: 'networkidle' });
+
+  const readTabbarLayout = async () => {
+    const tabbar = page.getByLabel('底部导航');
+    await expect(tabbar).toBeVisible();
+    const box = await tabbar.boundingBox();
+    const labels = await tabbar.getByRole('button').allTextContents();
+    return {
+      height: Math.round(box?.height || 0),
+      y: Math.round(box?.y || 0),
+      labels,
+    };
+  };
+
+  const homeLayout = await readTabbarLayout();
+  expect(homeLayout).toEqual({ height: 59, y: 873, labels: ['首页', 'AI问数', '我的'] });
+  await expect(page.getByRole('button', { name: '首页' }).last()).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.screenshot({
+    path: testInfo.outputPath('regional-tabbar-home.png'),
+    fullPage: false,
+    animations: 'disabled',
+  });
+
+  await page.getByLabel('底部导航').getByRole('button', { name: 'AI问数' }).click();
+  await expect(page).toHaveURL(/\/pages\/region\/ai-assistant(?:\?|$)/);
+  await page.waitForTimeout(550);
+  expect(await readTabbarLayout()).toEqual(homeLayout);
+  await expect(page.getByRole('button', { name: 'AI问数' }).last()).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.screenshot({
+    path: testInfo.outputPath('regional-tabbar-ai.png'),
+    fullPage: false,
+    animations: 'disabled',
+  });
+
+  await page.getByLabel('底部导航').getByRole('button', { name: '我的' }).click();
+  await expect(page).toHaveURL(/\/pages\/index\/user(?:\?|$)/);
+  expect(await readTabbarLayout()).toEqual(homeLayout);
+  await expect(page.getByRole('button', { name: '我的' }).last()).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.screenshot({
+    path: testInfo.outputPath('regional-tabbar-profile.png'),
+    fullPage: false,
+    animations: 'disabled',
+  });
+  expectCleanDiagnostics(diagnostics);
 });
 
 test('prototype 01 activates every home entry with real Enter and Space events', async ({ page }) => {

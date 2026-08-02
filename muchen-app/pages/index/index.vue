@@ -2,6 +2,7 @@
   <s-layout
     title="区域智能问数"
     navbar="none"
+    :tabbar="''"
     :bgStyle="{ backgroundColor: '#f7f9ff' }"
     onShareAppMessage
   >
@@ -41,38 +42,24 @@
         ></view>
       </view>
 
-      <view v-if="showFixedNavigation" class="home-prototype-tabbar" aria-label="底部导航">
-        <view
-          v-for="entry in fixture.bottomNavigation"
-          :key="`fixed-${entry.action}`"
-          class="home-prototype-tabbar__item"
-          role="button"
-          tabindex="0"
-          :aria-label="entry.title"
-          :data-fixed-key-action="entry.action"
-          @tap="openEntry(entry)"
-          @keydown.enter.stop.prevent="openEntry(entry)"
-          @keydown.space.stop.prevent="openEntry(entry)"
-        >
-          <uni-icons :type="entry.icon" size="21" :color="entry.active ? '#1769e8' : '#7b8798'" />
-          <text :class="{ 'is-active': entry.active }">{{ entry.title }}</text>
-        </view>
-      </view>
     </view>
+    <region-tabbar v-if="!isPrototypeVisual" active-path="/pages/index/index" />
   </s-layout>
 </template>
 
 <script setup>
   import { ref } from 'vue';
   import sheep from '@/sheep';
+  import RegionTabbar from '@/region/components/region-tabbar.vue';
   import { createHomeFixture } from '@/region/mock/home';
 
   uni.hideTabBar({ fail: () => {} });
 
   const fixture = createHomeFixture();
   const lastAction = ref('');
-  const showFixedNavigation =
-    typeof window === 'undefined' || !new URLSearchParams(window.location.search).has('prototypeVisual');
+  const isPrototypeVisual =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('prototypeVisual') === '1';
   const semanticSections = Object.freeze([
     { title: '今日智报 / AI洞察', description: fixture.hero.title, level: 1 },
     { title: '专题数据', description: '聚焦重点领域的宏观经济指标', level: 2 },
