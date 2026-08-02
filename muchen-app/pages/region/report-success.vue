@@ -1,6 +1,10 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f7f8fc' }">
-    <view class="report-success-page">
+    <report-success-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @open-task-status="openTaskStatus"
+    />
+    <view v-else class="report-success-page">
       <view class="report-success-card">
         <view class="report-success-summary">
           <view class="report-success-summary__badge" aria-hidden="true">
@@ -66,16 +70,25 @@
 </template>
 
 <script setup>
+  import { ref } from 'vue';
+  import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createReportSuccessFixture } from '@/region/mock/report-success';
+  import ReportSuccessPrototypeCanvas from '@/region/components/report-success-prototype-canvas.vue';
 
   const receipt = createReportSuccessFixture();
+  const isPrototypeCanvas = ref(false);
 
   const openTaskStatus = () => {
     sheep.$router.go('/pages/region/reporting-tasks', {
       prototypeScene: 'submitted',
     });
   };
+
+  onLoad((options = {}) => {
+    isPrototypeCanvas.value =
+      options?.prototypeVisual === '1' && options?.prototypeScene === 'success';
+  });
 </script>
 
 <style lang="scss" scoped>

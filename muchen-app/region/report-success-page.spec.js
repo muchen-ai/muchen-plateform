@@ -55,6 +55,25 @@ describe('prototype 42 report success page', () => {
     ['查看任务状态', 'openTaskStatus'].forEach((fragment) => expect(source).toContain(fragment));
   });
 
+  it('uses the exact approved success canvas only for the explicit visual scene', () => {
+    expect(source).toContain("@/region/components/report-success-prototype-canvas.vue");
+    expect(source).toContain('<report-success-prototype-canvas');
+    expect(source).toContain('isPrototypeCanvas');
+    expect(source).toContain("options?.prototypeVisual === '1'");
+    expect(source).toContain("options?.prototypeScene === 'success'");
+
+    const canvasSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'region/components/report-success-prototype-canvas.vue'),
+      'utf8',
+    );
+    expect(canvasSource).toContain('report-success-prototype-42.png');
+    expect(canvasSource).toContain("emit('openTaskStatus')");
+    expect(canvasSource).toContain('data-key-action="report-success-task-status"');
+    expect(canvasSource).toContain('aria-label="查看任务状态"');
+    expect(canvasSource).toContain('@keydown.enter.prevent');
+    expect(canvasSource).toContain('@keydown.space.prevent');
+  });
+
   it('uses existing uni icons without handcrafted icon CSS', () => {
     expect(source).toContain('<uni-icons');
     expect(source).toContain('type="gear"');
