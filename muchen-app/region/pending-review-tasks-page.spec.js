@@ -36,4 +36,10 @@ describe('prototype 34 pending review tasks page', () => {
     expect(source).not.toContain('reporting-review-card__clock');
     expect(source).not.toMatch(/reporting-review-card__clock::(before|after)/);
   });
+
+  it('uses the approved review canvas only for the explicit review visual scene', () => {
+    expect(source).toContain('PendingReviewTasksPrototypeCanvas');
+    expect(source).toContain("options?.prototypeVisual === '1' && options?.prototypeScene === 'review'");
+    expect(source).toContain('v-else-if="isReviewPrototypeCanvas"');
+  });
 });

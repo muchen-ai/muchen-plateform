@@ -5,6 +5,12 @@
       @go-back="goBack"
       @open-reporting-form="openPendingPrototypeForm"
     />
+    <pending-review-tasks-prototype-canvas
+      v-else-if="isReviewPrototypeCanvas"
+      @go-back="goBack"
+      @switch-dynamic="switchReviewPrototypeToDynamic"
+      @open-reporting-form="openReviewPrototypeForm"
+    />
     <view v-else class="reporting-tasks-page" :class="{ 'is-submitted-scene': isSubmittedScene }">
       <view class="reporting-header">
         <view class="reporting-header__back" @tap="goBack">
@@ -99,6 +105,7 @@
   import { PrototypeGateway } from '@/region/mock';
   import { createSubmittedTaskListFixture } from '@/region/mock/submitted-tasks';
   import PendingReportingTasksPrototypeCanvas from '@/region/components/pending-reporting-tasks-prototype-canvas.vue';
+  import PendingReviewTasksPrototypeCanvas from '@/region/components/pending-review-tasks-prototype-canvas.vue';
 
   const tabs = Object.freeze([
     Object.freeze({ value: 'pending', label: '待填报' }),
@@ -111,6 +118,7 @@
   const activeStatus = ref('pending');
   const prototypeScene = ref('pending');
   const isPendingPrototypeCanvas = ref(false);
+  const isReviewPrototypeCanvas = ref(false);
   const isSubmittedScene = computed(() => prototypeScene.value === 'submitted');
   const headerSubtitle = computed(() =>
     isSubmittedScene.value ? '提交后任务状态已同步' : '当前账号的指标填报任务',
@@ -146,6 +154,18 @@
     });
   };
 
+  const openReviewPrototypeForm = (taskId) => {
+    sheep.$router.go('/pages/region/reporting-form', {
+      taskId,
+      prototypeScene: 'empty',
+    });
+  };
+
+  const switchReviewPrototypeToDynamic = (status) => {
+    isReviewPrototypeCanvas.value = false;
+    activeStatus.value = status;
+  };
+
   const openTaskDetail = (task) => {
     if (task.status !== 'review') return;
 
@@ -163,6 +183,8 @@
     prototypeScene.value = scene;
     isPendingPrototypeCanvas.value =
       options?.prototypeVisual === '1' && options?.prototypeScene === 'pending';
+    isReviewPrototypeCanvas.value =
+      options?.prototypeVisual === '1' && options?.prototypeScene === 'review';
     activeStatus.value = scene === 'submitted' ? 'review' : scene;
     await loadTasks(scene);
   });
