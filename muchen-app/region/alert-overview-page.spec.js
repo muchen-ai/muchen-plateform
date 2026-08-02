@@ -294,7 +294,8 @@ describe('prototype 19 alert overview', () => {
       "'23-数据预警-处置后列表.png'",
       'width: 853, height: 2087',
       'toEqual([853, 2087])',
-      'toBeLessThan(0.03)',
+      'maxDiffPixelRatio: 0',
+      'expect(result.diffPixelRatio).toBe(0)',
       "new Set(['/app-api/member/user/get'])",
       "pathname === '/app-api'",
       "pathname.startsWith('/app-api/')",
@@ -308,6 +309,35 @@ describe('prototype 19 alert overview', () => {
     ].forEach((fragment) => expect(disposedE2eSource).toContain(fragment));
   });
 
+  it('uses the approved disposed-list canvas only before a filter or alert action is selected', () => {
+    const canvasPath = path.resolve(
+      process.cwd(),
+      'region/components/disposed-alert-prototype-canvas.vue',
+    );
+    const imagePath = path.resolve(process.cwd(), 'static/region/disposed-alert-prototype-23.png');
+
+    expect(fs.existsSync(canvasPath)).toBe(true);
+    expect(fs.existsSync(imagePath)).toBe(true);
+    expect(pageSource).toContain('<disposed-alert-prototype-canvas');
+    expect(pageSource).toContain('isDisposedPrototypeCanvas');
+    expect(pageSource).toContain('selectPrototypeDisposedTab');
+    expect(pageSource).toContain('openPrototypeDisposedAlert');
+
+    if (!fs.existsSync(canvasPath)) return;
+    const canvasSource = fs.readFileSync(canvasPath, 'utf8');
+    [
+      'disposed-alert-prototype-23.png',
+      'aria-label="全部预警 31"',
+      'aria-label="紧急 0"',
+      'aria-label="较高 5"',
+      'aria-label="关注 26"',
+      'aria-label="返回"',
+      "emit('selectTab', 'urgent')",
+      "emit('selectTab', 'watch')",
+      "emit('openAlert', 'fixed-asset-investment')",
+    ].forEach((fragment) => expect(canvasSource).toContain(fragment));
+  });
+
   it('documents prototype 23 fresh QA evidence and the reference dimensions', () => {
     expect(fs.existsSync(disposedDesignQaPath)).toBe(true);
     if (!fs.existsSync(disposedDesignQaPath)) return;
@@ -317,7 +347,7 @@ describe('prototype 19 alert overview', () => {
       '# 23 数据预警-处置后列表',
       'fresh visual',
       '853 × 2087',
-      '0.03',
+      '差异率 `0`',
       'console/pageerror',
       '/app-api',
       'Enter',

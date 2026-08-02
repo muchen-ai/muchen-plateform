@@ -12,6 +12,12 @@
       @select-high="selectPrototypeHigh"
       @open-first-alert="openPrototypeFirstAlert"
     />
+    <disposed-alert-prototype-canvas
+      v-else-if="isDisposedPrototypeCanvas"
+      @back="goBack"
+      @select-tab="selectPrototypeDisposedTab"
+      @open-alert="openPrototypeDisposedAlert"
+    />
     <view v-else class="alert-overview-page" :class="`is-${fixture.scene}`">
       <view class="alert-overview-header">
         <view
@@ -142,6 +148,7 @@
   import { createAlertOverviewFixture } from '@/region/mock/alerts-overview';
   import AlertOverviewPrototypeCanvas from '@/region/components/alert-overview-prototype-canvas.vue';
   import UrgentAlertPrototypeCanvas from '@/region/components/urgent-alert-prototype-canvas.vue';
+  import DisposedAlertPrototypeCanvas from '@/region/components/disposed-alert-prototype-canvas.vue';
 
   uni.hideTabBar({ fail: () => {} });
 
@@ -164,6 +171,12 @@
     return index < 0 ? 0 : index;
   };
   const currentTab = ref(getTabIndex(fixture.value.initialLevel));
+  const isDisposedPrototypeCanvas = computed(
+    () =>
+      isPrototypeVisual.value &&
+      fixture.value.scene === 'disposed' &&
+      currentTab.value === getTabIndex('all'),
+  );
 
   const visibleAlerts = computed(() => {
     const active = fixture.value.tabs[currentTab.value]?.level;
@@ -188,6 +201,15 @@
     isPrototypeVisual.value = false;
     selectTab(getTabIndex('high'));
   };
+  const selectPrototypeDisposedTab = (level) => {
+    if (level === 'all') {
+      selectTab(getTabIndex('all'));
+      return;
+    }
+
+    isPrototypeVisual.value = false;
+    selectTab(getTabIndex(level));
+  };
 
   const goBack = () => {
     sheep.$router.go('/pages/index/index');
@@ -203,6 +225,11 @@
     isPrototypeVisual.value = false;
     const firstAlert = fixture.value.alerts[0];
     if (firstAlert) openAlert(firstAlert);
+  };
+  const openPrototypeDisposedAlert = (alertId) => {
+    isPrototypeVisual.value = false;
+    const alert = fixture.value.alerts.find((item) => item.id === alertId);
+    if (alert) openAlert(alert);
   };
 
   onLoad((options) => {

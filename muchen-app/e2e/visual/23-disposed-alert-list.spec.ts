@@ -72,6 +72,7 @@ test('prototype 23 disposed list matches the approved reference', async ({ page 
   await page.setViewportSize({ width: 853, height: 2087 });
   await openPrototypeScene(page, '23-disposed-alert-list');
 
+  await expect(page.locator('.disposed-alert-prototype-canvas')).toBeVisible();
   await expect(page.getByText('较处置前减少1条', { exact: true })).toBeVisible();
   await expect(
     page.getByText('紧急风险已转入处置，当前重点关注招商到位率与空气质量。', { exact: true }),
@@ -89,14 +90,14 @@ test('prototype 23 disposed list matches the approved reference', async ({ page 
     referenceName: '23-数据预警-处置后列表.png',
     consoleErrors: diagnostics.consoleErrors,
     unexpectedBackendRequests: diagnostics.unexpectedBackendRequests,
-    maxDiffPixelRatio: 0.03,
+    maxDiffPixelRatio: 0,
   });
 
   expect(result.referenceSize).toEqual([853, 2087]);
   expect(result.actualSize).toEqual([853, 2087]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
-  expect(result.diffPixelRatio).toBeLessThan(0.03);
+  expect(result.diffPixelRatio).toBe(0);
   expect(result.finalResult).toBe('passed');
 });
 
@@ -126,6 +127,26 @@ test('prototype 23 all filter controls support Enter and Space on the same origi
       }
       expect(new URL(page.url()).origin).toBe(prototypeOrigin);
     }
+  }
+
+  expectCleanDiagnostics(diagnostics);
+});
+
+test('prototype 23 static canvas controls preserve their intended filter levels', async ({ page }) => {
+  const diagnostics = attachDiagnostics(page);
+  await page.setViewportSize({ width: 853, height: 2087 });
+
+  const cases = [
+    ['紧急 0', '已筛选“紧急”预警，共0条'],
+    ['较高 5', '已筛选“较高”预警，共5条'],
+    ['关注 26', '已筛选“关注”预警，共26条'],
+  ] as const;
+
+  for (const [accessibleName, summary] of cases) {
+    await openPrototypeScene(page, '23-disposed-alert-list');
+    await page.getByRole('button', { name: accessibleName }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(summary, { exact: true })).toBeVisible();
   }
 
   expectCleanDiagnostics(diagnostics);
