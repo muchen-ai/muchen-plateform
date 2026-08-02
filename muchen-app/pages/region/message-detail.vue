@@ -1,6 +1,11 @@
 <template>
   <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f8f9fc' }">
-    <view class="reporting-notice-page">
+    <reporting-notice-prototype-canvas
+      v-if="isPrototypeCanvas"
+      @go-back="goBack"
+      @open-reporting-task="openReportingTask"
+    />
+    <view v-else class="reporting-notice-page">
       <view class="message-header">
         <view class="message-header__back" @tap="goBack">
           <uni-icons type="left" size="34" color="#10233f" />
@@ -58,13 +63,16 @@
 </template>
 
 <script setup>
+  import { onLoad } from '@dcloudio/uni-app';
   import { computed, ref } from 'vue';
   import sheep from '@/sheep';
   import { PrototypeGateway } from '@/region/mock';
+  import ReportingNoticePrototypeCanvas from '@/region/components/reporting-notice-prototype-canvas.vue';
 
   const categories = ref([]);
   const messages = ref([]);
   const activeCategory = ref('填报通知');
+  const isPrototypeCanvas = ref(false);
 
   const filteredMessages = computed(() =>
     activeCategory.value === '全部'
@@ -101,6 +109,11 @@
   };
 
   const goBack = () => sheep.$router.back();
+
+  onLoad((options = {}) => {
+    isPrototypeCanvas.value =
+      options?.prototypeVisual === '1' && options?.prototypeScene === 'reporting-notice';
+  });
 
   loadMessages();
 </script>
