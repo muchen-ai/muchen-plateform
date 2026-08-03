@@ -32,6 +32,11 @@ public interface ErrorCodeConstants {
     ErrorCode TASK_STATUS_INVALID = new ErrorCode(1_006_003_001, "当前任务状态不允许此操作");
     ErrorCode TASK_ACCESS_DENIED = new ErrorCode(1_006_003_002, "无权访问该填报任务");
     ErrorCode TASK_DEADLINE_INVALID = new ErrorCode(1_006_003_003, "任务截止时间无效");
+    ErrorCode TASK_DUPLICATE = new ErrorCode(1_006_003_004, "该部门该期次任务已存在");
+    ErrorCode TASK_PERIOD_INVALID = new ErrorCode(1_006_003_005, "任务期次格式与填报频率不匹配");
+    ErrorCode TASK_TEMPLATE_INVALID = new ErrorCode(1_006_003_006, "报表模板不存在或已停用");
+    ErrorCode TASK_DEPT_NOT_EXISTS = new ErrorCode(1_006_003_007, "填报部门不存在或已停用");
+    ErrorCode TASK_FIELD_INVALID = new ErrorCode(1_006_003_008, "模板字段不存在或已停用");
 
     ErrorCode REPORT_REQUIRED_FIELD_MISSING = new ErrorCode(1_006_004_000, "存在未填写的必填指标");
     ErrorCode REPORT_VALUE_INVALID = new ErrorCode(1_006_004_001, "填报值格式或范围不正确");
