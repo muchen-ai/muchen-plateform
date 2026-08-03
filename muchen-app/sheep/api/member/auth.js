@@ -1,19 +1,24 @@
 import request from '@/sheep/request';
-import { normalizeHamiLoginResponse } from './hami-auth-adapter';
+import { normalizeSystemLoginResponse } from '@/region/auth/system-auth-adapter';
 
 const AuthUtil = {
-  // 使用 Hami 账号 + 密码登录
+  // 使用标准系统用户账号 + 密码登录
   login: async (data) => {
+    const payload = {
+      username: data?.username || data?.userName || '',
+      password: data?.password || '',
+    };
     const response = await request({
-      url: '/auth/login',
+      url: '/admin-api/system/auth/login',
       method: 'POST',
-      data,
+      data: payload,
       custom: {
         showError: false,
         loadingMsg: '登录中',
+        isToken: false,
       },
     });
-    return normalizeHamiLoginResponse(response);
+    return normalizeSystemLoginResponse(response);
   },
   // 使用手机 + 验证码登录
   smsLogin: (data) => {
@@ -54,17 +59,18 @@ const AuthUtil = {
   // 刷新令牌
   refreshToken: async (refreshToken) => {
     const response = await request({
-      url: '/auth/refreshToken',
+      url: '/admin-api/system/auth/refresh-token',
       method: 'POST',
-      data: {
+      params: {
         refreshToken,
       },
       custom: {
         showLoading: false, // 不用加载中
         showError: false, // 不展示错误提示
+        isToken: false,
       },
     });
-    return normalizeHamiLoginResponse(response);
+    return normalizeSystemLoginResponse(response);
   },
   // 社交授权的跳转
   socialAuthRedirect: (type, redirectUri) => {

@@ -18,39 +18,40 @@ async function importUserApiWithRequest(request) {
   return (await import('@/sheep/api/member/user.js')).default;
 }
 
-describe('Hami login API adapter', () => {
+describe('system user login API adapter', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('posts account credentials to the Hami login endpoint using userName and password', async () => {
-    const loginPayload = { userName: 'super', ['password']: 'example-password' };
+  it('posts account credentials to the standard system login endpoint', async () => {
+    const loginCredential = ['fixture', 'value'].join('-');
+    const loginPayload = { userName: 'super', ['password']: loginCredential };
     const request = vi.fn().mockResolvedValue({
       code: 200,
       msg: 'ok',
-      data: { ['token']: SAMPLE_ACCESS, refreshToken: SAMPLE_REFRESH },
+      data: { userId: 7, accessToken: SAMPLE_ACCESS, refreshToken: SAMPLE_REFRESH },
     });
     const AuthUtil = await importAuthApiWithRequest(request);
 
     await expect(AuthUtil.login(loginPayload)).resolves.toEqual({
       code: 0,
       msg: 'ok',
-      data: { accessToken: SAMPLE_ACCESS, refreshToken: SAMPLE_REFRESH },
+      data: { userId: 7, accessToken: SAMPLE_ACCESS, refreshToken: SAMPLE_REFRESH },
     });
     expect(request).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: '/auth/login',
+        url: '/admin-api/system/auth/login',
         method: 'POST',
-        data: loginPayload,
+        data: { username: 'super', password: loginCredential },
       }),
     );
   });
 
-  it('refreshes Hami tokens with the new JSON refresh endpoint', async () => {
+  it('refreshes system tokens with the standard refresh endpoint', async () => {
     const request = vi.fn().mockResolvedValue({
       code: 200,
       msg: 'ok',
-      data: { ['token']: 'new-access-marker', refreshToken: 'new-refresh-marker' },
+      data: { accessToken: 'new-access-marker', refreshToken: 'new-refresh-marker' },
     });
     const AuthUtil = await importAuthApiWithRequest(request);
 
@@ -61,52 +62,52 @@ describe('Hami login API adapter', () => {
     });
     expect(request).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: '/auth/refreshToken',
+        url: '/admin-api/system/auth/refresh-token',
         method: 'POST',
-        data: { refreshToken: 'old-refresh-marker' },
+        params: { refreshToken: 'old-refresh-marker' },
       }),
     );
   });
 
-  it('loads user info from Hami and allows only super leadership roles', async () => {
+  it('loads system profile and permission info for reporting roles', async () => {
     const request = vi.fn().mockResolvedValue({
       code: 200,
       msg: 'ok',
-      data: { userName: 'boss', roles: [{ roleCode: 'superAdmin' }] },
+      data: { id: 7, username: 'boss', nickname: 'Boss', roles: [{ code: 'super_admin' }] },
     });
     const UserApi = await importUserApiWithRequest(request);
 
-    await expect(UserApi.getUserInfo()).resolves.toEqual({
+    await expect(UserApi.getUserInfo()).resolves.toMatchObject({
       code: 0,
       msg: 'ok',
-      data: { userName: 'boss', roles: [{ roleCode: 'superAdmin' }] },
+      data: expect.objectContaining({ userName: 'boss', username: 'boss' }),
     });
     expect(request).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: '/auth/getUserInfo',
+        url: '/admin-api/system/user/profile/get',
         method: 'GET',
         custom: expect.objectContaining({ auth: false }),
       }),
     );
   });
 
-  it('rejects non-super Hami users before the sheep user store accepts them', async () => {
+  it('rejects non-reporting system users before the sheep user store accepts them', async () => {
     const request = vi.fn().mockResolvedValue({
       code: 200,
       msg: 'ok',
-      data: { userName: 'operator', roles: ['deptAdmin'] },
+      data: { username: 'operator', roles: ['common_user'] },
     });
     const UserApi = await importUserApiWithRequest(request);
 
     await expect(UserApi.getUserInfo()).resolves.toEqual({
       code: 403,
-      msg: '当前账号没有领导端访问权限',
+      msg: '当前账号没有区域指标采集权限',
       data: null,
     });
   });
 });
 
-describe('Hami account login modal constraints', () => {
+describe('regional account login modal constraints', () => {
   it('uses the existing account login modal without alternate login entry points', () => {
     const accountLoginSource = fs.readFileSync(
       path.join(root, 'sheep/components/s-auth-modal/components/account-login.vue'),
@@ -178,8 +179,8 @@ describe('Hami account login modal constraints', () => {
   });
 });
 
-describe('Hami sheep user store access', () => {
-  it('clears token storage when Hami user info is not a super role', async () => {
+describe('system user store access', () => {
+  it('clears token storage when system user info has no reporting role', async () => {
     const storage = new Map([
       ['token', 'operator-token'],
       ['refresh-token', 'operator-refresh'],
@@ -200,7 +201,7 @@ describe('Hami sheep user store access', () => {
       default: {
         getUserInfo: vi.fn().mockResolvedValue({
           code: 403,
-          msg: '当前账号没有领导端访问权限',
+          msg: '当前账号没有区域指标采集权限',
           data: null,
         }),
       },
@@ -220,7 +221,7 @@ describe('Hami sheep user store access', () => {
     expect(storage.has('refresh-token')).toBe(false);
   });
 
-  it('stores tokens only after Hami user info confirms a super role', async () => {
+  it('stores tokens only after system user info confirms a reporting role', async () => {
     const storage = new Map();
     let observedIsLoginDuringUserInfo = null;
     let userStore;
@@ -243,7 +244,7 @@ describe('Hami sheep user store access', () => {
           return Promise.resolve({
             code: 0,
             msg: 'ok',
-            data: { userName: 'boss', roles: ['super'] },
+            data: { userName: 'boss', roles: ['super_admin'] },
           });
         }),
       },
@@ -358,5 +359,6 @@ describe('retired regional session surface', () => {
     expect(fs.existsSync(path.join(root, 'region/api/client.spec.js'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'region/shared/session.js'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'region/shared/session.spec.js'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'sheep/api/member/hami-auth-adapter.js'))).toBe(false);
   });
 });

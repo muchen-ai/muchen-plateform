@@ -120,21 +120,16 @@ http.interceptors.request.use(
  */
 http.interceptors.response.use(
   (response) => {
-    // 约定：如果是 /auth/ 下的 URL 地址，并且返回了 accessToken 说明是登录相关的接口，则自动设置登陆令牌
-    if (response.config.url.indexOf('/member/auth/') >= 0 && response.data?.data?.accessToken) {
-      $store('user').setToken(response.data.data.accessToken, response.data.data.refreshToken);
-    }
-
     // 自定处理【loading 加载中】：如果需要显示 loading，则关闭 loading
     response.config.custom.showLoading && closeLoading();
 
     // 自定义处理【error 错误提示】：如果需要显示错误提示，则显示错误提示
     if (!isSuccessCode(response.data.code)) {
       // 特殊：如果 401 错误码，则跳转到登录页 or 刷新令牌
-      if (response.data.code === 401 && response.config.url.indexOf('/auth/login') < 0) {
+      if (response.data.code === 401 && !isAuthLoginUrl(response.config.url)) {
         return refreshToken(response.config);
       }
-      if (response.data.code === 403 && response.config.url.indexOf('/auth/login') < 0) {
+      if (response.data.code === 403 && !isAuthLoginUrl(response.config.url)) {
         return handleAuthorized(response.data.msg || '当前账号没有领导端访问权限', 403);
       }
       if (response.config.custom.showError) {
@@ -215,10 +210,10 @@ http.interceptors.response.use(
 
     if (error && error.config) {
       error.config.custom.showLoading && closeLoading();
-      if (error.statusCode === 401 && error.config.url.indexOf('/auth/login') < 0) {
+      if (error.statusCode === 401 && !isAuthLoginUrl(error.config.url)) {
         return refreshToken(error.config);
       }
-      if (error.statusCode === 403 && error.config.url.indexOf('/auth/login') < 0) {
+      if (error.statusCode === 403 && !isAuthLoginUrl(error.config.url)) {
         return handleAuthorized(error.data?.msg || errorMessage, 403);
       }
       if (error.config.custom.showError) {
@@ -254,7 +249,7 @@ function rejectRequestList(error) {
 
 const refreshToken = async (config) => {
   // 如果当前已经是 refresh-token 的 URL 地址，并且还是 401 错误，说明是刷新令牌失败了，直接返回 Promise.reject(error)
-  if (config.url.indexOf('/auth/refreshToken') >= 0) {
+  if (config.url.indexOf('/admin-api/system/auth/refresh-token') >= 0) {
     return Promise.reject('error');
   }
 
@@ -308,6 +303,10 @@ const refreshToken = async (config) => {
     });
   }
 };
+
+function isAuthLoginUrl(url = '') {
+  return url.includes('/admin-api/system/auth/login') || url.includes('/auth/login');
+}
 
 /**
  * 处理 401 未登录的错误
