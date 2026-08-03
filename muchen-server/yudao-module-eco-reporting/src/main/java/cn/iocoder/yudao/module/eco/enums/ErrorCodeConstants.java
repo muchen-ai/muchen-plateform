@@ -13,6 +13,12 @@ public interface ErrorCodeConstants {
     ErrorCode INDICATOR_CODE_DUPLICATE = new ErrorCode(1_006_001_001, "指标编码已存在");
     ErrorCode INDICATOR_HAS_CHILDREN = new ErrorCode(1_006_001_002, "存在子指标，无法删除");
     ErrorCode INDICATOR_VALUE_RANGE_INVALID = new ErrorCode(1_006_001_003, "指标最小值不能大于最大值");
+    ErrorCode INDICATOR_CODE_INVALID = new ErrorCode(1_006_001_004, "指标编码只能包含字母、数字、下划线和短横线");
+    ErrorCode INDICATOR_PARENT_NOT_EXISTS = new ErrorCode(1_006_001_005, "父指标不存在");
+    ErrorCode INDICATOR_DEPT_NOT_EXISTS = new ErrorCode(1_006_001_006, "归属部门不存在或已停用");
+    ErrorCode INDICATOR_IMPORT_INVALID = new ErrorCode(1_006_001_007, "指标导入数据存在错误");
+    ErrorCode INDICATOR_THRESHOLD_NOT_SUPPORTED = new ErrorCode(1_006_001_008, "文本型指标不能配置数值范围");
+    ErrorCode INDICATOR_PARENT_CYCLE = new ErrorCode(1_006_001_009, "指标父级不能指向自身");
 
     ErrorCode TEMPLATE_NOT_EXISTS = new ErrorCode(1_006_002_000, "报表模板不存在");
     ErrorCode TEMPLATE_NAME_DUPLICATE = new ErrorCode(1_006_002_001, "报表模板已存在");
