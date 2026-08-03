@@ -22,6 +22,12 @@ public interface ErrorCodeConstants {
 
     ErrorCode TEMPLATE_NOT_EXISTS = new ErrorCode(1_006_002_000, "报表模板不存在");
     ErrorCode TEMPLATE_NAME_DUPLICATE = new ErrorCode(1_006_002_001, "报表模板已存在");
+    ErrorCode TEMPLATE_DEPT_NOT_EXISTS = new ErrorCode(1_006_002_002, "制发部门不存在或已停用");
+    ErrorCode TEMPLATE_HAS_FIELDS = new ErrorCode(1_006_002_003, "模板存在字段，无法删除");
+    ErrorCode TEMPLATE_INDICATOR_NOT_EXISTS = new ErrorCode(1_006_002_004, "模板指标不存在或已停用");
+    ErrorCode TEMPLATE_FIELD_DUPLICATE = new ErrorCode(1_006_002_005, "模板已包含该指标");
+    ErrorCode TEMPLATE_RULE_NOT_SUPPORTED = new ErrorCode(1_006_002_006, "不支持该汇总规则");
+    ErrorCode TEMPLATE_FIXED_VALUE_INVALID = new ErrorCode(1_006_002_007, "固定值规则必须配置固定值");
     ErrorCode TASK_NOT_EXISTS = new ErrorCode(1_006_003_000, "填报任务不存在");
     ErrorCode TASK_STATUS_INVALID = new ErrorCode(1_006_003_001, "当前任务状态不允许此操作");
     ErrorCode TASK_ACCESS_DENIED = new ErrorCode(1_006_003_002, "无权访问该填报任务");
