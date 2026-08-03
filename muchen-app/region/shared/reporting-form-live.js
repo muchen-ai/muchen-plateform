@@ -6,6 +6,7 @@ import { isLiveRegionDataMode } from './indicator-data';
 import {
   buildReportingDraftPayloads,
   mergeReportingFormIntoFixture,
+  normalizeReportingAttachments,
 } from './reporting-form-data';
 
 const requestOptions = Object.freeze({ showError: false });
@@ -17,11 +18,7 @@ const isNumericTaskId = (taskId) => /^\d+$/.test(String(taskId ?? '').trim());
 const readTaskId = (options) => String(options?.taskId ?? '').trim();
 
 const emptyLiveFixture = () =>
-  mergeReportingFormIntoFixture(
-    createEmptyReportingFormFixture(),
-    {},
-    regionStore.periodValue,
-  );
+  mergeReportingFormIntoFixture(createEmptyReportingFormFixture(), {}, regionStore.periodValue);
 
 export async function loadReportingForm(options = {}, fallbackFixture) {
   if (!isLiveRegionDataMode(regionDataMode)) {
@@ -102,6 +99,67 @@ export async function submitReportingTask(taskId) {
       error: isAuthorizationError(error)
         ? { kind: 'authorization', message: '当前账号暂无提交填报权限' }
         : { kind: 'network', message: '提交失败，请稍后重试' },
+    };
+  }
+}
+
+const attachmentError = (error, fallback) =>
+  isAuthorizationError(error)
+    ? { kind: 'authorization', message: '当前账号暂无附件操作权限' }
+    : { kind: 'network', message: fallback };
+
+export async function loadReportingAttachments(taskId) {
+  if (!isLiveRegionDataMode(regionDataMode) || !isNumericTaskId(taskId)) {
+    return { isDemo: true, attachments: [], error: null };
+  }
+
+  try {
+    const response = await ReportApi.listAttachments(Number(taskId), requestOptions);
+    return {
+      isDemo: false,
+      attachments: normalizeReportingAttachments(unwrapMobileResponse(response)),
+      error: null,
+    };
+  } catch (error) {
+    return {
+      isDemo: false,
+      attachments: [],
+      error: attachmentError(error, '附件列表暂不可用'),
+    };
+  }
+}
+
+export async function uploadReportingAttachment(taskId, filePath) {
+  if (!isLiveRegionDataMode(regionDataMode) || !isNumericTaskId(taskId)) {
+    return { isDemo: true, attachments: [], error: null };
+  }
+
+  try {
+    const response = await ReportApi.uploadAttachmentFile(Number(taskId), filePath);
+    unwrapMobileResponse(response);
+    return loadReportingAttachments(taskId);
+  } catch (error) {
+    return {
+      isDemo: false,
+      attachments: [],
+      error: attachmentError(error, '附件上传失败，请检查文件类型和大小'),
+    };
+  }
+}
+
+export async function deleteReportingAttachment(attachmentId) {
+  if (!isLiveRegionDataMode(regionDataMode) || !isNumericTaskId(attachmentId)) {
+    return { isDemo: true, error: null };
+  }
+
+  try {
+    const response = await ReportApi.deleteAttachment(Number(attachmentId), requestOptions);
+    unwrapMobileResponse(response);
+    return { isDemo: false, error: null };
+  } catch (error) {
+    return {
+      isDemo: false,
+      error: attachmentError(error, '附件删除失败，请稍后重试'),
     };
   }
 }

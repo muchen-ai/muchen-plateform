@@ -35,6 +35,7 @@
         'reporting-form-page--validation': hasValidationErrors,
         'reporting-form-page--completed': hasCompletedValues,
         'reporting-form-page--ocr-filled': isOcrFilledScene,
+        'reporting-form-page--live': liveFixture,
       }"
     >
       <view class="reporting-form-header">
@@ -165,14 +166,39 @@
             />
           </view>
           <view
+            v-if="liveFixture && fixture.attachments && fixture.attachments.length"
+            class="reporting-form-attachment-list"
+          >
+            <view
+              v-for="attachment in fixture.attachments"
+              :key="attachment.id"
+              class="reporting-form-attachment"
+            >
+              <view class="reporting-form-attachment__copy">
+                <uni-icons type="paperclip" size="28" color="#276dec" />
+                <view>
+                  <text class="reporting-form-attachment__name">{{ attachment.name }}</text>
+                  <text class="reporting-form-attachment__meta">{{ attachment.meta }}</text>
+                </view>
+              </view>
+              <text
+                class="reporting-form-attachment__remove"
+                aria-label="删除附件"
+                role="button"
+                @tap.stop="removeAttachment(attachment.id)"
+                >删除</text
+              >
+            </view>
+          </view>
+          <view
             class="reporting-form-upload"
             :class="{ 'reporting-form-upload--linked': isOcrFilledScene }"
             :aria-label="isOcrFilledScene ? 'OCR原始图片' : '上传来源附件'"
             role="button"
             tabindex="0"
-            @tap="showUploadFeedback"
-            @keydown.enter.prevent="showUploadFeedback"
-            @keydown.space.prevent="showUploadFeedback"
+            @tap="handleUpload"
+            @keydown.enter.prevent="handleUpload"
+            @keydown.space.prevent="handleUpload"
           >
             <view class="reporting-form-upload__icon">
               <uni-icons type="upload" size="42" color="#276dec" />
@@ -183,7 +209,13 @@
             </template>
             <template v-else>
               <text class="reporting-form-upload__title">上传来源附件</text>
-              <text class="reporting-form-upload__hint">支持图片、PDF，单个文件不超过20MB</text>
+              <text class="reporting-form-upload__hint">
+                {{
+                  liveFixture
+                    ? '支持图片、PDF、Excel、Word、ZIP，单个文件不超过10MB'
+                    : '支持图片、PDF，单个文件不超过20MB'
+                }}
+              </text>
             </template>
           </view>
         </view>
@@ -262,6 +294,9 @@
   } from '@/region/mock/reporting';
   import {
     loadReportingForm,
+    uploadReportingAttachment,
+    loadReportingAttachments,
+    deleteReportingAttachment,
     saveReportingDraft,
     submitReportingTask,
   } from '@/region/shared/reporting-form-live';
@@ -278,9 +313,7 @@
   const isValidationScene = computed(() => prototypeScene.value === 'validation');
   const isCompletedScene = computed(() => prototypeScene.value === 'manual-complete');
   const isOcrFilledScene = computed(() => prototypeScene.value === 'ocr-filled');
-  const hasCompletedValues = computed(
-    () => isCompletedScene.value || isOcrFilledScene.value,
-  );
+  const hasCompletedValues = computed(() => isCompletedScene.value || isOcrFilledScene.value);
   const isReportingScene = computed(
     () =>
       isEmptyScene.value ||
@@ -296,6 +329,7 @@
   const liveFixture = ref(null);
   const liveTaskId = ref('');
   const liveErrorMessage = ref('');
+  const attachmentBusy = ref(false);
   const fixture = computed(() => liveFixture.value || prototypeFixture.value);
   const createFormValues = (targetFixture) =>
     Object.freeze({
@@ -374,9 +408,7 @@
   };
   const submitForm = async () => {
     validationActive.value = true;
-    const nextValidationErrors = Object.freeze(
-      getReportingValidationErrors(formValues.value),
-    );
+    const nextValidationErrors = Object.freeze(getReportingValidationErrors(formValues.value));
     validationErrors.value = nextValidationErrors;
     if (Object.keys(nextValidationErrors).length > 0) {
       showFeedback(getReportingSubmissionFeedback(formValues.value));
@@ -412,6 +444,65 @@
   };
   const showUploadFeedback = () =>
     showFeedback(isOcrFilledScene.value ? '已关联OCR原始图片' : '附件上传功能准备中');
+
+  const chooseAttachmentPath = () =>
+    new Promise((resolve, reject) => {
+      const onSuccess = (result) => {
+        const file = result?.tempFiles?.[0];
+        const path = file?.path || result?.tempFilePaths?.[0] || '';
+        path ? resolve(path) : reject(new Error('未选择附件'));
+      };
+      const onFail = (error) => reject(error || new Error('未选择附件'));
+      if (typeof uni.chooseFile === 'function') {
+        uni.chooseFile({ count: 1, type: 'all', success: onSuccess, fail: onFail });
+        return;
+      }
+      uni.chooseImage({ count: 1, success: onSuccess, fail: onFail });
+    });
+
+  const handleUpload = async () => {
+    if (!liveFixture.value) {
+      showUploadFeedback();
+      return;
+    }
+    if (attachmentBusy.value) return;
+    attachmentBusy.value = true;
+    try {
+      const filePath = await chooseAttachmentPath();
+      const result = await uploadReportingAttachment(liveTaskId.value, filePath);
+      if (result.error) {
+        showFeedback(result.error.message);
+        return;
+      }
+      liveFixture.value = { ...liveFixture.value, attachments: result.attachments };
+      showFeedback('附件已上传');
+    } catch (error) {
+      if (error?.message !== '未选择附件') showFeedback('附件上传失败，请稍后重试');
+    } finally {
+      attachmentBusy.value = false;
+    }
+  };
+
+  const removeAttachment = async (attachmentId) => {
+    if (attachmentBusy.value) return;
+    attachmentBusy.value = true;
+    try {
+      const result = await deleteReportingAttachment(attachmentId);
+      if (result.error) {
+        showFeedback(result.error.message);
+        return;
+      }
+      const refreshed = await loadReportingAttachments(liveTaskId.value);
+      if (refreshed.error) {
+        showFeedback(refreshed.error.message);
+        return;
+      }
+      liveFixture.value = { ...liveFixture.value, attachments: refreshed.attachments };
+      showFeedback('附件已删除');
+    } finally {
+      attachmentBusy.value = false;
+    }
+  };
   const goBack = () => sheep.$router.back();
 
   onLoad((options) => {
@@ -736,6 +827,11 @@
     margin-top: 24rpx;
   }
 
+  .reporting-form-page--live .reporting-form-note-card {
+    height: auto;
+    min-height: 541rpx;
+  }
+
   .reporting-form-note {
     padding-top: 7rpx;
   }
@@ -778,6 +874,60 @@
     border-radius: 13rpx;
     background: #fafbfd;
     transform: translate(2rpx, -2rpx);
+  }
+
+  .reporting-form-attachment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12rpx;
+    margin-top: 18rpx;
+  }
+
+  .reporting-form-attachment {
+    display: flex;
+    min-height: 70rpx;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12rpx 16rpx;
+    border: 2rpx solid #dce8fb;
+    border-radius: 12rpx;
+    background: #f6f9ff;
+  }
+
+  .reporting-form-attachment__copy {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 12rpx;
+  }
+
+  .reporting-form-attachment__copy > view {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+
+  .reporting-form-attachment__name {
+    overflow: hidden;
+    color: #10233f;
+    font-size: 18rpx;
+    line-height: 28rpx;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .reporting-form-attachment__meta {
+    color: #8290a4;
+    font-size: 15rpx;
+    line-height: 24rpx;
+  }
+
+  .reporting-form-attachment__remove {
+    flex: 0 0 auto;
+    margin-left: 16rpx;
+    color: #d45d4e;
+    font-size: 16rpx;
   }
 
   .reporting-form-upload__title {

@@ -3,6 +3,7 @@ import { createEmptyReportingFormFixture } from '@/region/mock/reporting';
 import {
   buildReportingDraftPayloads,
   mergeReportingFormIntoFixture,
+  normalizeReportingAttachments,
 } from './reporting-form-data';
 
 describe('reporting form live data adapter', () => {
@@ -123,5 +124,41 @@ describe('reporting form live data adapter', () => {
       { taskId: 42, taskFieldId: 101, value: '85640', note: '已复核' },
       { taskId: 42, taskFieldId: 102, value: '8.4', note: '已复核' },
     ]);
+  });
+
+  it('normalizes backend attachments without inventing download metadata', () => {
+    expect(
+      normalizeReportingAttachments([
+        {
+          id: 12,
+          taskId: 8,
+          fileName: '工业投资统计月报.pdf',
+          fileSize: 2048,
+          fileType: 'application/pdf',
+          uploadedBy: 42,
+          uploadedAt: '2026-07-27T09:36:00',
+        },
+      ]),
+    ).toEqual([
+      {
+        id: '12',
+        name: '工业投资统计月报.pdf',
+        meta: '2KB · application/pdf · 2026-07-27 09:36',
+        size: 2048,
+        type: 'application/pdf',
+        uploadedBy: '42',
+        uploadedAt: '2026-07-27 09:36',
+      },
+    ]);
+  });
+
+  it('keeps the live fixture attachment list empty when backend returns no attachments', () => {
+    const result = mergeReportingFormIntoFixture(
+      createEmptyReportingFormFixture(),
+      { task: { periodValue: '2026-06' }, fields: [], attachments: [] },
+      '2026-06',
+    );
+
+    expect(result.attachments).toEqual([]);
   });
 });

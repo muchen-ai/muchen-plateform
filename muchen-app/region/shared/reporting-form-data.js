@@ -10,6 +10,32 @@ const formatDateTime = (value) => {
   return match ? `${match[1]} ${match[2]}` : text;
 };
 
+const formatFileSize = (value) => {
+  const size = Number(value);
+  if (!Number.isFinite(size) || size < 0) return '';
+  if (size < 1024) return `${size}B`;
+  if (size < 1024 * 1024) return `${Math.round(size / 1024)}KB`;
+  return `${(size / (1024 * 1024)).toFixed(1).replace(/\.0$/, '')}MB`;
+};
+
+export const normalizeReportingAttachments = (attachments = []) =>
+  (Array.isArray(attachments) ? attachments : []).map((attachment, index) => {
+    const size = Number(attachment?.fileSize);
+    const uploadedAt = formatDateTime(attachment?.uploadedAt);
+    const meta = [formatFileSize(size), toText(attachment?.fileType), uploadedAt]
+      .filter(Boolean)
+      .join(' · ');
+    return {
+      id: toText(attachment?.id, `attachment-${index + 1}`),
+      name: toText(attachment?.fileName, '未命名附件'),
+      meta,
+      size: Number.isFinite(size) && size >= 0 ? size : 0,
+      type: toText(attachment?.fileType),
+      uploadedBy: toText(attachment?.uploadedBy),
+      uploadedAt,
+    };
+  });
+
 const formatPeriod = (value, fallback = '') => {
   const text = toText(value, fallback);
   const match = text.match(/^(\d{4})-(\d{1,2})$/);
@@ -95,9 +121,10 @@ export const mergeReportingFormIntoFixture = (fixture, payload = {}, periodValue
   );
   const currentValueField = fields.find((field) => field.key === 'currentValue');
   const yearOnYearField = fields.find((field) => field.key === 'yearOnYear');
-  const note = (Array.isArray(payload?.reports) ? payload.reports : [])
-    .map((report) => toText(report?.note))
-    .find(Boolean) || '';
+  const note =
+    (Array.isArray(payload?.reports) ? payload.reports : [])
+      .map((report) => toText(report?.note))
+      .find(Boolean) || '';
 
   if (!currentValueField) {
     fields.unshift({
@@ -127,9 +154,7 @@ export const mergeReportingFormIntoFixture = (fixture, payload = {}, periodValue
     fields.push(makeSyntheticField('period', '统计周期', period, '请选择统计周期'));
   }
   if (!fields.some((field) => field.key === 'source')) {
-    fields.push(
-      makeSyntheticField('source', '数据来源', sources[0] || '', '请选择数据来源'),
-    );
+    fields.push(makeSyntheticField('source', '数据来源', sources[0] || '', '请选择数据来源'));
   }
 
   return {
@@ -146,5 +171,6 @@ export const mergeReportingFormIntoFixture = (fixture, payload = {}, periodValue
     periods: [period].filter(Boolean),
     sources,
     note,
+    attachments: normalizeReportingAttachments(payload?.attachments),
   };
 };
