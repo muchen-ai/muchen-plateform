@@ -62,6 +62,10 @@
       </view>
 
       <view class="reporting-form-content">
+        <view v-if="liveErrorMessage" class="reporting-form-live-error">
+          <uni-icons type="info-filled" size="20" color="#bd6d1a" />
+          <text>{{ liveErrorMessage }}</text>
+        </view>
         <view class="reporting-task-summary">
           <view class="reporting-task-summary__row">
             <text class="reporting-task-summary__label">统计周期</text>
@@ -101,7 +105,7 @@
               </view>
 
               <view
-                v-if="field.type === 'number'"
+                v-if="field.type === 'number' || field.type === 'text'"
                 class="reporting-form-control"
                 :class="{
                   'reporting-form-control--invalid': validationErrors[field.key],
@@ -109,7 +113,7 @@
               >
                 <input
                   class="reporting-form-input"
-                  type="number"
+                  :type="field.type === 'number' ? 'number' : 'text'"
                   :value="formValues[field.key]"
                   :placeholder="field.placeholder"
                   placeholder-class="reporting-form-placeholder"
@@ -256,6 +260,11 @@
     getReportingValidationErrors,
     readPrototypeScene,
   } from '@/region/mock/reporting';
+  import {
+    loadReportingForm,
+    saveReportingDraft,
+    submitReportingTask,
+  } from '@/region/shared/reporting-form-live';
 
   const emptyFixture = createEmptyReportingFormFixture();
   const completedFixture = createCompletedReportingFormFixture();
@@ -279,11 +288,15 @@
       isCompletedScene.value ||
       isOcrFilledScene.value,
   );
-  const fixture = computed(() => {
+  const prototypeFixture = computed(() => {
     if (isOcrFilledScene.value) return ocrBackfilledFixture;
     if (isCompletedScene.value) return completedFixture;
     return emptyFixture;
   });
+  const liveFixture = ref(null);
+  const liveTaskId = ref('');
+  const liveErrorMessage = ref('');
+  const fixture = computed(() => liveFixture.value || prototypeFixture.value);
   const createFormValues = (targetFixture) =>
     Object.freeze({
       ...Object.fromEntries(targetFixture.fields.map((field) => [field.key, field.value])),
@@ -324,7 +337,16 @@
     uni.showToast({ title, icon: 'none' });
   };
 
-  const saveDraft = () => showFeedback('草稿已保存');
+  const saveDraft = async () => {
+    if (liveFixture.value) {
+      const result = await saveReportingDraft(liveTaskId.value, fixture.value, formValues.value);
+      if (result.error) {
+        showFeedback(result.error.message);
+        return;
+      }
+    }
+    showFeedback('草稿已保存');
+  };
   const openCamera = () => showFeedback('拍照智能填报功能准备中');
   const openPrototypeCamera = () => {
     sheep.$router.go('/pages/region/ocr-camera', {
@@ -350,7 +372,7 @@
       prototypeVisual: '1',
     });
   };
-  const submitForm = () => {
+  const submitForm = async () => {
     validationActive.value = true;
     const nextValidationErrors = Object.freeze(
       getReportingValidationErrors(formValues.value),
@@ -365,6 +387,15 @@
         prototypeScene: 'success',
         prototypeVisual: '1',
       });
+      return;
+    }
+    if (liveFixture.value) {
+      const result = await submitReportingTask(liveTaskId.value);
+      if (result.error) {
+        showFeedback(result.error.message);
+        return;
+      }
+      showFeedback('提交成功');
       return;
     }
     showFeedback(getReportingSubmissionFeedback(formValues.value));
@@ -393,6 +424,14 @@
     isOcrBackfilledPrototypeCanvas.value =
       options?.prototypeVisual === '1' && options?.prototypeScene === 'ocr-filled';
     prototypeScene.value = readPrototypeScene(options);
+    liveTaskId.value = String(options?.taskId ?? '').trim();
+    if (options?.prototypeVisual !== '1' && /^\d+$/.test(liveTaskId.value)) {
+      loadReportingForm(options, emptyFixture).then((result) => {
+        liveFixture.value = result.isDemo ? null : result.fixture;
+        liveErrorMessage.value = result.error?.message || '';
+        if (!result.isDemo) formValues.value = createFormValues(result.fixture);
+      });
+    }
     if (prototypeScene.value === 'validation') {
       validationActive.value = true;
       validationErrors.value = Object.freeze(getReportingValidationErrors(formValues.value));
@@ -489,6 +528,22 @@
 
   .reporting-form-content {
     padding: 28rpx 23rpx 26rpx;
+  }
+
+  .reporting-form-live-error {
+    display: flex;
+    min-height: 58rpx;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 10rpx;
+    margin-bottom: 16rpx;
+    padding: 10rpx 16rpx;
+    border: 2rpx solid #f1d6a5;
+    border-radius: 12rpx;
+    background: #fff9ed;
+    color: #9a6418;
+    font-size: 18rpx;
+    line-height: 26rpx;
   }
 
   .reporting-task-summary,
