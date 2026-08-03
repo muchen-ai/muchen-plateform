@@ -29,6 +29,11 @@
       </view>
 
       <view class="reporting-content" :class="{ 'is-submitted-scene': isSubmittedScene }">
+        <view v-if="errorMessage" class="reporting-task-error">
+          <uni-icons type="info-filled" size="15" color="#bd6d1a" />
+          <text>{{ errorMessage }}</text>
+          <text class="reporting-task-error__retry" @tap="loadTasks(prototypeScene)">重试</text>
+        </view>
         <view class="reporting-tabs" role="tablist">
           <view
             v-for="tab in tabs"
@@ -99,6 +104,12 @@
             </button>
           </view>
         </view>
+        <s-empty
+          v-if="!tasks.length && !errorMessage"
+          icon="/static/data-empty.png"
+          text="当前暂无填报任务"
+          paddingTop="120"
+        />
       </view>
     </view>
   </s-layout>
@@ -108,8 +119,8 @@
   import { computed, ref } from 'vue';
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
-  import { PrototypeGateway } from '@/region/mock';
   import { createSubmittedTaskListFixture } from '@/region/mock/submitted-tasks';
+  import { loadReportingTasks } from '@/region/shared/reporting-task-live';
   import PendingReportingTasksPrototypeCanvas from '@/region/components/pending-reporting-tasks-prototype-canvas.vue';
   import PendingReviewTasksPrototypeCanvas from '@/region/components/pending-review-tasks-prototype-canvas.vue';
   import SubmittedTaskListPrototypeCanvas from '@/region/components/submitted-task-list-prototype-canvas.vue';
@@ -127,6 +138,7 @@
   const isPendingPrototypeCanvas = ref(false);
   const isReviewPrototypeCanvas = ref(false);
   const isSubmittedPrototypeCanvas = ref(false);
+  const errorMessage = ref('');
   const isSubmittedScene = computed(() => prototypeScene.value === 'submitted');
   const headerSubtitle = computed(() =>
     isSubmittedScene.value ? '提交后任务状态已同步' : '当前账号的指标填报任务',
@@ -136,12 +148,10 @@
   );
 
   const loadTasks = async (scene) => {
-    const fixture =
-      scene === 'submitted'
-        ? createSubmittedTaskListFixture()
-        : await PrototypeGateway.getReportingTasks();
-    tasks.value = fixture.tasks.map((task) => Object.freeze({ ...task }));
-    taskCounts.value = { ...fixture.counts };
+    const result = await loadReportingTasks(scene);
+    tasks.value = result.fixture.tasks.map((task) => Object.freeze({ ...task }));
+    taskCounts.value = { ...result.fixture.counts };
+    errorMessage.value = result.error?.message || '';
   };
 
   const selectStatus = (status) => {
@@ -262,6 +272,25 @@
 
   .reporting-content {
     padding: 28rpx 23rpx 100rpx;
+  }
+
+  .reporting-task-error {
+    display: flex;
+    min-height: 58rpx;
+    align-items: center;
+    gap: 8rpx;
+    margin-bottom: 16rpx;
+    border: 1rpx solid #efdcb8;
+    border-radius: 10rpx;
+    padding: 0 14rpx;
+    background: #fffaf0;
+    color: #8d641f;
+    font-size: 20rpx;
+  }
+
+  .reporting-task-error__retry {
+    margin-left: auto;
+    color: #1769e8;
   }
 
   .reporting-content.is-submitted-scene {
