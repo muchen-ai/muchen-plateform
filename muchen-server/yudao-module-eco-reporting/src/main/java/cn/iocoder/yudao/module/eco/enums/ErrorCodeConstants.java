@@ -51,4 +51,5 @@ public interface ErrorCodeConstants {
     ErrorCode SUMMARY_PERIOD_INVALID = new ErrorCode(1_006_005_002, "汇总期次不能为空");
     ErrorCode MCP_ACTION_NOT_SUPPORTED = new ErrorCode(1_006_006_000, "不支持该 MCP 操作");
     ErrorCode MCP_SERVICE_UNAVAILABLE = new ErrorCode(1_006_006_001, "MCP 服务暂不可用");
+    ErrorCode MCP_ACCESS_DENIED = new ErrorCode(1_006_006_002, "无权管理 MCP 服务");
 }
