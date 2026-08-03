@@ -1554,8 +1554,8 @@ CREATE TABLE `system_role`  (
 -- Records of system_role
 -- ----------------------------
 BEGIN;
-INSERT INTO `system_role` (`id`, `name`, `code`, `sort`, `data_scope`, `data_scope_dept_ids`, `status`, `type`, `remark`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (1, '超级管理员', 'super_admin', 1, 1, '', 0, 1, '区域指标采集平台超级管理员', 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0', 1);
-INSERT INTO `system_role` (`id`, `name`, `code`, `sort`, `data_scope`, `data_scope_dept_ids`, `status`, `type`, `remark`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (2, '普通角色', 'common', 2, 2, '', 0, 1, '通用底座普通角色', 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0', 1);
+INSERT INTO `system_role` (`id`, `name`, `code`, `sort`, `data_scope`, `data_scope_dept_ids`, `status`, `type`, `remark`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (1, '系统管理员', 'super_admin', 1, 1, '', 0, 1, '区域指标采集平台系统管理员', 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0', 1);
+INSERT INTO `system_role` (`id`, `name`, `code`, `sort`, `data_scope`, `data_scope_dept_ids`, `status`, `type`, `remark`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (2, '填报员', 'reporter', 2, 3, '', 0, 1, '区域指标采集平台填报员', 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0', 1);
 COMMIT;
 
 -- ----------------------------
