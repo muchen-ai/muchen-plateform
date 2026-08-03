@@ -1,0 +1,185 @@
+-- 区域指标采集平台业务表。
+-- 只允许创建或补齐新表，不删除和覆盖现有数据。
+SET NAMES utf8mb4;
+USE `muchen_platform`;
+
+CREATE TABLE IF NOT EXISTS `eco_indicator` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '指标编号',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `parent_id` bigint NOT NULL DEFAULT 0 COMMENT '父指标编号',
+  `name` varchar(128) NOT NULL COMMENT '指标名称',
+  `code` varchar(64) NOT NULL COMMENT '指标编码',
+  `level` tinyint NOT NULL DEFAULT 1 COMMENT '指标层级',
+  `unit` varchar(32) DEFAULT NULL COMMENT '单位',
+  `data_type` varchar(32) NOT NULL DEFAULT 'DECIMAL' COMMENT '数据类型',
+  `dept_id` bigint DEFAULT NULL COMMENT '归属部门',
+  `min_value` decimal(20,6) DEFAULT NULL COMMENT '最小值',
+  `max_value` decimal(20,6) DEFAULT NULL COMMENT '最大值',
+  `sort` int NOT NULL DEFAULT 0 COMMENT '排序',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态',
+  `creator` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_eco_indicator_tenant_code` (`tenant_id`,`code`),
+  KEY `idx_eco_indicator_dept_parent` (`dept_id`,`parent_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='区域指标';
+
+CREATE TABLE IF NOT EXISTS `eco_report_template` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '模板编号',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `issuing_dept_id` bigint NOT NULL COMMENT '制发部门',
+  `name` varchar(128) NOT NULL COMMENT '模板名称',
+  `frequency` varchar(32) NOT NULL COMMENT '填报频率',
+  `aggregate_enabled` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否汇总',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态',
+  `description` varchar(500) DEFAULT NULL COMMENT '说明',
+  `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+  `creator` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_eco_template_identity` (`tenant_id`,`name`,`frequency`,`issuing_dept_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='报表模板';
+
+CREATE TABLE IF NOT EXISTS `eco_template_field` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '字段编号',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `template_id` bigint NOT NULL COMMENT '模板编号',
+  `indicator_id` bigint NOT NULL COMMENT '指标编号',
+  `aggregate_rule` varchar(16) NOT NULL DEFAULT 'SUM' COMMENT '汇总规则',
+  `aggregate_fixed_value` decimal(20,6) DEFAULT NULL COMMENT '固定值',
+  `sort` int NOT NULL DEFAULT 0 COMMENT '排序',
+  `required` bit(1) NOT NULL DEFAULT b'1' COMMENT '是否必填',
+  `creator` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_eco_template_field_identity` (`tenant_id`,`template_id`,`indicator_id`),
+  KEY `idx_eco_template_field_template` (`template_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='报表模板字段';
+
+CREATE TABLE IF NOT EXISTS `eco_report_task` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '任务编号',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `template_id` bigint NOT NULL COMMENT '模板编号',
+  `dept_id` bigint NOT NULL COMMENT '填报部门',
+  `frequency` varchar(32) NOT NULL COMMENT '填报频率',
+  `period_value` varchar(16) NOT NULL COMMENT '期次',
+  `status` tinyint NOT NULL DEFAULT 10 COMMENT '任务状态',
+  `deadline` datetime NOT NULL COMMENT '截止时间',
+  `submitted_at` datetime DEFAULT NULL COMMENT '提交时间',
+  `submitted_by` bigint DEFAULT NULL COMMENT '提交人',
+  `accepted_at` datetime DEFAULT NULL COMMENT '接收时间',
+  `accepted_by` bigint DEFAULT NULL COMMENT '接收人',
+  `description` varchar(500) DEFAULT NULL COMMENT '任务说明',
+  `reporter_note` varchar(500) DEFAULT NULL COMMENT '填报说明',
+  `return_reason` varchar(500) DEFAULT NULL COMMENT '退回原因',
+  `reporter_name` varchar(64) DEFAULT NULL COMMENT '填报人',
+  `auditor_name` varchar(64) DEFAULT NULL COMMENT '审核人',
+  `creator` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_eco_task_identity` (`tenant_id`,`template_id`,`dept_id`,`period_value`),
+  KEY `idx_eco_task_status_deadline` (`status`,`deadline`),
+  KEY `idx_eco_task_dept_period` (`dept_id`,`period_value`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='填报任务';
+
+CREATE TABLE IF NOT EXISTS `eco_task_field` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '任务字段编号',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `task_id` bigint NOT NULL COMMENT '任务编号',
+  `indicator_name` varchar(128) NOT NULL COMMENT '指标名称快照',
+  `indicator_code` varchar(64) NOT NULL COMMENT '指标编码快照',
+  `unit` varchar(32) DEFAULT NULL COMMENT '单位快照',
+  `data_type` varchar(32) NOT NULL COMMENT '数据类型快照',
+  `indicator_dept_id` bigint DEFAULT NULL COMMENT '指标归属部门快照',
+  `min_value` decimal(20,6) DEFAULT NULL COMMENT '最小值快照',
+  `max_value` decimal(20,6) DEFAULT NULL COMMENT '最大值快照',
+  `data_source` varchar(255) DEFAULT NULL COMMENT '数据来源',
+  `sort` int NOT NULL DEFAULT 0 COMMENT '排序',
+  `required` bit(1) NOT NULL DEFAULT b'1' COMMENT '是否必填',
+  `creator` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_eco_task_field_identity` (`tenant_id`,`task_id`,`indicator_code`),
+  KEY `idx_eco_task_field_task` (`task_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='任务字段快照';
+
+CREATE TABLE IF NOT EXISTS `eco_report_data` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '填报数据编号',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `task_id` bigint NOT NULL COMMENT '任务编号',
+  `task_field_id` bigint NOT NULL COMMENT '任务字段编号',
+  `value` varchar(255) DEFAULT NULL COMMENT '填报值',
+  `forecast_value` varchar(255) DEFAULT NULL COMMENT '预测值',
+  `note` varchar(500) DEFAULT NULL COMMENT '备注',
+  `filled_by` bigint DEFAULT NULL COMMENT '填报人',
+  `filled_at` datetime DEFAULT NULL COMMENT '填报时间',
+  `creator` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_eco_report_data_identity` (`tenant_id`,`task_id`,`task_field_id`),
+  KEY `idx_eco_report_data_task` (`task_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='填报数据';
+
+CREATE TABLE IF NOT EXISTS `eco_report_attachment` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '附件编号',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `task_id` bigint NOT NULL COMMENT '任务编号',
+  `file_id` bigint NOT NULL COMMENT '标准文件编号',
+  `file_name` varchar(255) NOT NULL COMMENT '文件名',
+  `file_size` bigint NOT NULL DEFAULT 0 COMMENT '文件大小',
+  `file_type` varchar(128) DEFAULT NULL COMMENT '文件类型',
+  `uploaded_by` bigint NOT NULL COMMENT '上传人',
+  `uploaded_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
+  `creator` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_eco_attachment_identity` (`tenant_id`,`task_id`,`file_id`),
+  KEY `idx_eco_attachment_task` (`task_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='填报附件';
+
+CREATE TABLE IF NOT EXISTS `eco_summary_result` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '汇总结果编号',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `template_id` bigint NOT NULL COMMENT '模板编号',
+  `frequency` varchar(32) NOT NULL COMMENT '填报频率',
+  `period_value` varchar(16) NOT NULL COMMENT '期次',
+  `indicator_code` varchar(64) NOT NULL COMMENT '指标编码',
+  `indicator_name` varchar(128) NOT NULL COMMENT '指标名称',
+  `unit` varchar(32) DEFAULT NULL COMMENT '单位',
+  `aggregate_rule` varchar(16) NOT NULL COMMENT '汇总规则',
+  `value` decimal(20,6) DEFAULT NULL COMMENT '汇总值',
+  `filled_count` int NOT NULL DEFAULT 0 COMMENT '已填部门数',
+  `total_count` int NOT NULL DEFAULT 0 COMMENT '应填部门数',
+  `missing_depts` text COMMENT '缺报部门',
+  `computed_at` datetime DEFAULT NULL COMMENT '计算时间',
+  `computed_by` bigint DEFAULT NULL COMMENT '计算人',
+  `creator` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_eco_summary_identity` (`tenant_id`,`template_id`,`period_value`,`indicator_code`),
+  KEY `idx_eco_summary_period` (`period_value`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='汇总结果';

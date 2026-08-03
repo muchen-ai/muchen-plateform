@@ -20,6 +20,7 @@ services:
       - ./muchen-server/sql/mysql/quartz.sql:/docker-entrypoint-initdb.d/01-quartz.sql:ro
       - ./muchen-server/sql/mysql/muchen_platform.sql:/docker-entrypoint-initdb.d/02-muchen-platform.sql:ro
       - ./muchen-server/sql/mysql/member_schema.sql:/docker-entrypoint-initdb.d/03-member-schema.sql:ro
+      - ./muchen-server/sql/mysql/eco_reporting.sql:/docker-entrypoint-initdb.d/04-eco-reporting.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 10s
