@@ -226,6 +226,7 @@
   import { onLoad } from '@dcloudio/uni-app';
   import { createIndicatorDetailFixture } from '@/region/mock/indicator-detail';
   import IndicatorDetailPrototypeCanvas from '@/region/components/indicator-detail-prototype-canvas.vue';
+  import { loadIndicatorDetailFixture } from '@/region/shared/indicator-detail-live';
 
   uni.hideTabBar({ fail: () => {} });
 
@@ -238,7 +239,6 @@
   const currentRange = ref(fixture.value.trend.initialRange);
   const isPrototypeVisual = ref(false);
   const isPrototypeCanvas = computed(() => isPrototypeVisual.value && currentRange.value === 'six');
-
   const currentRangeLabel = computed(
     () =>
       fixture.value.trend.ranges.find((range) => range.key === currentRange.value)?.label ||
@@ -295,10 +295,10 @@
       url: '/pages/region/ai-chat?prototypeScene=indicator-answer&prototypeVisual=1&indicator=GDP',
     });
   onLoad((options = {}) => {
-    const nextFixture = createIndicatorDetailFixture(options);
-    fixture.value = nextFixture;
+    const nextFixture = createIndicatorDetailFixture(options); fixture.value = nextFixture;
     currentRange.value = nextFixture.trend.initialRange;
     isPrototypeVisual.value = options.prototypeVisual === '1';
+    void loadIndicatorDetailFixture(options).then((result) => { fixture.value = result.fixture; currentRange.value = fixture.value.trend.initialRange; if (result.error && result.isDemo) uni.showToast({ title: result.error.message, icon: 'none' }); });
   });
 </script>
 
