@@ -3,13 +3,13 @@
     title="区域智能问数"
     navbar="none"
     :tabbar="''"
-    :bgStyle="{ backgroundColor: '#f7f9ff' }"
+    :bgStyle="{ backgroundColor: '#f5f8fc' }"
     onShareAppMessage
   >
     <view class="home-page" :data-last-action="lastAction">
       <image
         class="home-prototype-canvas"
-        src="/static/region/home-prototype-01.png"
+        src="/static/region/home-prototype-01-porcelain-cerulean.png"
         mode="scaleToFill"
       />
 
@@ -88,31 +88,31 @@
   ]);
 
   const hitAreas = Object.freeze({
-    'home-notification': { top: '1.5%', right: '2%', width: '13%', height: '8%' },
-    'hero-analysis': { top: '14%', left: '3%', width: '30%', height: '6%' },
-    'quick-sector': { top: '18%', left: '3%', width: '23%', height: '7%' },
-    'quick-department': { top: '18%', left: '26%', width: '23%', height: '7%' },
-    'quick-reporting': { top: '18%', left: '50%', width: '23%', height: '7%' },
-    'quick-alerts': { top: '18%', left: '74%', width: '23%', height: '7%' },
-    'home-announcement': { top: '25%', left: '3%', width: '94%', height: '4%' },
-    'news-more': { top: '29%', right: '3%', width: '15%', height: '4%' },
-    'news-featured': { top: '34%', left: '4%', width: '92%', height: '13%' },
-    'news-secondary-1': { top: '47%', left: '4%', width: '92%', height: '3%' },
-    'news-secondary-2': { top: '50%', left: '4%', width: '92%', height: '3%' },
-    'focus-customize': { top: '55%', right: '3%', width: '18%', height: '4%' },
-    'focus-economy': { top: '59%', left: '5%', width: '22%', height: '7%' },
-    'focus-industry': { top: '59%', left: '27%', width: '22%', height: '7%' },
-    'focus-projects': { top: '59%', left: '50%', width: '22%', height: '7%' },
-    'focus-environment': { top: '59%', left: '73%', width: '22%', height: '7%' },
-    'focus-agriculture': { top: '66%', left: '5%', width: '22%', height: '7%' },
-    'focus-livelihood': { top: '66%', left: '27%', width: '22%', height: '7%' },
-    'focus-government': { top: '66%', left: '50%', width: '22%', height: '7%' },
-    'focus-all': { top: '66%', left: '73%', width: '22%', height: '7%' },
-    'governance-banner': { top: '74%', left: '3%', width: '94%', height: '6%' },
-    'service-reporting-progress': { top: '83%', left: '4%', width: '42%', height: '11%' },
-    'service-reporting-remind': { top: '91%', left: '25%', width: '20%', height: '3%' },
-    'service-alerts': { top: '83%', left: '54%', width: '42%', height: '6%' },
-    'service-alert-details': { top: '91%', left: '54%', width: '42%', height: '3%' },
+    'home-notification': { top: '1%', right: '2%', width: '13%', height: '8%' },
+    'hero-analysis': { top: '23%', left: '4%', width: '31%', height: '7%' },
+    'quick-sector': { top: '30%', left: '3%', width: '22%', height: '10%' },
+    'quick-department': { top: '30%', left: '26%', width: '22%', height: '10%' },
+    'quick-reporting': { top: '30%', left: '50%', width: '22%', height: '10%' },
+    'quick-alerts': { top: '30%', left: '74%', width: '22%', height: '10%' },
+    'home-announcement': { top: '41%', left: '3%', width: '94%', height: '5%' },
+    'news-more': { top: '46%', right: '3%', width: '15%', height: '4%' },
+    'news-featured': { top: '49%', left: '4%', width: '92%', height: '12%' },
+    'news-secondary-1': { top: '61%', left: '4%', width: '92%', height: '3%' },
+    'news-secondary-2': { top: '64%', left: '4%', width: '92%', height: '2%' },
+    'focus-customize': { top: '66%', right: '3%', width: '18%', height: '3%' },
+    'focus-economy': { top: '69%', left: '5%', width: '22%', height: '5%' },
+    'focus-industry': { top: '69%', left: '27%', width: '22%', height: '5%' },
+    'focus-projects': { top: '69%', left: '50%', width: '22%', height: '5%' },
+    'focus-environment': { top: '69%', left: '73%', width: '22%', height: '5%' },
+    'focus-agriculture': { top: '74%', left: '5%', width: '22%', height: '5%' },
+    'focus-livelihood': { top: '74%', left: '27%', width: '22%', height: '5%' },
+    'focus-government': { top: '74%', left: '50%', width: '22%', height: '5%' },
+    'focus-all': { top: '74%', left: '73%', width: '22%', height: '5%' },
+    'governance-banner': { top: '80%', left: '3%', width: '94%', height: '6%' },
+    'service-reporting-progress': { top: '86%', left: '4%', width: '42%', height: '10%' },
+    'service-reporting-remind': { top: '93%', left: '25%', width: '20%', height: '3%' },
+    'service-alerts': { top: '86%', left: '54%', width: '42%', height: '6%' },
+    'service-alert-details': { top: '93%', left: '54%', width: '42%', height: '3%' },
     'tab-home': { bottom: '0', left: '20%', width: '13%', height: '7%' },
     'tab-ai': { bottom: '0', left: '43%', width: '13%', height: '7%' },
     'tab-profile': { bottom: '0', left: '68%', width: '13%', height: '7%' },

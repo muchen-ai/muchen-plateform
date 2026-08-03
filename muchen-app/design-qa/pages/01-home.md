@@ -1,22 +1,22 @@
 # 第 01 页：首页
 
-- 视觉真值：`e2e/visual/references/01-首页.png`
+- 视觉真值：`static/region/home-prototype-01-porcelain-cerulean.png`（同步至 `e2e/visual/references/01-首页.png`）
 - 实现截图：`e2e/visual/actual/01-home.png`
 - 并列对比：`e2e/visual/comparison/01-home.png`
 - 像素差异：`e2e/visual/diff/01-home.png`
 - 机器结果：`e2e/visual/results/01-home.json`
 - 路由：`/pages/index/index`
 - 场景：`prototypeScene=home`
-- 源图与实现尺寸：`853 × 2601`
-- 页面数据：每次调用都返回全新、深度冻结的本地 fixture；当前展示使用已确认的本地首页视觉稿，页面本身不依赖业务后端。
+- 源图与实现尺寸：`854 × 1842`
+- 页面数据：每次调用都返回全新、深度冻结的本地 fixture；当前展示使用已确认的“瓷白 + 青蓝”首页视觉稿，页面本身不依赖业务后端。
 
 ## 对比结果
 
-- 新鲜 Playwright 全页对比结果为 `diffPixelRatio = 0`，满足交付门槛 `< 3%`。
-- `referenceSize = actualSize = [853, 2601]`。
+- 新鲜 Chrome/Playwright 全页对比结果为 `diffPixelRatio = 0`，满足交付门槛 `< 3%`。
+- `referenceSize = actualSize = [854, 1842]`。
 - `console/pageerror = []`。
 - `unexpectedBackendRequests = []`；仅精确框架路径 `/app-api/member/user/get` 被允许，根路径、相似后缀、子路径和其他 `/app-api` 请求均会被拒绝。
-- 全页与视觉真值完全一致；真实 `430 × 932` 手机宽度另行验证画布缩放、触屏命中区与固定底部导航。
+- 全页与视觉真值完全一致；并列对比图已确认顶部留白、青蓝主按钮、浅灰蓝卡面及底部导航均一致。真实 `430 × 932` 手机宽度另行验证画布缩放、触屏命中区与固定底部导航。
 
 ## 交互与请求边界
 
@@ -28,15 +28,14 @@
 
 ## TDD 与迭代记录
 
-1. RED：`region/home-hero.spec.js` 首次运行 6/6 失败，缺少 fixture、页面结构、交互契约、素材边界、视觉门槛和 QA 证据。
-2. RED：真实 `430 × 932` 宽度下，原页面无法保持批准原型的比例与文字层级。
-3. GREEN：替换为已确认的全页视觉画布，并将所有功能入口保持为独立的无形可访问命中区。
-4. 修复：首页重复导航会导致操作状态重置；当前页点击“首页”不再重复路由。
-5. 交互 Playwright 已通过请求审计、全部 28 个入口的 Enter/Space 验证，以及真实手机触屏与固定导航验证。
+1. RED：新增“瓷白 + 青蓝”视觉素材断言时，页面仍引用旧的深色视觉稿，测试失败。
+2. GREEN：替换为已确认的浅色整页视觉画布，并按新画布比例重定位 28 个可访问命中区。
+3. 修复：旧画布高度为 `2601`，新画布为 `1842`；同步更新视觉门禁、手机尺寸断言与 manifest，避免缩放后热区漂移。
+4. 交互 Playwright 已通过请求审计、全部 28 个入口的 Enter/Space 验证，以及真实手机触屏与固定导航验证。
 
 ## 当前结论
 
-- [x] 页面尺寸严格为 `853 × 2601`。
+- [x] 页面尺寸严格为 `854 × 1842`。
 - [x] 本地不可变数据、键盘/触屏语义、同源路由和请求边界已验证。
 - [x] 控制台、pageerror 和非预期后端请求为零。
 - [x] 全页像素差异为 `0`，低于 `< 3%`。

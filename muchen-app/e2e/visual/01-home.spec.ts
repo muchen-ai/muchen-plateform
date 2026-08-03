@@ -62,7 +62,7 @@ test('prototype 01 request audit rejects app API root and allowlist lookalikes',
 
 test('prototype 01 home matches the approved reference', async ({ page }, testInfo) => {
   const diagnostics = attachDiagnostics(page);
-  await page.setViewportSize({ width: 853, height: 2601 });
+  await page.setViewportSize({ width: 854, height: 1842 });
   await openPrototypeScene(page, '01-home');
 
   await expect(page.locator('.home-prototype-canvas')).toBeVisible();
@@ -81,8 +81,8 @@ test('prototype 01 home matches the approved reference', async ({ page }, testIn
     maxDiffPixelRatio: 0.03,
   });
 
-  expect(result.referenceSize).toEqual([853, 2601]);
-  expect(result.actualSize).toEqual([853, 2601]);
+  expect(result.referenceSize).toEqual([854, 1842]);
+  expect(result.actualSize).toEqual([854, 1842]);
   expect(result.consoleErrors).toEqual([]);
   expect(result.unexpectedBackendRequests).toEqual([]);
   expect(result.diffPixelRatio).toBeLessThan(0.03);
@@ -99,7 +99,7 @@ test('prototype 01 renders from the approved phone-size canvas at 430px', async 
   const canvasBox = await canvas.boundingBox();
 
   expect(Math.round(canvasBox?.width || 0)).toBe(430);
-  expect(Math.round(canvasBox?.height || 0)).toBe(1311);
+  expect(Math.round(canvasBox?.height || 0)).toBe(927);
   await expect(page.locator('[data-key-action="quick-sector"]')).toHaveCount(1);
   await expect(page.locator('[data-key-action="tab-profile"]')).toHaveCount(1);
   await page.screenshot({
@@ -201,7 +201,7 @@ test('primary regional pages retain the same home-style bottom navigation', asyn
 
 test('prototype 01 activates every home entry with real Enter and Space events', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 853, height: 2601 });
+  await page.setViewportSize({ width: 854, height: 1842 });
   const actions = [
     ['home-notification', /\/pages\/region\/messages(?:\?|$)/],
     ['hero-analysis', /\/pages\/region\/brief(?:\?|$)/],

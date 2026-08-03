@@ -113,7 +113,13 @@ describe('prototype 01 home page', () => {
       'region/components/region-tabbar.vue',
     )}\n${readSource('region/shared/home.scss')}\n${readSource('region/mock/home.js')}`;
 
-    ['<s-layout', '<region-tabbar', '<uni-icons', '/static/region/home-prototype-01.png', 'Missing home hit area']
+    [
+      '<s-layout',
+      '<region-tabbar',
+      '<uni-icons',
+      '/static/region/home-prototype-01-porcelain-cerulean.png',
+      'Missing home hit area',
+    ]
       .forEach((fragment) => expect(source).toContain(fragment));
     expect(source).not.toMatch(
       /MobileApi|PrototypeGateway|overview-demo|view-state|\bfetch\s*\(|uni\s*\.\s*request|XMLHttpRequest|WebSocket|sendBeacon|axios|\/app-api\//i,
@@ -133,13 +139,26 @@ describe('prototype 01 home page', () => {
     expect(asset.readUInt32BE(20)).toBe(2601);
   });
 
-  it('defines a 853 by prototype-height visual gate, exact request audit, and both keys', () => {
+  it('uses the selected porcelain-cerulean visual source for the regional home', () => {
+    const pageSource = readSource('pages/index/index.vue');
+    const assetPath = path.join(root, 'static/region/home-prototype-01-porcelain-cerulean.png');
+
+    expect(pageSource).toContain('/static/region/home-prototype-01-porcelain-cerulean.png');
+    expect(fs.existsSync(assetPath)).toBe(true);
+
+    const asset = fs.readFileSync(assetPath);
+    expect(asset.subarray(1, 4).toString('ascii')).toBe('PNG');
+    expect(asset.readUInt32BE(16)).toBe(854);
+    expect(asset.readUInt32BE(20)).toBe(1842);
+  });
+
+  it('defines an 854 by prototype-height visual gate, exact request audit, and both keys', () => {
     const e2eSource = readSource('e2e/visual/01-home.spec.ts');
 
     [
       "'01-home'",
       "'01-首页.png'",
-      'width: 853, height: 2601',
+      'width: 854, height: 1842',
       "new Set(['/app-api/member/user/get'])",
       "pathname === '/app-api'",
       "pathname.startsWith('/app-api/')",
@@ -164,7 +183,7 @@ describe('prototype 01 home page', () => {
   it('documents fresh page-level QA evidence', () => {
     const designQaSource = readSource('design-qa/pages/01-home.md');
 
-    ['853 × 2601', '< 3%', 'console/pageerror', '/app-api', 'Enter', 'Space', 'own string']
+    ['854 × 1842', '< 3%', 'console/pageerror', '/app-api', 'Enter', 'Space', 'own string']
       .forEach((fragment) => expect(designQaSource).toContain(fragment));
   });
 });

@@ -1,5 +1,5 @@
 [
-  {"id":"01","name":"首页","prototypeKey":"01-home","reference":"01-首页.png","route":"/pages/index/index","scene":"home","width":853,"height":2601},
+  {"id":"01","name":"首页","prototypeKey":"01-home","reference":"01-首页.png","route":"/pages/index/index","scene":"home","width":854,"height":1842},
   {"id":"02","name":"全部数据-按板块","prototypeKey":"02-data-by-sector","reference":"02-全部数据-按板块.png","route":"/pages/region/indicators","scene":"sector","width":853,"height":1845},
   {"id":"03","name":"全部数据-搜索结果","prototypeKey":"03-data-search-results","reference":"03-全部数据-搜索结果.png","route":"/pages/region/indicators","scene":"search-results","width":853,"height":1845},
   {"id":"04","name":"全部数据-搜索空状态","prototypeKey":"04-data-search-empty","reference":"04-全部数据-搜索空状态.png","route":"/pages/region/indicators","scene":"search-empty","width":853,"height":1845},
