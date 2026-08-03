@@ -19,6 +19,14 @@ public interface EcoTaskMapper extends BaseMapperX<EcoTaskDO> {
                 .orderByAsc(EcoTaskDO::getId));
     }
 
+    default java.util.List<EcoTaskDO> selectListByPeriod(String periodValue, Long deptId) {
+        return selectList(new LambdaQueryWrapperX<EcoTaskDO>()
+                .eq(EcoTaskDO::getPeriodValue, periodValue)
+                .eqIfPresent(EcoTaskDO::getDeptId, deptId)
+                .orderByAsc(EcoTaskDO::getDeptId)
+                .orderByAsc(EcoTaskDO::getId));
+    }
+
     default EcoTaskDO selectByIdentity(Long templateId, Long deptId, String periodValue) {
         return selectOne(new LambdaQueryWrapperX<EcoTaskDO>()
                 .eq(EcoTaskDO::getTemplateId, templateId)
