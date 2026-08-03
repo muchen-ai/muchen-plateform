@@ -48,6 +48,7 @@ public interface ErrorCodeConstants {
 
     ErrorCode SUMMARY_NOT_EXISTS = new ErrorCode(1_006_005_000, "汇总结果不存在");
     ErrorCode SUMMARY_RULE_NOT_SUPPORTED = new ErrorCode(1_006_005_001, "不支持该汇总规则");
+    ErrorCode SUMMARY_PERIOD_INVALID = new ErrorCode(1_006_005_002, "汇总期次不能为空");
     ErrorCode MCP_ACTION_NOT_SUPPORTED = new ErrorCode(1_006_006_000, "不支持该 MCP 操作");
     ErrorCode MCP_SERVICE_UNAVAILABLE = new ErrorCode(1_006_006_001, "MCP 服务暂不可用");
 }

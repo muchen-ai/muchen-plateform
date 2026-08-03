@@ -11,6 +11,14 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface EcoTaskMapper extends BaseMapperX<EcoTaskDO> {
 
+    default java.util.List<EcoTaskDO> selectListByTemplateAndPeriod(Long templateId, String periodValue) {
+        return selectList(new LambdaQueryWrapperX<EcoTaskDO>()
+                .eq(EcoTaskDO::getTemplateId, templateId)
+                .eq(EcoTaskDO::getPeriodValue, periodValue)
+                .orderByAsc(EcoTaskDO::getDeptId)
+                .orderByAsc(EcoTaskDO::getId));
+    }
+
     default EcoTaskDO selectByIdentity(Long templateId, Long deptId, String periodValue) {
         return selectOne(new LambdaQueryWrapperX<EcoTaskDO>()
                 .eq(EcoTaskDO::getTemplateId, templateId)
