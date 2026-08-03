@@ -149,6 +149,7 @@
   import AlertOverviewPrototypeCanvas from '@/region/components/alert-overview-prototype-canvas.vue';
   import UrgentAlertPrototypeCanvas from '@/region/components/urgent-alert-prototype-canvas.vue';
   import DisposedAlertPrototypeCanvas from '@/region/components/disposed-alert-prototype-canvas.vue';
+  import { loadAlertFixture } from '@/region/shared/alert-live';
 
   uni.hideTabBar({ fail: () => {} });
 
@@ -237,6 +238,13 @@
     fixture.value = routeFixture;
     currentTab.value = getTabIndex(routeFixture.initialLevel, routeFixture.tabs);
     isPrototypeVisual.value = options?.prototypeVisual === '1';
+    void loadAlertFixture(options).then((result) => {
+      fixture.value = result.fixture;
+      currentTab.value = getTabIndex(fixture.value.initialLevel, fixture.value.tabs);
+      if (result.error && result.isDemo) {
+        uni.showToast({ title: result.error.message, icon: 'none' });
+      }
+    });
   });
 </script>
 
