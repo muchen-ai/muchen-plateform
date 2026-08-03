@@ -473,8 +473,8 @@
   import IndicatorDepartmentList from '@/region/components/indicator-department-list.vue';
   import IndicatorSearchEmpty from '@/region/components/indicator-search-empty.vue';
   import { drawIndicatorIcons } from '@/region/shared/indicator-canvas';
+  import { loadIndicatorFixture } from '@/region/shared/indicator-live';
   uni.hideTabBar({ fail: () => {} });
-
   const pageBackground = Object.freeze({ backgroundColor: '#fafbff' });
   const fixture = ref(createIndicatorsFixture());
   const keyword = ref('');
@@ -612,7 +612,6 @@
     if (iconRedrawTimer !== null) clearTimeout(iconRedrawTimer);
     iconRedrawTimer = null;
   };
-
   onLoad((options = {}) => {
     fixture.value = createIndicatorsFixture(options);
     currentTab.value = fixture.value.scene === 'department' ? 'department' : 'sector';
@@ -620,6 +619,12 @@
       || decodeIndicatorRouteKeyword(readIndicatorOption(options, 'keyword'));
     searchEditing.value = false;
     prototypeVisual.value = readIndicatorOption(options, 'prototypeVisual') === '1';
+    void loadIndicatorFixture(options).then((result) => {
+      if (iconsDisposed) return;
+      fixture.value = result.fixture;
+      if (result.error && result.isDemo) uni.showToast({ title: result.error.message, icon: 'none' });
+      scheduleIconRedraw();
+    });
   });
   onMounted(drawSectorIcons);
   onResize(scheduleIconRedraw);
