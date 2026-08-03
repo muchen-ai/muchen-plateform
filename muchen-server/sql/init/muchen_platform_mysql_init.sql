@@ -1244,7 +1244,7 @@ CREATE TABLE `system_notice`  (
 -- Records of system_notice
 -- ----------------------------
 BEGIN;
-INSERT INTO `system_notice` (`id`, `title`, `content`, `type`, `status`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (1, '欢迎使用沐辰管理平台', '<p>沐辰通用小程序开发平台初始化完成。</p>', 1, 0, 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0', 1);
+INSERT INTO `system_notice` (`id`, `title`, `content`, `type`, `status`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (1, '欢迎使用区域指标采集平台', '<p>区域指标采集平台初始化完成。</p>', 1, 0, 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0', 1);
 COMMIT;
 
 -- ----------------------------
@@ -1400,7 +1400,7 @@ CREATE TABLE `system_oauth2_client`  (
 -- Records of system_oauth2_client
 -- ----------------------------
 BEGIN;
-INSERT INTO `system_oauth2_client` (`id`, `client_id`, `secret`, `name`, `logo`, `description`, `status`, `access_token_validity_seconds`, `refresh_token_validity_seconds`, `redirect_uris`, `authorized_grant_types`, `scopes`, `auto_approve_scopes`, `authorities`, `resource_ids`, `additional_information`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (1, 'default', 'admin123', '沐辰平台', '/logo.png', '默认登录客户端', 0, 1800, 2592000, '["http://127.0.0.1:48080","http://localhost:48080"]', '["password","authorization_code","implicit","refresh_token","client_credentials"]', '["user.read","user.write"]', '[]', '["user.read","user.write"]', '[]', '{}', 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0');
+INSERT INTO `system_oauth2_client` (`id`, `client_id`, `secret`, `name`, `logo`, `description`, `status`, `access_token_validity_seconds`, `refresh_token_validity_seconds`, `redirect_uris`, `authorized_grant_types`, `scopes`, `auto_approve_scopes`, `authorities`, `resource_ids`, `additional_information`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (1, 'default', 'admin123', '区域指标采集平台', '/logo.png', '默认登录客户端', 0, 1800, 2592000, '["http://127.0.0.1:48080","http://localhost:48080"]', '["password","authorization_code","implicit","refresh_token","client_credentials"]', '["user.read","user.write"]', '[]', '["user.read","user.write"]', '[]', '{}', 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0');
 COMMIT;
 
 -- ----------------------------
@@ -1554,7 +1554,7 @@ CREATE TABLE `system_role`  (
 -- Records of system_role
 -- ----------------------------
 BEGIN;
-INSERT INTO `system_role` (`id`, `name`, `code`, `sort`, `data_scope`, `data_scope_dept_ids`, `status`, `type`, `remark`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (1, '超级管理员', 'super_admin', 1, 1, '', 0, 1, '沐辰平台超级管理员', 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0', 1);
+INSERT INTO `system_role` (`id`, `name`, `code`, `sort`, `data_scope`, `data_scope_dept_ids`, `status`, `type`, `remark`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (1, '超级管理员', 'super_admin', 1, 1, '', 0, 1, '区域指标采集平台超级管理员', 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0', 1);
 INSERT INTO `system_role` (`id`, `name`, `code`, `sort`, `data_scope`, `data_scope_dept_ids`, `status`, `type`, `remark`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (2, '普通角色', 'common', 2, 2, '', 0, 1, '通用底座普通角色', 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0', 1);
 COMMIT;
 
@@ -2196,7 +2196,7 @@ CREATE TABLE `system_tenant`  (
 -- Records of system_tenant
 -- ----------------------------
 BEGIN;
-INSERT INTO `system_tenant` (`id`, `name`, `contact_user_id`, `contact_name`, `contact_mobile`, `status`, `websites`, `package_id`, `expire_time`, `account_count`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (1, '沐辰平台', 1, '管理员', '13800000000', 0, 'localhost,127.0.0.1,127.0.0.1:3000,127.0.0.1:48080,localhost:3000,localhost:48080', 1, '2099-12-31 23:59:59', 9999, 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0');
+INSERT INTO `system_tenant` (`id`, `name`, `contact_user_id`, `contact_name`, `contact_mobile`, `status`, `websites`, `package_id`, `expire_time`, `account_count`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (1, '区域指标采集平台', 1, '管理员', '13800000000', 0, 'localhost,127.0.0.1,127.0.0.1:3000,127.0.0.1:48080,localhost:3000,localhost:48080', 1, '2099-12-31 23:59:59', 9999, 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0');
 COMMIT;
 
 -- ----------------------------
@@ -2221,7 +2221,7 @@ CREATE TABLE `system_tenant_package`  (
 -- Records of system_tenant_package
 -- ----------------------------
 BEGIN;
-INSERT INTO `system_tenant_package` (`id`, `name`, `status`, `remark`, `menu_ids`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (1, '默认套餐', 0, '沐辰通用开发底座默认套餐', '[1,2,100,101,102,103,104,105,106,108,109,110,111,112,113,114,115,116,500,501,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1019,1020,1021,1022,1023,1024,1025,1026,1027,1028,1029,1030,1031,1032,1033,1034,1035,1040,1042,1043,1045,1046,1048,1050,1051,1052,1053,1054,1056,1057,1058,1059,1060,1063,1064,1065,1066,1067,1075,1077,1078,1082,1083,1084,1085,1086,1087,1088,1089,1090,1091,1092,1138,1139,1140,1141,1142,1143,1224,1225,1226,1227,1228,1229,1237,1238,1239,1240,1241,1242,1243,1255,1256,1257,1258,1259,1260,1261,1263,1264,1265,1266,1267,2083,2262,2275,2276,2277,2281,2282,2283,2284,2285,2287,2288,2293,2294,2297,2300,2317,2318,2319,2320,2321,2322,2323,2324,2325,2326,2327,2328,2329,2330,2331,2332,2333,2334,2335,2363,2447,2448,2449,2450,2451,2452,2453,2525,2740,2756,2757,5010,9000,9001,9002,9003,9010,9011,9012]', 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0');
+INSERT INTO `system_tenant_package` (`id`, `name`, `status`, `remark`, `menu_ids`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (1, '默认套餐', 0, '区域指标采集平台默认套餐', '[1,2,100,101,102,103,104,105,106,108,109,110,111,112,113,114,115,116,500,501,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1019,1020,1021,1022,1023,1024,1025,1026,1027,1028,1029,1030,1031,1032,1033,1034,1035,1040,1042,1043,1045,1046,1048,1050,1051,1052,1053,1054,1056,1057,1058,1059,1060,1063,1064,1065,1066,1067,1075,1077,1078,1082,1083,1084,1085,1086,1087,1088,1089,1090,1091,1092,1138,1139,1140,1141,1142,1143,1224,1225,1226,1227,1228,1229,1237,1238,1239,1240,1241,1242,1243,1255,1256,1257,1258,1259,1260,1261,1263,1264,1265,1266,1267,2083,2262,2275,2276,2277,2281,2282,2283,2284,2285,2287,2288,2293,2294,2297,2300,2317,2318,2319,2320,2321,2322,2323,2324,2325,2326,2327,2328,2329,2330,2331,2332,2333,2334,2335,2363,2447,2448,2449,2450,2451,2452,2453,2525,2740,2756,2757,5010,9000,9001,9002,9003,9010,9011,9012]', 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0');
 COMMIT;
 
 -- ----------------------------

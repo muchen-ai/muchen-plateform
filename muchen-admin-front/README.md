@@ -18,12 +18,12 @@ pnpm install
 本地开发默认读取 `.env` + `.env.env.local`：
 
 ```text
-VITE_APP_TITLE=沐辰管理平台
+VITE_APP_TITLE=区域指标采集平台
 VITE_PORT=80
 VITE_BASE_URL=http://localhost:48080
 VITE_API_URL=/admin-api
 VITE_APP_H5_DOMAIN=http://localhost:3000
-VITE_APP_DEFAULT_LOGIN_TENANT=沐辰平台
+VITE_APP_DEFAULT_LOGIN_TENANT=区域指标采集平台
 VITE_APP_DEFAULT_LOGIN_USERNAME=admin
 VITE_APP_DEFAULT_LOGIN_PASSWORD=admin123
 ```
@@ -49,7 +49,7 @@ http://localhost:80
 默认账号：
 
 ```text
-租户：沐辰平台
+租户：区域指标采集平台
 账号：admin
 密码：admin123
 ```
@@ -98,7 +98,7 @@ public/favicon.ico
 页面标题：
 
 ```text
-沐辰管理平台
+区域指标采集平台
 ```
 
 ## 自测清单

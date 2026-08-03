@@ -133,7 +133,7 @@ const loginData = reactive({
   },
   loginForm: {
     uuid: '',
-    tenantName: '沐辰平台',
+    tenantName: '区域指标采集平台',
     mobileNumber: '',
     code: ''
   }
