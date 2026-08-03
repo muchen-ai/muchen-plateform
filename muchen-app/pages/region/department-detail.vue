@@ -197,14 +197,14 @@
     safeDecodeRouteId,
   } from '@/region/mock/department-detail';
   import { isAuthorizationError } from '@/region/shared/view-state';
+  import { loadDepartmentDetailFixture } from '@/region/shared/department-detail-live';
   import { resolveDepartmentDetail } from '@/region/shared/department-demo';
   import DepartmentDetailPrototypeCanvas from '@/region/components/department-detail-prototype-canvas.vue';
-
   const userStore = sheep.$store('user');
   const pageBackground = Object.freeze({ backgroundColor: '#f8f9fc' });
   const detailTabbar = '';
-  const fixture = createStatisticsDepartmentFixture();
-  const department = ref(fixture);
+  const fixture = ref(createStatisticsDepartmentFixture());
+  const department = ref(fixture.value);
   const prototypeScene = ref('statistics-bureau');
   const isPrototypeVisual = ref(false);
   const isPrototypeCanvas = computed(() => isPrototypeVisual.value && prototypeScene.value === 'statistics-bureau');
@@ -232,13 +232,13 @@
       return;
     }
     try {
-      department.value = resolveLocalDepartment(fixture);
+      department.value = resolveLocalDepartment(fixture.value);
     } catch (error) {
       if (isAuthorizationError(error)) {
         clearProtectedData();
         return;
       }
-      department.value = fixture;
+      department.value = fixture.value;
     }
   };
 
@@ -251,14 +251,15 @@
     uni.showToast({ title: `${item.name}为演示指标`, icon: 'none' });
 
   onLoad((options) => {
-    prototypeScene.value = readBoundedOwnString(
-      options,
-      'prototypeScene',
-      'statistics-bureau',
-    );
+    prototypeScene.value = readBoundedOwnString(options, 'prototypeScene', 'statistics-bureau');
     isPrototypeVisual.value = readBoundedOwnString(options, 'prototypeVisual') === '1';
     id.value = safeDecodeRouteId(readBoundedOwnString(options, 'id', 'demo-statistics'));
     loadDetail();
+    void loadDepartmentDetailFixture(options, fixture.value).then((result) => {
+      fixture.value = result.fixture;
+      department.value = result.fixture;
+      if (result.error && result.isDemo && !isPrototypeVisual.value) uni.showToast({ title: result.error.message, icon: 'none' });
+    });
   });
   onShow(() => {
     if (!isPrototypeVisual.value && !userStore.isLogin) {
@@ -267,7 +268,6 @@
     }
   });
 </script>
-
 <style lang="scss" scoped>
   .department-detail-page {
     min-height: 100vh;
