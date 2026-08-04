@@ -90,9 +90,16 @@ export const generateRoute = (routes: AppCustomRouteRecordRaw[]): AppRouteRecord
 
     // 2. 生成 data（AppRouteRecordRaw）
     // 路由地址转首字母大写驼峰，作为路由名称，适配keepAlive
+    const routePath =
+      route.path.indexOf('?') > -1 && !isUrl(route.path) ? route.path.split('?')[0] : route.path
+    // 后端一级菜单路径必须是绝对路径。历史菜单数据有少量路径未带 `/`，
+    // Vue Router 会在 addRoute 时直接拒绝整棵动态路由树，导致登录后只剩首页。
+    const normalizedPath =
+      Number(route.parentId) === 0 && routePath && !routePath.startsWith('/') && !isUrl(routePath)
+        ? `/${routePath}`
+        : routePath
     let data: AppRouteRecordRaw = {
-      path:
-        route.path.indexOf('?') > -1 && !isUrl(route.path) ? route.path.split('?')[0] : route.path, // 注意，需要排除 http 这种 url，避免它带 ? 参数被截取掉
+      path: normalizedPath, // 注意，需要排除 http 这种 url，避免它带 ? 参数被截取掉
       name:
         route.componentName && route.componentName.length > 0
           ? route.componentName
@@ -128,7 +135,7 @@ export const generateRoute = (routes: AppCustomRouteRecordRaw[]): AppRouteRecord
       if (route.children?.length) {
         // 顶级目录承载后台整体框架；非顶级目录只作为 router-view 占位，避免多级菜单嵌套 Layout。
         data.component = Number(route.parentId) === 0 ? Layout : getParentLayout()
-        data.redirect = getRedirect(route.path, route.children)
+        data.redirect = getRedirect(normalizedPath, route.children)
         // 外链
       } else if (isUrl(route.path)) {
         data = {
@@ -227,6 +234,7 @@ export const getRedirect = (parentPath: string, children: AppCustomRouteRecordRa
   const path = generateRoutePath(parentPath, children[0].path)
   // 递归子节点
   if (children[0].children) return getRedirect(path, children[0].children)
+  return path
 }
 const generateRoutePath = (parentPath: string, path: string) => {
   if (parentPath.endsWith('/')) {
