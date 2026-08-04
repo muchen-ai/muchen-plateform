@@ -1,11 +1,21 @@
 <template>
   <ContentWrap>
-    <el-form :inline="true" :model="queryParams" @submit.prevent>
-      <el-form-item label="任务 ID">
-        <el-input v-model="queryParams.taskId" clearable placeholder="请输入任务 ID" @keyup.enter="handleQuery" />
+    <el-form :inline="true" @submit.prevent>
+      <el-form-item label="选择填报任务">
+        <el-select
+          v-model="selectedTaskId"
+          class="w-360px"
+          clearable
+          filterable
+          :loading="tasksLoading"
+          placeholder="请选择已下发的填报任务"
+          @change="handleTaskChange"
+        >
+          <el-option v-for="task in tasks" :key="task.id" :label="formatTaskLabel(task)" :value="task.id" />
+        </el-select>
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" :loading="loading" @click="handleQuery"><Icon icon="ep:search" class="mr-5px" />查询</el-button>
+        <el-button :loading="tasksLoading" @click="loadTasks"><Icon icon="ep:refresh" class="mr-5px" />刷新任务</el-button>
         <el-button v-hasPermi="['eco:report:submit']" :disabled="!taskId || !rows.length" @click="handleSubmit">提交填报</el-button>
       </el-form-item>
     </el-form>
@@ -55,28 +65,56 @@
       <el-empty v-else description="暂无附件" :image-size="60" />
     </div>
   </ContentWrap>
-  <ContentWrap v-else><el-empty description="请输入任务 ID 查询填报字段" /></ContentWrap>
+  <ContentWrap v-else><el-empty description="请选择填报任务后查看字段并录入数据" /></ContentWrap>
 </template>
 
 <script lang="ts" setup>
 import * as ReportApi from '@/api/eco/report'
+import * as TaskApi from '@/api/eco/task'
 import type { UploadRawFile, UploadRequestOptions } from 'element-plus/es/components/upload/src/upload'
+import { UploadAjaxError } from 'element-plus/es/components/upload/src/ajax'
 
 defineOptions({ name: 'EcoReport' })
 
 const message = useMessage()
 const loading = ref(false)
+const tasksLoading = ref(false)
 const taskId = ref<number>()
-const queryParams = reactive({ taskId: '' })
+const selectedTaskId = ref<number>()
+type ReportTask = TaskApi.EcoTaskVO & { id: number }
+const tasks = ref<ReportTask[]>([])
 const rows = ref<any[]>([])
 const attachments = ref<ReportApi.EcoReportAttachmentVO[]>([])
 
-const handleQuery = async () => {
-  const parsed = Number(queryParams.taskId)
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    message.warning('请输入有效的任务 ID')
-    return
+const statusNames: Record<number, string> = {
+  10: '已下发',
+  20: '草稿',
+  30: '已提交',
+  50: '已退回',
+  60: '已完成',
+  70: '已撤销'
+}
+
+const formatTaskLabel = (task: TaskApi.EcoTaskVO) => {
+  const period = task.periodValue || '未设置期次'
+  const department = task.deptId ? `部门 ${task.deptId}` : '未设置部门'
+  const status = statusNames[task.status] || '未知状态'
+  return `任务 #${task.id} · ${period} · ${department} · ${status}`
+}
+
+const loadTasks = async () => {
+  tasksLoading.value = true
+  try {
+    const data = await TaskApi.getTaskPage({ pageNo: 1, pageSize: 100 })
+    tasks.value = (data?.list || []).filter((task): task is ReportTask => Number.isInteger(task.id))
+  } catch {
+    tasks.value = []
+  } finally {
+    tasksLoading.value = false
   }
+}
+
+const loadTaskData = async (parsed: number) => {
   taskId.value = parsed
   loading.value = true
   try {
@@ -93,6 +131,13 @@ const handleQuery = async () => {
   }
 }
 
+const handleTaskChange = async (value?: number) => {
+  rows.value = []
+  attachments.value = []
+  taskId.value = undefined
+  if (value) await loadTaskData(Number(value))
+}
+
 const handleSaveAll = async () => {
   if (!taskId.value) return
   loading.value = true
@@ -101,7 +146,7 @@ const handleSaveAll = async () => {
       await ReportApi.saveDraft({ taskId: taskId.value, taskFieldId: row.taskFieldId, value: row.value, forecastValue: row.forecastValue, note: row.note })
     }
     message.success('草稿已保存')
-    await handleQuery()
+    await loadTaskData(taskId.value)
   } finally {
     loading.value = false
   }
@@ -113,7 +158,7 @@ const handleSubmit = async () => {
     await message.confirm('确认提交当前填报？提交后将进入审核流程。')
     await ReportApi.submitReport(taskId.value)
     message.success('填报已提交')
-    await handleQuery()
+    await loadTaskData(taskId.value)
   } catch {}
 }
 
@@ -129,11 +174,14 @@ const handleUpload = async (options: UploadRequestOptions) => {
   if (!taskId.value) return
   try {
     await ReportApi.uploadAttachment(taskId.value, options.file)
-    options.onSuccess?.({}, options.file)
+    options.onSuccess?.({})
     message.success('附件已上传')
     attachments.value = await ReportApi.getTaskAttachments(taskId.value)
   } catch (error) {
-    options.onError?.(error as Error)
+    const uploadError = error instanceof UploadAjaxError
+      ? error
+      : new UploadAjaxError(error instanceof Error ? error.message : '附件上传失败', 0, 'POST', '')
+    options.onError?.(uploadError)
   }
 }
 
@@ -152,4 +200,6 @@ const formatFileSize = (size: number) => {
   if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
   return `${(size / 1024 / 1024).toFixed(1)} MB`
 }
+
+onMounted(loadTasks)
 </script>
