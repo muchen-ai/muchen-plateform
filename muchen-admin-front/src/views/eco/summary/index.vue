@@ -1,8 +1,10 @@
 <template>
   <ContentWrap>
     <el-form :inline="true" :model="queryParams" @submit.prevent>
-      <el-form-item label="模板 ID">
-        <el-input v-model="queryParams.templateId" clearable placeholder="请输入模板 ID" />
+      <el-form-item label="选择报表模板">
+        <el-select v-model="queryParams.templateId" class="w-300px" clearable filterable :loading="templatesLoading" placeholder="请选择报表模板">
+          <el-option v-for="template in templates" :key="template.id" :label="formatTemplateLabel(template)" :value="template.id" />
+        </el-select>
       </el-form-item>
       <el-form-item label="期次">
         <el-input v-model="queryParams.periodValue" clearable placeholder="如 2026-06" @keyup.enter="handleQuery" />
@@ -35,21 +37,35 @@
 
 <script lang="ts" setup>
 import * as SummaryApi from '@/api/eco/summary'
+import * as TemplateApi from '@/api/eco/template'
 import download from '@/utils/download'
 
 defineOptions({ name: 'EcoSummary' })
 
 const message = useMessage()
 const loading = ref(false)
+const templatesLoading = ref(false)
 const recomputing = ref(false)
 const exporting = ref(false)
 const rows = ref<SummaryApi.EcoSummaryResultVO[]>([])
-const queryParams = reactive({ templateId: '', periodValue: '' })
-const validQuery = computed(() => Number.isInteger(Number(queryParams.templateId)) && Number(queryParams.templateId) > 0 && /^\d{4}-(0[1-9]|1[0-2])$/.test(queryParams.periodValue))
+type SelectableTemplate = { id: number; name: string; frequency: string }
+const templates = ref<SelectableTemplate[]>([])
+const queryParams = reactive({ templateId: undefined as number | undefined, periodValue: '' })
+const validQuery = computed(() => Number.isInteger(queryParams.templateId) && Number(queryParams.templateId) > 0 && /^\d{4}-(0[1-9]|1[0-2])$/.test(queryParams.periodValue))
+const formatTemplateLabel = (template: SelectableTemplate) => `${template.name} · ${template.frequency === 'month' ? '月度' : template.frequency === 'quarter' ? '季度' : '年度'}`
+const loadTemplates = async () => {
+  templatesLoading.value = true
+  try {
+    const data = await TemplateApi.getTemplatePage({ pageNo: 1, pageSize: 100, status: 0 })
+    templates.value = (data?.list || []).filter((template): template is SelectableTemplate => Number.isInteger(template.id))
+  } finally {
+    templatesLoading.value = false
+  }
+}
 
 const handleQuery = async () => {
   if (!validQuery.value) {
-    message.warning('请输入有效的模板 ID 和月度期次（如 2026-06）')
+    message.warning('请选择报表模板并填写月度期次（如 2026-06）')
     return
   }
   loading.value = true
@@ -83,4 +99,6 @@ const handleExport = async () => {
     exporting.value = false
   }
 }
+
+onMounted(loadTemplates)
 </script>
