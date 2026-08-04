@@ -1,9 +1,13 @@
 <template>
   <Dialog v-model="visible" :title="title">
-    <el-form ref="formRef" v-loading="loading" :model="form" :rules="rules" label-width="100px">
+    <el-form ref="formRef" v-loading="loading || optionsLoading" :model="form" :rules="rules" label-width="100px">
       <el-form-item label="模板名称" prop="name"><el-input v-model="form.name" /></el-form-item>
       <el-form-item label="填报频率" prop="frequency"><el-select v-model="form.frequency" class="w-100%"><el-option label="月度" value="month" /><el-option label="季度" value="quarter" /><el-option label="年度" value="year" /></el-select></el-form-item>
-      <el-form-item label="制发部门" prop="issuingDeptId"><el-input-number v-model="form.issuingDeptId" :min="1" :controls="false" /></el-form-item>
+      <el-form-item label="选择制发部门" prop="issuingDeptId">
+        <el-select v-model="form.issuingDeptId" class="w-100%" filterable placeholder="请选择制发部门">
+          <el-option v-for="department in departments" :key="department.id" :label="department.name" :value="department.id" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="启用汇总"><el-switch v-model="form.aggregateEnabled" /></el-form-item>
       <el-form-item label="状态"><el-switch v-model="form.status" :active-value="0" :inactive-value="1" /></el-form-item>
       <el-form-item label="说明"><el-input v-model="form.description" type="textarea" :rows="2" /></el-form-item>
@@ -15,6 +19,7 @@
 
 <script lang="ts" setup>
 import * as TemplateApi from '@/api/eco/template'
+import * as DeptApi from '@/api/system/dept'
 
 defineOptions({ name: 'EcoTemplateForm' })
 const message = useMessage()
@@ -23,14 +28,26 @@ const loading = ref(false)
 const title = ref('')
 const type = ref<'create' | 'update'>('create')
 const formRef = ref()
+const optionsLoading = ref(false)
 const form = ref<TemplateApi.EcoTemplateVO>(emptyForm())
-const rules = { name: [{ required: true, message: '请输入模板名称', trigger: 'blur' }], frequency: [{ required: true, message: '请选择填报频率', trigger: 'change' }], issuingDeptId: [{ required: true, message: '请输入制发部门', trigger: 'change' }] }
+const departments = ref<DeptApi.DeptVO[]>([])
+const rules = { name: [{ required: true, message: '请输入模板名称', trigger: 'blur' }], frequency: [{ required: true, message: '请选择填报频率', trigger: 'change' }], issuingDeptId: [{ required: true, message: '请选择制发部门', trigger: 'change' }] }
 const emit = defineEmits<{ success: [] }>()
 
 function emptyForm(): TemplateApi.EcoTemplateVO { return { name: '', frequency: 'month', aggregateEnabled: true, status: 0 } }
 const open = async (nextType: 'create' | 'update', id?: number) => {
   visible.value = true; type.value = nextType; title.value = nextType === 'create' ? '新增报表模板' : '编辑报表模板'; form.value = emptyForm()
-  if (id) { loading.value = true; try { form.value = await TemplateApi.getTemplate(id) } finally { loading.value = false } }
+  optionsLoading.value = true
+  try {
+    const [departmentList, template] = await Promise.all([
+      DeptApi.getSimpleDeptList(),
+      id ? TemplateApi.getTemplate(id) : Promise.resolve(undefined)
+    ])
+    departments.value = departmentList || []
+    if (template) form.value = template
+  } finally {
+    optionsLoading.value = false
+  }
 }
 defineExpose({ open })
 const submit = async () => {
