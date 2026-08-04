@@ -1,6 +1,7 @@
 <template>
   <s-layout navbar="none" :tabbar="''" :bgStyle="pageBackground">
     <indicator-detail-prototype-canvas v-if="isPrototypeCanvas" @back="goBack" @toggle-range="toggleRange" @followup="openFollowup" />
+    <s-empty v-else-if="liveErrorMessage" class="indicator-detail-live-empty" icon="/static/internet-empty.png" :text="liveErrorMessage" actionText="重新加载" :showAction="true" paddingTop="220" @clickAction="loadIndicatorDetailData" />
     <view v-else class="indicator-detail-page">
       <view class="indicator-detail-header">
         <view
@@ -238,6 +239,7 @@
   const fixture = ref(createIndicatorDetailFixture());
   const currentRange = ref(fixture.value.trend.initialRange);
   const isPrototypeVisual = ref(false);
+  const routeOptions = ref({}); const liveErrorMessage = ref('');
   const isPrototypeCanvas = computed(() => isPrototypeVisual.value && currentRange.value === 'six');
   const currentRangeLabel = computed(
     () =>
@@ -294,14 +296,11 @@
     uni.navigateTo({
       url: '/pages/region/ai-chat?prototypeScene=indicator-answer&prototypeVisual=1&indicator=GDP',
     });
+  const loadIndicatorDetailData = async () => { const result = await loadIndicatorDetailFixture(routeOptions.value); fixture.value = result.fixture; currentRange.value = fixture.value.trend.initialRange; liveErrorMessage.value = result.error?.message || ''; };
   onLoad((options = {}) => {
-    const nextFixture = createIndicatorDetailFixture(options); fixture.value = nextFixture;
-    currentRange.value = nextFixture.trend.initialRange;
-    isPrototypeVisual.value = options.prototypeVisual === '1';
-    void loadIndicatorDetailFixture(options).then((result) => { fixture.value = result.fixture; currentRange.value = fixture.value.trend.initialRange; if (result.error && result.isDemo) uni.showToast({ title: result.error.message, icon: 'none' }); });
+    routeOptions.value = options || {}; const nextFixture = createIndicatorDetailFixture(routeOptions.value); fixture.value = nextFixture; currentRange.value = nextFixture.trend.initialRange; isPrototypeVisual.value = routeOptions.value.prototypeVisual === '1'; liveErrorMessage.value = ''; if (!isPrototypeVisual.value) void loadIndicatorDetailData();
   });
 </script>
-
 <style lang="scss" scoped>
   .indicator-detail-page {
     min-height: 100vh;
@@ -312,6 +311,7 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  .indicator-detail-live-empty { min-height: 2230px; box-sizing: border-box; background: #f8f9fd; }
   .indicator-detail-header {
     position: relative;
     display: flex;
