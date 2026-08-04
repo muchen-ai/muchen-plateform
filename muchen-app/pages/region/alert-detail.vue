@@ -6,6 +6,16 @@
       @transfer="transferAlert"
       @ask-assistant="askAssistant"
     />
+    <view v-else-if="liveErrorMessage" class="alert-detail-live-empty">
+      <s-empty
+        icon="/static/internet-empty.png"
+        :text="liveErrorMessage"
+        actionText="重新加载"
+        :showAction="true"
+        paddingTop="220"
+        @clickAction="loadLiveData"
+      />
+    </view>
     <view v-else class="alert-detail-page">
       <view class="alert-detail-header">
         <view
@@ -195,11 +205,13 @@
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createAlertDetailFixture } from '@/region/mock/alert-detail';
+  import { loadAlertDetailFixture } from '@/region/shared/alert-detail-live';
   import AlertDetailPrototypeCanvas from '@/region/components/alert-detail-prototype-canvas.vue';
 
   const routeOptions = ref({});
-  const fixture = computed(() => createAlertDetailFixture(routeOptions.value));
+  const fixture = ref(createAlertDetailFixture());
   const isPrototypeVisual = ref(false);
+  const liveErrorMessage = ref('');
   const isPrototypeCanvas = computed(() => isPrototypeVisual.value);
 
   const chartMax = 12;
@@ -256,9 +268,18 @@
     });
   };
 
-  onLoad((options) => {
+  const loadLiveData = async () => {
+    const result = await loadAlertDetailFixture(routeOptions.value, fixture.value);
+    fixture.value = result.fixture;
+    liveErrorMessage.value = result.error?.message || '';
+  };
+
+  onLoad(async (options = {}) => {
     routeOptions.value = options || {};
+    fixture.value = createAlertDetailFixture(routeOptions.value);
     isPrototypeVisual.value = options?.prototypeVisual === '1';
+    liveErrorMessage.value = '';
+    if (!isPrototypeVisual.value) await loadLiveData();
   });
 </script>
 
@@ -271,6 +292,12 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: geometricPrecision;
     filter: contrast(0.98) saturate(0.8) brightness(1.02);
+  }
+
+  .alert-detail-live-empty {
+    min-height: 2230px;
+    box-sizing: border-box;
+    background: #f8f9fd;
   }
 
   .alert-detail-header {

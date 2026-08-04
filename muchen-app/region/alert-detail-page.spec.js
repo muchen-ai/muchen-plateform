@@ -105,6 +105,7 @@ describe('prototype 21 alert detail', () => {
       '<s-layout',
       '<uni-icons',
       "createAlertDetailFixture",
+      'loadAlertDetailFixture',
       '预警详情',
       'AI原因研判',
       'analysis-card__robot-face',
@@ -121,7 +122,7 @@ describe('prototype 21 alert detail', () => {
     expect(pageSource).not.toContain('cicon-event-list');
     expect(pageSource).not.toContain('cicon-android');
     expect(pageSource).not.toContain('@keyup.space.stop.prevent="goBack"');
-    expect(pageSource).not.toMatch(/MobileApi|PrototypeGateway|fetch\(|\/app-api\//);
+    expect(pageSource).not.toMatch(/PrototypeGateway|fetch\(|\/app-api\//);
     expect(pageSource).not.toMatch(/::(before|after)/);
     expect(pageSource).not.toMatch(/<svg|data:image\/(?:svg|png|jpeg|webp)/);
   });
