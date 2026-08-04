@@ -45,6 +45,11 @@
       </view>
 
       <view class="department-reporting-content">
+        <view v-if="liveErrorMessage" class="department-reporting-live-error" role="status">
+          <uni-icons type="info-filled" size="18" color="#bd6d1a" />
+          <text>{{ liveErrorMessage || '实时部门填报数据暂不可用' }}</text>
+          <text class="department-reporting-live-error__retry" @tap="loadLiveData">重试</text>
+        </view>
         <view class="department-reporting-summary">
           <view class="department-reporting-summary__item">
             <text class="department-reporting-summary__label">应填任务</text>
@@ -206,6 +211,7 @@
   import { onLoad } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createReportingDepartmentFixture } from '@/region/mock/reporting-department';
+  import { loadReportingDepartment } from '@/region/shared/reporting-department-live';
   import ReportingDepartmentPrototypeCanvas from '@/region/components/reporting-department-prototype-canvas.vue';
   import ReportingDepartmentOverduePrototypeCanvas from '@/region/components/reporting-department-overdue-prototype-canvas.vue';
 
@@ -219,6 +225,8 @@
   const selectedTaskIds = ref(Object.freeze([]));
   const contactFeedback = ref(false);
   const isPrototypeVisual = ref(false);
+  const liveErrorMessage = ref('');
+  const liveDepartmentId = ref('');
   const isPrototypeCanvas = computed(
     () => isPrototypeVisual.value && activeFilter.value === 'all',
   );
@@ -298,12 +306,24 @@
     });
   };
 
-  onLoad((options = {}) => {
+  const loadLiveData = async () => {
+    const result = await loadReportingDepartment(
+      { departmentId: liveDepartmentId.value || fixture.value.department.id },
+      fixture.value,
+    );
+    fixture.value = result.fixture;
+    liveErrorMessage.value = result.error?.message || '';
+  };
+
+  onLoad(async (options = {}) => {
     fixture.value = createReportingDepartmentFixture(options);
     activeFilter.value = fixture.value.initialFilter;
     selectedTaskIds.value = Object.freeze([]);
     contactFeedback.value = false;
     isPrototypeVisual.value = options.prototypeVisual === '1';
+    liveDepartmentId.value = String(options?.departmentId ?? options?.id ?? '').trim();
+    liveErrorMessage.value = '';
+    if (!isPrototypeVisual.value) await loadLiveData();
   });
 </script>
 
@@ -388,6 +408,26 @@
 
   .department-reporting-content {
     padding: 29rpx 23rpx 53rpx;
+  }
+
+  .department-reporting-live-error {
+    display: flex;
+    min-height: 58rpx;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 8rpx;
+    margin-bottom: 20rpx;
+    padding: 0 16rpx;
+    border: 2rpx solid #efdcb8;
+    border-radius: 12rpx;
+    background: #fffaf0;
+    color: #8d641f;
+    font-size: 17rpx;
+  }
+
+  .department-reporting-live-error__retry {
+    margin-left: auto;
+    color: #1769e8;
   }
 
   .department-reporting-summary {

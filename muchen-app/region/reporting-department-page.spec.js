@@ -136,12 +136,14 @@ describe('prototype 14 department reporting detail', () => {
       '进入填报',
       '批量选择并催办',
       'createReportingDepartmentFixture',
+      'loadReportingDepartment',
+      '实时部门填报数据暂不可用',
     ].forEach((fragment) => expect(pageSource).toContain(fragment));
   });
 
   it('forwards raw route options without promoting inherited values', () => {
     expect(pageSource).toMatch(
-      /onLoad\(\(options = \{\}\) => \{\s*fixture\.value = createReportingDepartmentFixture\(options\);/,
+      /onLoad\(async \(options = \{\}\) => \{\s*fixture\.value = createReportingDepartmentFixture\(options\);/,
     );
     expect(pageSource).not.toMatch(/(?:departmentId|prototypeScene):\s*options\./);
   });
