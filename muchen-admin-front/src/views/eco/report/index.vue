@@ -90,6 +90,7 @@ const statusNames: Record<number, string> = {
   10: '已下发',
   20: '草稿',
   30: '已提交',
+  40: '审核中',
   50: '已退回',
   60: '已完成',
   70: '已撤销'
@@ -105,7 +106,7 @@ const formatTaskLabel = (task: TaskApi.EcoTaskVO) => {
 const loadTasks = async () => {
   tasksLoading.value = true
   try {
-    const data = await TaskApi.getTaskPage({ pageNo: 1, pageSize: 100 })
+    const data = await ReportApi.getMyTaskPage({ pageNo: 1, pageSize: 100 })
     tasks.value = (data?.list || []).filter((task): task is ReportTask => Number.isInteger(task.id))
   } catch {
     tasks.value = []
@@ -118,14 +119,10 @@ const loadTaskData = async (parsed: number) => {
   taskId.value = parsed
   loading.value = true
   try {
-    const [fields, reports, taskAttachments] = await Promise.all([
-      ReportApi.getTaskFields(parsed),
-      ReportApi.getTaskReports(parsed),
-      ReportApi.getTaskAttachments(parsed)
-    ])
-    const reportMap = new Map((reports || []).map((item) => [item.taskFieldId, item]))
-    rows.value = (fields || []).map((field: any) => ({ ...field, ...(reportMap.get(field.id) || {}), taskId: parsed, taskFieldId: field.id }))
-    attachments.value = taskAttachments || []
+    const detail = await ReportApi.getMyTaskDetail(parsed)
+    const reportMap = new Map((detail?.reports || []).map((item) => [item.taskFieldId, item]))
+    rows.value = (detail?.fields || []).map((field: any) => ({ ...field, ...(reportMap.get(field.id) || {}), taskId: parsed, taskFieldId: field.id }))
+    attachments.value = detail?.attachments || []
   } finally {
     loading.value = false
   }
@@ -143,7 +140,7 @@ const handleSaveAll = async () => {
   loading.value = true
   try {
     for (const row of rows.value) {
-      await ReportApi.saveDraft({ taskId: taskId.value, taskFieldId: row.taskFieldId, value: row.value, forecastValue: row.forecastValue, note: row.note })
+      await ReportApi.saveMyDraft({ taskId: taskId.value, taskFieldId: row.taskFieldId, value: row.value, forecastValue: row.forecastValue, note: row.note })
     }
     message.success('草稿已保存')
     await loadTaskData(taskId.value)
@@ -154,9 +151,18 @@ const handleSaveAll = async () => {
 
 const handleSubmit = async () => {
   if (!taskId.value) return
+  const missingRequiredRows = rows.value.filter((row) => row.required && !String(row.value ?? '').trim())
+  if (missingRequiredRows.length) {
+    const names = missingRequiredRows
+      .slice(0, 3)
+      .map((row) => row.indicatorName || row.indicatorCode || `字段 ${row.taskFieldId}`)
+    const suffix = missingRequiredRows.length > names.length ? '等' : ''
+    message.warning(`请先填写必填指标：${names.join('、')}${suffix}`)
+    return
+  }
   try {
     await message.confirm('确认提交当前填报？提交后将进入审核流程。')
-    await ReportApi.submitReport(taskId.value)
+    await ReportApi.submitMyReport(taskId.value)
     message.success('填报已提交')
     await loadTaskData(taskId.value)
   } catch {}
@@ -173,10 +179,10 @@ const handleBeforeUpload = (file: UploadRawFile) => {
 const handleUpload = async (options: UploadRequestOptions) => {
   if (!taskId.value) return
   try {
-    await ReportApi.uploadAttachment(taskId.value, options.file)
+    await ReportApi.uploadMyAttachment(taskId.value, options.file)
     options.onSuccess?.({})
     message.success('附件已上传')
-    attachments.value = await ReportApi.getTaskAttachments(taskId.value)
+    attachments.value = await ReportApi.getMyTaskAttachments(taskId.value)
   } catch (error) {
     const uploadError = error instanceof UploadAjaxError
       ? error
@@ -188,9 +194,9 @@ const handleUpload = async (options: UploadRequestOptions) => {
 const handleDeleteAttachment = async (id: number) => {
   try {
     await message.delConfirm('确认删除该附件？')
-    await ReportApi.deleteAttachment(id)
+    await ReportApi.deleteMyAttachment(id)
     message.success('附件已删除')
-    if (taskId.value) attachments.value = await ReportApi.getTaskAttachments(taskId.value)
+    if (taskId.value) attachments.value = await ReportApi.getMyTaskAttachments(taskId.value)
   } catch {}
 }
 

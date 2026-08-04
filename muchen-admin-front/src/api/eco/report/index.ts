@@ -22,6 +22,24 @@ export interface EcoReportAttachmentVO {
   uploadedAt?: string
 }
 
+export interface EcoMobileTaskDetailVO {
+  task?: { id?: number; status?: number }
+  fields: Array<Record<string, any>>
+  reports: EcoReportDataVO[]
+  attachments: EcoReportAttachmentVO[]
+}
+
+export const getMyTaskPage = (params: any) => request.get({ url: '/eco/mobile/report/my-task-page', params })
+export const getMyTaskDetail = (taskId: number) => request.get<EcoMobileTaskDetailVO>({ url: '/eco/mobile/report/get?taskId=' + taskId })
+export const saveMyDraft = (data: EcoReportDataVO) => request.post({ url: '/eco/mobile/report/save', data })
+export const submitMyReport = (taskId: number) => request.post({ url: '/eco/mobile/report/submit?taskId=' + taskId })
+export const getMyTaskAttachments = (taskId: number) =>
+  request.get<EcoReportAttachmentVO[]>({ url: '/eco/mobile/report/attachment/list?taskId=' + taskId })
+export const uploadMyAttachment = (taskId: number, file: File) =>
+  request.upload({ url: '/eco/mobile/report/attachment/upload?taskId=' + taskId, data: { file } })
+export const deleteMyAttachment = (id: number) =>
+  request.delete({ url: '/eco/mobile/report/attachment/delete?id=' + id })
+
 export const getTaskReports = (taskId: number) => request.get<EcoReportDataVO[]>({ url: '/eco/report/list?taskId=' + taskId })
 export const getTaskFields = (taskId: number) => request.get({ url: '/eco/task/fields?taskId=' + taskId })
 export const saveDraft = (data: EcoReportDataVO) => request.post({ url: '/eco/report/save', data })

@@ -7,6 +7,7 @@ import cn.iocoder.yudao.module.eco.controller.admin.task.vo.EcoTaskFieldRespVO;
 import cn.iocoder.yudao.module.eco.controller.admin.task.vo.EcoTaskPageReqVO;
 import cn.iocoder.yudao.module.eco.controller.admin.task.vo.EcoTaskRespVO;
 import cn.iocoder.yudao.module.eco.controller.admin.task.vo.EcoTaskSaveReqVO;
+import cn.iocoder.yudao.module.eco.controller.admin.task.vo.EcoTaskReturnReqVO;
 import cn.iocoder.yudao.module.eco.dal.dataobject.task.EcoTaskDO;
 import cn.iocoder.yudao.module.eco.dal.dataobject.task.EcoTaskFieldDO;
 import cn.iocoder.yudao.module.eco.service.task.EcoTaskService;
@@ -27,6 +28,7 @@ import javax.validation.Valid;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 
 @Tag(name = "管理后台 - 填报任务")
 @RestController
@@ -72,6 +74,22 @@ public class AdminEcoTaskController {
     @PreAuthorize("@ss.hasPermission('eco:task:manage')")
     public CommonResult<Boolean> revoke(@RequestParam("id") Long id) {
         taskService.revokeTask(id);
+        return success(true);
+    }
+
+    @PostMapping("/approve")
+    @Operation(summary = "审核通过填报任务")
+    @PreAuthorize("@ss.hasPermission('eco:task:review')")
+    public CommonResult<Boolean> approve(@RequestParam("id") Long id) {
+        taskService.approveTask(id, getLoginUserId());
+        return success(true);
+    }
+
+    @PostMapping("/return")
+    @Operation(summary = "退回填报任务")
+    @PreAuthorize("@ss.hasPermission('eco:task:review')")
+    public CommonResult<Boolean> returnTask(@Valid @RequestBody EcoTaskReturnReqVO reqVO) {
+        taskService.returnTask(reqVO.getId(), getLoginUserId(), reqVO.getReturnReason());
         return success(true);
     }
 }

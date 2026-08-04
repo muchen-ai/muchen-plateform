@@ -105,6 +105,31 @@ public class EcoTaskServiceImpl implements EcoTaskService {
         taskMapper.updateById(new EcoTaskDO().setId(id).setStatus(EcoTaskStatusEnum.REVOKED.getStatus()));
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void approveTask(Long id, Long reviewerId) {
+        EcoTaskDO task = requireReviewableTask(id);
+        taskMapper.updateById(new EcoTaskDO().setId(task.getId())
+                .setStatus(EcoTaskStatusEnum.COMPLETED.getStatus())
+                .setAcceptedBy(reviewerId)
+                .setAcceptedAt(LocalDateTime.now())
+                .setReturnReason(null));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void returnTask(Long id, Long reviewerId, String returnReason) {
+        if (StrUtil.isBlank(returnReason)) {
+            throw exception(ErrorCodeConstants.TASK_RETURN_REASON_REQUIRED);
+        }
+        EcoTaskDO task = requireReviewableTask(id);
+        taskMapper.updateById(new EcoTaskDO().setId(task.getId())
+                .setStatus(EcoTaskStatusEnum.RETURNED.getStatus())
+                .setAcceptedBy(reviewerId)
+                .setAcceptedAt(LocalDateTime.now())
+                .setReturnReason(returnReason.trim()));
+    }
+
     private void validateRequest(EcoTaskSaveReqVO reqVO) {
         if (reqVO == null || StrUtil.isBlank(reqVO.getFrequency()) || StrUtil.isBlank(reqVO.getPeriodValue())
                 || reqVO.getDeadline() == null || reqVO.getTemplateId() == null || reqVO.getDeptId() == null) {
@@ -142,6 +167,15 @@ public class EcoTaskServiceImpl implements EcoTaskService {
         EcoTaskDO task = id == null ? null : taskMapper.selectById(id);
         if (task == null) {
             throw exception(ErrorCodeConstants.TASK_NOT_EXISTS);
+        }
+        return task;
+    }
+
+    private EcoTaskDO requireReviewableTask(Long id) {
+        EcoTaskDO task = validateTask(id);
+        if (!EcoTaskStatusEnum.SUBMITTED.getStatus().equals(task.getStatus())
+                && !EcoTaskStatusEnum.REVIEWING.getStatus().equals(task.getStatus())) {
+            throw exception(ErrorCodeConstants.TASK_STATUS_INVALID);
         }
         return task;
     }

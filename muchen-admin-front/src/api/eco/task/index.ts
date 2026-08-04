@@ -19,3 +19,5 @@ export const getTask = (id: number) => request.get<EcoTaskVO>({ url: '/eco/task/
 export const createTask = (data: EcoTaskVO) => request.post({ url: '/eco/task/create', data })
 export const getTaskFields = (taskId: number) => request.get({ url: '/eco/task/fields?taskId=' + taskId })
 export const revokeTask = (id: number) => request.delete({ url: '/eco/task/revoke?id=' + id })
+export const approveTask = (id: number) => request.post({ url: '/eco/task/approve?id=' + id })
+export const returnTask = (id: number, returnReason: string) => request.post({ url: '/eco/task/return', data: { id, returnReason } })

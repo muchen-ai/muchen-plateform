@@ -37,6 +37,7 @@ public interface ErrorCodeConstants {
     ErrorCode TASK_TEMPLATE_INVALID = new ErrorCode(1_006_003_006, "报表模板不存在或已停用");
     ErrorCode TASK_DEPT_NOT_EXISTS = new ErrorCode(1_006_003_007, "填报部门不存在或已停用");
     ErrorCode TASK_FIELD_INVALID = new ErrorCode(1_006_003_008, "模板字段不存在或已停用");
+    ErrorCode TASK_RETURN_REASON_REQUIRED = new ErrorCode(1_006_003_009, "退回任务必须填写原因");
 
     ErrorCode REPORT_REQUIRED_FIELD_MISSING = new ErrorCode(1_006_004_000, "存在未填写的必填指标");
     ErrorCode REPORT_VALUE_INVALID = new ErrorCode(1_006_004_001, "填报值格式或范围不正确");

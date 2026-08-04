@@ -12,6 +12,7 @@ import cn.iocoder.yudao.module.eco.dal.mysql.template.EcoTemplateFieldMapper;
 import cn.iocoder.yudao.module.eco.dal.mysql.template.EcoTemplateMapper;
 import cn.iocoder.yudao.module.eco.dal.dataobject.task.EcoTaskDO;
 import cn.iocoder.yudao.module.eco.enums.ErrorCodeConstants;
+import cn.iocoder.yudao.module.eco.enums.EcoTaskStatusEnum;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import org.junit.jupiter.api.Test;
@@ -88,6 +89,45 @@ class EcoTaskServiceImplTest {
         ServiceException exception = assertThrows(ServiceException.class, () -> service.revokeTask(10L));
 
         assertEquals(ErrorCodeConstants.TASK_STATUS_INVALID.getCode(), exception.getCode());
+    }
+
+    @Test
+    void approveMovesSubmittedTaskToCompleted() {
+        when(taskMapper.selectById(10L)).thenReturn(new EcoTaskDO().setId(10L)
+                .setStatus(EcoTaskStatusEnum.SUBMITTED.getStatus()));
+
+        service.approveTask(10L, 7L);
+
+        verify(taskMapper).updateById(org.mockito.ArgumentMatchers.argThat(task ->
+                EcoTaskStatusEnum.COMPLETED.getStatus().equals(task.getStatus())
+                        && Long.valueOf(7L).equals(task.getAcceptedBy())
+                        && task.getAcceptedAt() != null));
+    }
+
+    @Test
+    void returnRequiresReason() {
+        when(taskMapper.selectById(10L)).thenReturn(new EcoTaskDO().setId(10L)
+                .setStatus(EcoTaskStatusEnum.SUBMITTED.getStatus()));
+
+        ServiceException exception = assertThrows(ServiceException.class,
+                () -> service.returnTask(10L, 7L, "  "));
+
+        assertEquals(ErrorCodeConstants.TASK_RETURN_REASON_REQUIRED.getCode(), exception.getCode());
+        verify(taskMapper, never()).updateById(any(EcoTaskDO.class));
+    }
+
+    @Test
+    void returnMovesSubmittedTaskToReturnedWithReason() {
+        when(taskMapper.selectById(10L)).thenReturn(new EcoTaskDO().setId(10L)
+                .setStatus(EcoTaskStatusEnum.SUBMITTED.getStatus()));
+
+        service.returnTask(10L, 7L, "请补充统计口径");
+
+        verify(taskMapper).updateById(org.mockito.ArgumentMatchers.argThat(task ->
+                EcoTaskStatusEnum.RETURNED.getStatus().equals(task.getStatus())
+                        && "请补充统计口径".equals(task.getReturnReason())
+                        && Long.valueOf(7L).equals(task.getAcceptedBy())
+                        && task.getAcceptedAt() != null));
     }
 
     private void prepareValidDependencies() {

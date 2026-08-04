@@ -25,6 +25,10 @@ INSERT INTO `system_menu`
 SELECT '区域指标填报', '', 1, 40, 0, 'eco', 'ep:data-analysis', 'eco/index', 'EcoReporting', 0, b'1', b'1', b'1', 'eco-migration', 'eco-migration'
 WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `name` = '区域指标填报' AND `type` = 1 AND `deleted` = b'0');
 SET @eco_root_id = (SELECT `id` FROM `system_menu` WHERE `name` = '区域指标填报' AND `type` = 1 AND `deleted` = b'0' ORDER BY `id` LIMIT 1);
+-- 兼容已执行过旧脚本的数据库：一级路由必须使用绝对路径，否则前端动态路由注册会失败。
+UPDATE `system_menu`
+SET `path` = '/eco', `updater` = 'eco-migration'
+WHERE `id` = @eco_root_id AND `path` <> '/eco';
 
 INSERT INTO `system_menu`
   (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`)
@@ -62,6 +66,7 @@ FROM (
   UNION ALL SELECT '模板复制', 'eco:template:copy', 5, '报表管理'
   UNION ALL SELECT '任务查询', 'eco:task:query', 1, '任务下发'
   UNION ALL SELECT '任务管理', 'eco:task:manage', 2, '任务下发'
+  UNION ALL SELECT '任务审核', 'eco:task:review', 3, '任务下发'
   UNION ALL SELECT '填报查询', 'eco:report:query', 1, '我的填报'
   UNION ALL SELECT '填报保存', 'eco:report:save', 2, '我的填报'
   UNION ALL SELECT '填报提交', 'eco:report:submit', 3, '我的填报'

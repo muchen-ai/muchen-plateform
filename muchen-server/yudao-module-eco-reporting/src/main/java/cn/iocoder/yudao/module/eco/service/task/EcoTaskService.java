@@ -20,4 +20,8 @@ public interface EcoTaskService {
     List<EcoTaskFieldDO> getTaskFields(Long taskId);
 
     void revokeTask(Long id);
+
+    void approveTask(Long id, Long reviewerId);
+
+    void returnTask(Long id, Long reviewerId, String returnReason);
 }
