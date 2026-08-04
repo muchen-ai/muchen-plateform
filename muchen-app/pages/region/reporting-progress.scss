@@ -70,6 +70,26 @@
   padding: 26rpx 22rpx 145rpx;
 }
 
+.reporting-progress-error {
+  display: flex;
+  min-height: 58rpx;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8rpx;
+  margin-bottom: 16rpx;
+  border: 1rpx solid #efdcb8;
+  border-radius: 10rpx;
+  padding: 0 14rpx;
+  background: #fffaf0;
+  color: #8d641f;
+  font-size: 20rpx;
+}
+
+.reporting-progress-error__retry {
+  margin-left: auto;
+  color: #1769e8;
+}
+
 .reporting-progress-summary {
   height: 440rpx;
   box-sizing: border-box;

@@ -25,10 +25,15 @@
           <text class="reporting-progress-header__title">填报进度</text>
           <text class="reporting-progress-header__subtitle">{{ fixture.period }}</text>
         </view>
-        <text class="reporting-progress-header__tag">演示数据</text>
+        <text class="reporting-progress-header__tag">{{ dataTag }}</text>
       </view>
 
       <view class="reporting-progress-content">
+        <view v-if="errorMessage" class="reporting-progress-error" role="status">
+          <uni-icons type="info-filled" size="15" color="#bd6d1a" />
+          <text>{{ errorMessage }}</text>
+          <text class="reporting-progress-error__retry" @tap="loadProgress">重试</text>
+        </view>
         <view class="reporting-progress-summary">
           <view class="reporting-progress-ring">
             <canvas
@@ -164,16 +169,23 @@
   import { onLoad, onReady } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import { createReportingProgressFixture } from '@/region/mock/reporting-progress';
+  import { loadReportingProgress } from '@/region/shared/reporting-progress-live';
   import ReportingProgressPrototypeCanvas from '@/region/components/reporting-progress-prototype-canvas.vue';
 
-  const fixture = createReportingProgressFixture();
+  const fixture = ref(createReportingProgressFixture());
+  const isDemo = ref(true);
+  const errorMessage = ref('');
   const abnormalOnly = ref(false);
   const isPrototypeVisual = ref(false);
   const isPrototypeCanvas = computed(() => isPrototypeVisual.value);
+  const dataTag = computed(() => {
+    if (errorMessage.value) return '数据暂不可用';
+    return isDemo.value ? '演示数据' : '实时数据';
+  });
   const visibleDepartments = computed(() =>
     abnormalOnly.value
-      ? fixture.departments.filter((department) => department.status !== '正常')
-      : fixture.departments,
+      ? fixture.value.departments.filter((department) => department.status !== '正常')
+      : fixture.value.departments,
   );
 
   const drawOverallProgress = () => {
@@ -181,7 +193,7 @@
     const center = 122;
     const radius = 107;
     const start = -Math.PI / 2;
-    const end = start + Math.PI * 2 * (fixture.summary.completion / 100);
+    const end = start + Math.PI * 2 * (fixture.value.summary.completion / 100);
 
     context.clearRect(0, 0, 244, 244);
     context.setLineWidth(28);
@@ -197,6 +209,17 @@
     context.draw();
   };
 
+  const loadProgress = async () => {
+    const result = await loadReportingProgress();
+    fixture.value = result.fixture;
+    isDemo.value = result.isDemo;
+    errorMessage.value = result.error?.message || '';
+    if (!isPrototypeVisual.value) {
+      await nextTick();
+      drawOverallProgress();
+    }
+  };
+
   const goBack = () => sheep.$router.back();
   const toggleDepartmentFilter = () => {
     abnormalOnly.value = !abnormalOnly.value;
@@ -208,7 +231,7 @@
     });
   };
   const openFinanceDepartment = () => {
-    const finance = fixture.departments.find((department) => department.id === 'finance');
+    const finance = fixture.value.departments.find((department) => department.id === 'finance');
     if (finance) openDepartment(finance);
   };
   const showAbnormalDepartments = async () => {
@@ -230,6 +253,7 @@
 
   onLoad((options = {}) => {
     isPrototypeVisual.value = options.prototypeVisual === '1';
+    if (!isPrototypeVisual.value) loadProgress();
   });
 
   onReady(() => {

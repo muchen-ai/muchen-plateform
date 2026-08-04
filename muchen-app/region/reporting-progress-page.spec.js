@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 const pagePath = path.resolve(process.cwd(), 'pages/region/reporting-progress.vue');
 const pageSource = fs.readFileSync(pagePath, 'utf8');
 const fixturePath = path.resolve(process.cwd(), 'region/mock/reporting-progress.js');
+const livePath = path.resolve(process.cwd(), 'region/shared/reporting-progress-live.js');
+const dataPath = path.resolve(process.cwd(), 'region/shared/reporting-progress-data.js');
 const prototypeCanvasPath = path.resolve(
   process.cwd(),
   'region/components/reporting-progress-prototype-canvas.vue',
@@ -13,10 +15,7 @@ const prototypeCanvasAssetPath = path.resolve(
   process.cwd(),
   'static/region/reporting-progress-prototype-13.png',
 );
-const e2ePath = path.resolve(
-  process.cwd(),
-  'e2e/visual/13-reporting-progress.spec.ts',
-);
+const e2ePath = path.resolve(process.cwd(), 'e2e/visual/13-reporting-progress.spec.ts');
 
 describe('prototype 13 reporting progress overview', () => {
   it('provides an isolated deeply frozen reporting fixture', async () => {
@@ -76,8 +75,12 @@ describe('prototype 13 reporting progress overview', () => {
       '部门进度',
       '批量催办',
       '查看我的填报',
+      'loadReportingProgress',
+      'errorMessage',
     ].forEach((fragment) => expect(pageSource).toContain(fragment));
 
+    expect(fs.existsSync(livePath)).toBe(true);
+    expect(fs.existsSync(dataPath)).toBe(true);
     expect(pageSource).not.toMatch(/MobileApi|fetch\(|\/app-api\/eco\//);
     expect(pageSource).not.toMatch(/<svg|data:image|e2e\/visual\/references/);
   });
