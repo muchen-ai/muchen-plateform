@@ -36,6 +36,7 @@ SELECT menu_name, '', 1, menu_sort, @eco_root_id, menu_path, menu_icon, menu_com
 FROM (
   SELECT '指标管理' menu_name, 10 menu_sort, 'indicator' menu_path, 'ep:trend-charts' menu_icon, 'eco/indicator/index' menu_component, 'EcoIndicator' menu_component_name
   UNION ALL SELECT '责任清单', 15, 'responsibility', 'ep:list', 'eco/responsibility/index', 'EcoResponsibility'
+  UNION ALL SELECT '采集计划', 17, 'collection-plan', 'ep:calendar', 'eco/collection-plan/index', 'EcoCollectionPlan'
   UNION ALL SELECT '报表管理', 20, 'template', 'ep:document', 'eco/template/index', 'EcoTemplate'
   UNION ALL SELECT '任务下发', 30, 'task', 'ep:promotion', 'eco/task/index', 'EcoTask'
   UNION ALL SELECT '我的填报', 40, 'my-report', 'ep:edit-pen', 'eco/report/index', 'EcoReport'
@@ -62,6 +63,9 @@ FROM (
   UNION ALL SELECT '指标导入', 'eco:indicator:import', 5, '指标管理'
   UNION ALL SELECT '责任清单查询', 'eco:responsibility:query', 1, '责任清单'
   UNION ALL SELECT '责任清单导入', 'eco:responsibility:import', 2, '责任清单'
+  UNION ALL SELECT '采集计划查询', 'eco:collection-plan:query', 1, '采集计划'
+  UNION ALL SELECT '采集计划维护', 'eco:collection-plan:manage', 2, '采集计划'
+  UNION ALL SELECT '采集计划生成任务', 'eco:collection-plan:generate', 3, '采集计划'
   UNION ALL SELECT '模板查询', 'eco:template:query', 1, '报表管理'
   UNION ALL SELECT '模板维护', 'eco:template:create', 2, '报表管理'
   UNION ALL SELECT '模板修改', 'eco:template:update', 3, '报表管理'

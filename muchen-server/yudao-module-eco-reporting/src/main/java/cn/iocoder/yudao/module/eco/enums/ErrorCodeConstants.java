@@ -60,4 +60,8 @@ public interface ErrorCodeConstants {
     ErrorCode RESPONSIBILITY_NOT_EXISTS = new ErrorCode(1_006_008_002, "数据责任项不存在");
     ErrorCode RESPONSIBILITY_CONFIG_INVALID = new ErrorCode(1_006_008_003, "责任项配置不完整");
     ErrorCode RESPONSIBILITY_FILE_INVALID = new ErrorCode(1_006_008_004, "责任清单文件格式无效或缺少必要表头");
+
+    ErrorCode COLLECTION_PLAN_INVALID = new ErrorCode(1_006_009_000, "采集计划配置无效");
+    ErrorCode COLLECTION_PLAN_RESPONSIBILITY_NOT_EXISTS = new ErrorCode(1_006_009_001, "采集计划关联的责任项不存在");
+    ErrorCode COLLECTION_PLAN_PERIOD_INVALID = new ErrorCode(1_006_009_002, "采集计划期次或截止时间无效");
 }

@@ -15,6 +15,21 @@ const responsibilityMenu = {
   children: []
 }
 
+const collectionPlanMenu = {
+  id: 7020,
+  parentId: 0,
+  name: '采集计划',
+  path: 'eco/collection-plan',
+  component: 'eco/collection-plan/index',
+  componentName: 'EcoCollectionPlan',
+  visible: true,
+  keepAlive: true,
+  alwaysShow: true,
+  icon: 'ep:calendar',
+  sort: 17,
+  children: []
+}
+
 const previewPayload = {
   total: 1,
   validCount: 1,
@@ -50,7 +65,7 @@ async function mockEcoApis(page: Page) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { id: 1, name: '区域指标采集平台' } }) })
     }
     if (path === '/system/auth/get-permission-info') {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { user: { id: 1, avatar: '', nickname: '系统管理员', deptId: 1 }, roles: ['super_admin'], permissions: ['eco:responsibility:query', 'eco:responsibility:import'], menus: [responsibilityMenu] } }) })
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { user: { id: 1, avatar: '', nickname: '系统管理员', deptId: 1 }, roles: ['super_admin'], permissions: ['eco:responsibility:query', 'eco:responsibility:import', 'eco:collection-plan:query', 'eco:collection-plan:manage', 'eco:collection-plan:generate'], menus: [responsibilityMenu, collectionPlanMenu] } }) })
     }
     if (path.startsWith('/system/dict/')) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: [] }) })
@@ -63,6 +78,36 @@ async function mockEcoApis(page: Page) {
     }
     if (path === '/eco/responsibility/import-confirm') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: 1 }) })
+    }
+    if (path === '/eco/collection-plan/page') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 0,
+          data: {
+            list: [{
+              id: 1,
+              responsibilityId: 1,
+              topicName: '宏观经济',
+              sourceDeptName: '市统计局',
+              primaryIndicatorName: '地区生产总值',
+              frequency: 'quarter',
+              triggerMode: 'CALENDAR',
+              deadlineOffsetDays: 5,
+              autoGenerate: true,
+              status: 0
+            }],
+            total: 1
+          }
+        })
+      })
+    }
+    if (path === '/eco/collection-plan/save') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: 1 }) })
+    }
+    if (path === '/eco/collection-plan/generate') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { generated: 1, skipped: 0, departmentCount: 1 } }) })
     }
     // Keep the browser test independent from a running Spring server. Layout and
     // dictionary requests are not part of this feature flow, so return the
@@ -115,5 +160,38 @@ test.describe('责任清单管理闭环', () => {
     await page.goto('/eco/responsibility')
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
     expect(overflow).toBe(false)
+  })
+
+  test('管理员可以配置采集规则并生成本期任务', async ({ page }) => {
+    await mockEcoApis(page)
+    await page.goto('/login')
+    await page.locator('input[placeholder="请输入用户名"]').first().fill('xinxingAdmin')
+    await page.locator('input[placeholder="请输入密码"][type="password"]').first().fill('demo-password')
+    await page.getByRole('button', { name: /登录|Sign in/ }).first().click()
+    await page.waitForTimeout(300)
+    await page.goto('/eco/collection-plan')
+
+    await expect(page.getByText('采集计划', { exact: true })).toBeVisible()
+    await expect(page.getByText('地区生产总值', { exact: true })).toBeVisible()
+    await expect(page.getByRole('cell', { name: '季度' })).toBeVisible()
+
+    await page.getByRole('button', { name: '新增规则' }).click()
+    await expect(page.getByText('新增采集规则', { exact: true })).toBeVisible()
+    await page.locator('.el-dialog input[type="number"]').first().fill('1')
+    await page.getByRole('button', { name: '保存', exact: true }).click()
+    await expect(page.getByText('采集规则已保存', { exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: '生成本期任务' }).click()
+    const generateDialog = page.locator('.el-dialog').filter({ hasText: '模板 ID' })
+    await expect(generateDialog.getByText('生成本期任务', { exact: true })).toBeVisible()
+    await generateDialog.locator('input[type="number"]').fill('1')
+    await generateDialog.getByPlaceholder('例如 2026-06、2026-Q3').fill('2026-Q3')
+    const deadlineInput = generateDialog.locator('.el-date-editor input')
+    await deadlineInput.fill('2026-10-15 18:00:00')
+    await deadlineInput.press('Enter')
+    await page.getByRole('button', { name: '生成', exact: true }).last().click()
+    await expect(page.getByText('已生成 1 个任务，跳过 0 个重复任务', { exact: true })).toBeVisible()
+    await expect(generateDialog).toBeHidden()
+    await page.screenshot({ path: 'test-results/collection-plan-generated.png', fullPage: true })
   })
 })
