@@ -7,7 +7,10 @@ export default defineConfig({
   use: {
     baseURL: process.env.ECO_E2E_BASE_URL || 'http://localhost:18080',
     trace: 'retain-on-failure',
-    screenshot: 'only-on-failure'
+    screenshot: 'only-on-failure',
+    launchOptions: process.env.ECO_E2E_EXECUTABLE_PATH
+      ? { executablePath: process.env.ECO_E2E_EXECUTABLE_PATH }
+      : undefined
   },
   projects: [
     { name: 'setup', testMatch: /.*auth\.setup\.ts/ },

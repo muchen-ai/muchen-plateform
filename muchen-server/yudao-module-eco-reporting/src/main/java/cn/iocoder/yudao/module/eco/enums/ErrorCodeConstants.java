@@ -54,4 +54,10 @@ public interface ErrorCodeConstants {
     ErrorCode MCP_SERVICE_UNAVAILABLE = new ErrorCode(1_006_006_001, "MCP 服务暂不可用");
     ErrorCode MCP_ACCESS_DENIED = new ErrorCode(1_006_006_002, "无权管理 MCP 服务");
     ErrorCode MOBILE_ALERT_NOT_EXISTS = new ErrorCode(1_006_007_000, "风险预警不存在");
+
+    ErrorCode RESPONSIBILITY_IMPORT_INVALID = new ErrorCode(1_006_008_000, "责任清单导入数据存在错误");
+    ErrorCode RESPONSIBILITY_DEPT_MAPPING_REQUIRED = new ErrorCode(1_006_008_001, "请先完成责任部门映射");
+    ErrorCode RESPONSIBILITY_NOT_EXISTS = new ErrorCode(1_006_008_002, "数据责任项不存在");
+    ErrorCode RESPONSIBILITY_CONFIG_INVALID = new ErrorCode(1_006_008_003, "责任项配置不完整");
+    ErrorCode RESPONSIBILITY_FILE_INVALID = new ErrorCode(1_006_008_004, "责任清单文件格式无效或缺少必要表头");
 }
