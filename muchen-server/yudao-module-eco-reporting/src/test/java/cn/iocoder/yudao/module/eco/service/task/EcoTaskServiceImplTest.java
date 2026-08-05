@@ -98,7 +98,7 @@ class EcoTaskServiceImplTest {
 
         service.approveTask(10L, 7L);
 
-        verify(taskMapper).updateById(org.mockito.ArgumentMatchers.argThat(task ->
+        verify(taskMapper).updateById(org.mockito.ArgumentMatchers.<EcoTaskDO>argThat(task ->
                 EcoTaskStatusEnum.COMPLETED.getStatus().equals(task.getStatus())
                         && Long.valueOf(7L).equals(task.getAcceptedBy())
                         && task.getAcceptedAt() != null));
@@ -106,9 +106,6 @@ class EcoTaskServiceImplTest {
 
     @Test
     void returnRequiresReason() {
-        when(taskMapper.selectById(10L)).thenReturn(new EcoTaskDO().setId(10L)
-                .setStatus(EcoTaskStatusEnum.SUBMITTED.getStatus()));
-
         ServiceException exception = assertThrows(ServiceException.class,
                 () -> service.returnTask(10L, 7L, "  "));
 
@@ -123,7 +120,7 @@ class EcoTaskServiceImplTest {
 
         service.returnTask(10L, 7L, "请补充统计口径");
 
-        verify(taskMapper).updateById(org.mockito.ArgumentMatchers.argThat(task ->
+        verify(taskMapper).updateById(org.mockito.ArgumentMatchers.<EcoTaskDO>argThat(task ->
                 EcoTaskStatusEnum.RETURNED.getStatus().equals(task.getStatus())
                         && "请补充统计口径".equals(task.getReturnReason())
                         && Long.valueOf(7L).equals(task.getAcceptedBy())
