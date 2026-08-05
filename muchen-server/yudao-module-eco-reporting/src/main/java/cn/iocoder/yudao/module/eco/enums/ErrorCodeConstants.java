@@ -42,6 +42,8 @@ public interface ErrorCodeConstants {
     ErrorCode REPORT_REQUIRED_FIELD_MISSING = new ErrorCode(1_006_004_000, "存在未填写的必填指标");
     ErrorCode REPORT_VALUE_INVALID = new ErrorCode(1_006_004_001, "填报值格式或范围不正确");
     ErrorCode REPORT_DATA_NOT_EXISTS = new ErrorCode(1_006_004_006, "填报字段不存在");
+    ErrorCode REPORT_INTAKE_INVALID = new ErrorCode(1_006_004_007, "批量接入数据存在错误");
+    ErrorCode REPORT_INTAKE_FILE_INVALID = new ErrorCode(1_006_004_008, "批量接入文件仅支持有效 JSON 文件");
     ErrorCode ATTACHMENT_NOT_EXISTS = new ErrorCode(1_006_004_002, "附件不存在");
     ErrorCode ATTACHMENT_ACCESS_DENIED = new ErrorCode(1_006_004_003, "无权访问该附件");
     ErrorCode ATTACHMENT_TYPE_NOT_SUPPORTED = new ErrorCode(1_006_004_004, "附件类型不支持");

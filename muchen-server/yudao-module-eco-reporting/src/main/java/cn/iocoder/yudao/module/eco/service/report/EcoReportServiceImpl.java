@@ -100,7 +100,8 @@ public class EcoReportServiceImpl implements EcoReportService {
         return task;
     }
 
-    private void validateValue(EcoTaskFieldDO field, String value) {
+    @Override
+    public void validateValue(EcoTaskFieldDO field, String value) {
         if (StrUtil.isBlank(value)) {
             return;
         }

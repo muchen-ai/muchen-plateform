@@ -30,6 +30,21 @@ const collectionPlanMenu = {
   children: []
 }
 
+const reportMenu = {
+  id: 7030,
+  parentId: 0,
+  name: '我的填报',
+  path: 'eco/report',
+  component: 'eco/report/index',
+  componentName: 'EcoReport',
+  visible: true,
+  keepAlive: true,
+  alwaysShow: true,
+  icon: 'ep:edit-pen',
+  sort: 18,
+  children: []
+}
+
 const previewPayload = {
   total: 1,
   validCount: 1,
@@ -65,7 +80,7 @@ async function mockEcoApis(page: Page) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { id: 1, name: '区域指标采集平台' } }) })
     }
     if (path === '/system/auth/get-permission-info') {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { user: { id: 1, avatar: '', nickname: '系统管理员', deptId: 1 }, roles: ['super_admin'], permissions: ['eco:responsibility:query', 'eco:responsibility:import', 'eco:collection-plan:query', 'eco:collection-plan:manage', 'eco:collection-plan:generate'], menus: [responsibilityMenu, collectionPlanMenu] } }) })
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { user: { id: 1, avatar: '', nickname: '系统管理员', deptId: 1 }, roles: ['super_admin'], permissions: ['eco:responsibility:query', 'eco:responsibility:import', 'eco:collection-plan:query', 'eco:collection-plan:manage', 'eco:collection-plan:generate', 'eco:report:query', 'eco:report:save', 'eco:report:submit', 'eco:report:attachment'], menus: [responsibilityMenu, collectionPlanMenu, reportMenu] } }) })
     }
     if (path.startsWith('/system/dict/')) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: [] }) })
@@ -108,6 +123,18 @@ async function mockEcoApis(page: Page) {
     }
     if (path === '/eco/collection-plan/generate') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { generated: 1, skipped: 0, departmentCount: 1 } }) })
+    }
+    if (path === '/eco/mobile/report/my-task-page') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { list: [{ id: 101, periodValue: '2026-06', deptId: 1, status: 10 }], total: 1 } }) })
+    }
+    if (path === '/eco/mobile/report/get') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { task: { id: 101, status: 10 }, fields: [{ id: 11, indicatorName: '地区生产总值', indicatorCode: 'GDP', unit: '亿元', required: true, dataType: 'DECIMAL' }], reports: [], attachments: [] } }) })
+    }
+    if (path === '/eco/report/intake/preview') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { taskId: 101, totalRows: 1, validRows: 1, valid: true, rows: [{ taskFieldId: 11, indicatorName: '地区生产总值', indicatorCode: 'GDP', unit: '亿元', value: '123.4', forecastValue: '', note: '' }], errors: [] } }) })
+    }
+    if (path === '/eco/report/intake/confirm') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: true }) })
     }
     // Keep the browser test independent from a running Spring server. Layout and
     // dictionary requests are not part of this feature flow, so return the
@@ -193,5 +220,31 @@ test.describe('责任清单管理闭环', () => {
     await expect(page.getByText('已生成 1 个任务，跳过 0 个重复任务', { exact: true })).toBeVisible()
     await expect(generateDialog).toBeHidden()
     await page.screenshot({ path: 'test-results/collection-plan-generated.png', fullPage: true })
+  })
+
+  test('管理员可以预览并确认批量填报数据', async ({ page }) => {
+    await mockEcoApis(page)
+    await page.goto('/login')
+    await page.locator('input[placeholder="请输入用户名"]').first().fill('xinxingAdmin')
+    await page.locator('input[placeholder="请输入密码"][type="password"]').first().fill('demo-password')
+    await page.getByRole('button', { name: /登录|Sign in/ }).first().click()
+    await page.waitForTimeout(300)
+    await page.goto('/eco/report')
+
+    await expect(page.getByText('选择填报任务', { exact: true })).toBeVisible()
+    await page.locator('.el-select').first().click({ force: true })
+    await page.getByText('任务 #101 · 2026-06 · 部门 1 · 已下发', { exact: true }).click()
+    await expect(page.getByText('地区生产总值', { exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: '批量导入' }).click()
+    await expect(page.getByText('批量导入填报数据', { exact: true })).toBeVisible()
+    await page.locator('.el-dialog textarea').fill('{"rows":[{"taskFieldId":11,"value":"123.4"}]}')
+    await page.getByRole('button', { name: '预览', exact: true }).click()
+    await expect(page.getByText('可写入 1')).toBeVisible()
+    await page.getByRole('button', { name: '确认写入草稿', exact: true }).click()
+    await expect(page.getByText('确认将预览通过的数据写入当前任务草稿？')).toBeVisible()
+    await page.getByRole('button', { name: '确定', exact: true }).click()
+    await expect(page.getByText('批量数据已写入草稿', { exact: true })).toBeVisible()
+    await page.screenshot({ path: 'test-results/report-intake-confirmed.png', fullPage: true })
   })
 })

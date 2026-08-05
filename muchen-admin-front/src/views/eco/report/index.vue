@@ -24,7 +24,10 @@
   <ContentWrap v-if="taskId">
     <div class="mb-15px flex items-center justify-between">
       <div class="text-16px font-bold">我的填报</div>
-      <el-button v-hasPermi="['eco:report:save']" type="primary" :disabled="!rows.length" @click="handleSaveAll">保存草稿</el-button>
+      <el-space>
+        <el-button v-hasPermi="['eco:report:save']" :disabled="!rows.length" @click="openIntakeDialog">批量导入</el-button>
+        <el-button v-hasPermi="['eco:report:save']" type="primary" :disabled="!rows.length" @click="handleSaveAll">保存草稿</el-button>
+      </el-space>
     </div>
     <el-table v-loading="loading" :data="rows" border>
       <el-table-column label="指标名称" min-width="180">
@@ -66,6 +69,66 @@
     </div>
   </ContentWrap>
   <ContentWrap v-else><el-empty description="请选择填报任务后查看字段并录入数据" /></ContentWrap>
+
+  <Dialog v-model="intakeDialogVisible" title="批量导入填报数据" width="760px">
+    <el-alert
+      title="只接收当前任务的字段编号和值，先预览校验，确认后写入草稿。"
+      type="info"
+      :closable="false"
+    />
+    <el-form class="mt-12px" label-position="top">
+      <el-form-item label="JSON 数据">
+        <el-input
+          v-model="intakeJson"
+          type="textarea"
+          :rows="8"
+          placeholder='例如：{"rows":[{"taskFieldId":1,"value":"123.4","forecastValue":"125","note":"来源说明"}]}'
+        />
+      </el-form-item>
+    </el-form>
+    <el-upload
+      :auto-upload="false"
+      :show-file-list="false"
+      accept=".json"
+      :on-change="handleIntakeFileChange"
+    >
+      <el-button plain>选择 JSON 文件</el-button>
+      <span v-if="intakeFileName" class="ml-8px text-13px text-gray-500">{{ intakeFileName }}</span>
+    </el-upload>
+
+    <template v-if="intakePreviewResult">
+      <el-divider content-position="left">预览结果</el-divider>
+      <el-space wrap>
+        <el-tag>总行数 {{ intakePreviewResult.totalRows }}</el-tag>
+        <el-tag type="success">可写入 {{ intakePreviewResult.validRows }}</el-tag>
+        <el-tag :type="intakePreviewResult.errors.length ? 'danger' : 'info'">错误 {{ intakePreviewResult.errors.length }}</el-tag>
+      </el-space>
+      <el-alert
+        v-if="intakePreviewResult.errors.length"
+        class="mt-12px"
+        type="warning"
+        :closable="false"
+        :title="intakePreviewResult.errors.join('；')"
+      />
+      <el-table v-if="intakePreviewResult.rows.length" class="mt-12px" :data="intakePreviewResult.rows" max-height="180" size="small">
+        <el-table-column prop="indicatorName" label="指标" min-width="180" />
+        <el-table-column prop="unit" label="单位" width="100" />
+        <el-table-column prop="value" label="填报值" width="140" />
+        <el-table-column prop="forecastValue" label="预测值" width="140" />
+      </el-table>
+    </template>
+
+    <template #footer>
+      <el-button :loading="intakeLoading" @click="handleIntakePreview">预览</el-button>
+      <el-button
+        type="primary"
+        :loading="intakeLoading"
+        :disabled="!intakePreviewResult || !intakePreviewResult.valid"
+        @click="handleIntakeConfirm"
+      >确认写入草稿</el-button>
+      <el-button @click="intakeDialogVisible = false">取消</el-button>
+    </template>
+  </Dialog>
 </template>
 
 <script lang="ts" setup>
@@ -85,6 +148,12 @@ type ReportTask = TaskApi.EcoTaskVO & { id: number }
 const tasks = ref<ReportTask[]>([])
 const rows = ref<any[]>([])
 const attachments = ref<ReportApi.EcoReportAttachmentVO[]>([])
+const intakeDialogVisible = ref(false)
+const intakeLoading = ref(false)
+const intakeJson = ref('')
+const intakeFile = ref<File>()
+const intakeFileName = ref('')
+const intakePreviewResult = ref<ReportApi.EcoReportIntakePreviewVO>()
 
 const statusNames: Record<number, string> = {
   10: '已下发',
@@ -133,6 +202,75 @@ const handleTaskChange = async (value?: number) => {
   attachments.value = []
   taskId.value = undefined
   if (value) await loadTaskData(Number(value))
+}
+
+const openIntakeDialog = () => {
+  intakeDialogVisible.value = true
+  intakeLoading.value = false
+  intakeJson.value = ''
+  intakeFile.value = undefined
+  intakeFileName.value = ''
+  intakePreviewResult.value = undefined
+}
+
+const handleIntakeFileChange = (file: any) => {
+  intakeFile.value = file?.raw
+  intakeFileName.value = file?.name || ''
+  intakePreviewResult.value = undefined
+}
+
+const parseIntakeRows = (): ReportApi.EcoReportIntakeRowReq[] => {
+  const parsed = JSON.parse(intakeJson.value)
+  const parsedRows = Array.isArray(parsed) ? parsed : parsed?.rows
+  if (!Array.isArray(parsedRows) || !parsedRows.length) throw new Error('rows 必须是非空数组')
+  return parsedRows.map((row: any) => ({
+    taskFieldId: Number(row.taskFieldId),
+    value: row.value == null ? undefined : String(row.value),
+    forecastValue: row.forecastValue == null ? undefined : String(row.forecastValue),
+    note: row.note == null ? undefined : String(row.note)
+  }))
+}
+
+const handleIntakePreview = async () => {
+  if (!taskId.value) return
+  intakeLoading.value = true
+  try {
+    if (intakeFile.value) {
+      intakePreviewResult.value = await ReportApi.previewIntakeFile(taskId.value, intakeFile.value)
+    } else {
+      const parsedRows = parseIntakeRows()
+      if (parsedRows.some((row) => !Number.isInteger(row.taskFieldId) || row.taskFieldId <= 0)) {
+        throw new Error('taskFieldId 必须是正整数')
+      }
+      intakePreviewResult.value = await ReportApi.previewIntake({ taskId: taskId.value, rows: parsedRows })
+    }
+    if (!intakePreviewResult.value.valid) message.warning('预览发现错误，请修正后再确认')
+  } catch (error: any) {
+    message.error(error instanceof Error ? error.message : '批量导入预览失败')
+    intakePreviewResult.value = undefined
+  } finally {
+    intakeLoading.value = false
+  }
+}
+
+const handleIntakeConfirm = async () => {
+  if (!taskId.value || !intakePreviewResult.value?.valid) return
+  try {
+    await message.confirm('确认将预览通过的数据写入当前任务草稿？')
+    intakeLoading.value = true
+    const rowsToSave = intakePreviewResult.value.rows.map((row) => ({
+      taskFieldId: row.taskFieldId,
+      value: row.value,
+      forecastValue: row.forecastValue,
+      note: row.note
+    }))
+    await ReportApi.confirmIntake({ taskId: taskId.value, rows: rowsToSave })
+    message.success('批量数据已写入草稿')
+    intakeDialogVisible.value = false
+    await loadTaskData(taskId.value)
+  } catch {} finally {
+    intakeLoading.value = false
+  }
 }
 
 const handleSaveAll = async () => {
