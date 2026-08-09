@@ -27,3 +27,8 @@ Docker 本地开发仍使用 `sql/mysql/` 下的分拆脚本，由根目录 `doc
 - `sql/mysql/quartz.sql`
 - `sql/mysql/muchen_platform.sql`
 - `sql/mysql/member_schema.sql`
+- `sql/mysql/eco_reporting.sql`
+- `sql/mysql/eco_reporting_responsibility.sql`
+- `sql/mysql/eco_reporting_identity.sql`
+
+已存在的数据库不会再次执行 Docker 初始化目录中的脚本。为已有环境启用区域指标采集能力时，请在完成备份后依次执行后三个 `eco_reporting*.sql` 脚本；身份脚本会以可重复方式创建“区域指标填报”菜单、系统管理员和填报员权限。

@@ -38,6 +38,9 @@ Docker 启动时自动执行：
 - `sql/mysql/quartz.sql`
 - `sql/mysql/muchen_platform.sql`
 - `sql/mysql/member_schema.sql`
+- `sql/mysql/eco_reporting.sql`
+- `sql/mysql/eco_reporting_responsibility.sql`
+- `sql/mysql/eco_reporting_identity.sql`
 
 手动初始化使用已导出的总 SQL：
 
