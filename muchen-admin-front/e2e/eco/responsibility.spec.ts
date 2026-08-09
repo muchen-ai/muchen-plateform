@@ -95,7 +95,7 @@ async function mockEcoApis(page: Page) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { id: 1, name: '区域指标采集平台' } }) })
     }
     if (path === '/system/auth/get-permission-info') {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { user: { id: 1, avatar: '', nickname: '系统管理员', deptId: 1 }, roles: ['super_admin'], permissions: ['eco:responsibility:query', 'eco:responsibility:import', 'eco:collection-plan:query', 'eco:collection-plan:manage', 'eco:collection-plan:generate', 'eco:report:query', 'eco:report:save', 'eco:report:submit', 'eco:report:attachment', 'eco:summary:query', 'eco:summary:manage'], menus: [responsibilityMenu, collectionPlanMenu, reportMenu, summaryMenu] } }) })
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { user: { id: 1, avatar: '', nickname: '系统管理员', deptId: 1 }, roles: ['super_admin'], permissions: ['eco:responsibility:query', 'eco:responsibility:import', 'eco:collection-plan:query', 'eco:collection-plan:manage', 'eco:collection-plan:generate', 'eco:report:query', 'eco:report:save', 'eco:report:submit', 'eco:report:attachment', 'eco:summary:query', 'eco:summary:recompute', 'eco:summary:export'], menus: [responsibilityMenu, collectionPlanMenu, reportMenu, summaryMenu] } }) })
     }
     if (path.startsWith('/system/dict/')) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: [] }) })

@@ -46,7 +46,7 @@ public class AdminEcoSummaryController {
 
     @PostMapping("/recompute")
     @Operation(summary = "重新计算指标汇总")
-    @PreAuthorize("@ss.hasPermission('eco:summary:manage')")
+    @PreAuthorize("@ss.hasPermission('eco:summary:recompute')")
     public CommonResult<Boolean> recompute(@RequestParam("templateId") Long templateId,
                                             @RequestParam("periodValue") String periodValue) {
         summaryService.recompute(getLoginUserId(), templateId, periodValue);
@@ -55,7 +55,7 @@ public class AdminEcoSummaryController {
 
     @GetMapping("/export-excel")
     @Operation(summary = "导出指标汇总")
-    @PreAuthorize("@ss.hasPermission('eco:summary:query')")
+    @PreAuthorize("@ss.hasPermission('eco:summary:export')")
     @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
     public void export(HttpServletResponse response,
                        @RequestParam("templateId") Long templateId,

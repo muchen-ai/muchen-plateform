@@ -11,8 +11,8 @@
       </el-form-item>
       <el-form-item>
         <el-button type="primary" :loading="loading" @click="handleQuery"><Icon icon="ep:search" class="mr-5px" />查询</el-button>
-        <el-button v-hasPermi="['eco:summary:manage']" :disabled="!validQuery" :loading="recomputing" @click="handleRecompute">重新计算</el-button>
-        <el-button v-hasPermi="['eco:summary:query']" :disabled="!validQuery || !rows.length" :loading="exporting" @click="handleExport"><Icon icon="ep:download" class="mr-5px" />导出 Excel</el-button>
+        <el-button v-hasPermi="['eco:summary:recompute']" :disabled="!validQuery" :loading="recomputing" @click="handleRecompute">重新计算</el-button>
+        <el-button v-hasPermi="['eco:summary:export']" :disabled="!validQuery || !rows.length" :loading="exporting" @click="handleExport"><Icon icon="ep:download" class="mr-5px" />导出 Excel</el-button>
       </el-form-item>
     </el-form>
   </ContentWrap>
