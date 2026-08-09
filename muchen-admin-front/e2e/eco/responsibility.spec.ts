@@ -79,7 +79,7 @@ const previewPayload = {
   errors: []
 }
 
-async function mockEcoApis(page: Page) {
+async function mockEcoApis(page: Page, responsibilityPreview = previewPayload) {
   await page.route('**/admin-api/**', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -104,7 +104,7 @@ async function mockEcoApis(page: Page) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { list: [{ id: 1, topicName: '宏观经济', sourceDeptName: '市统计局', primaryIndicatorName: '地区生产总值', secondaryIndicatorName: '本期值', sourceType: 'MANUAL', updateRule: '季度', configStatus: 'READY' }], total: 1 } }) })
     }
     if (path === '/eco/responsibility/import-preview-file' || path === '/eco/responsibility/import-preview') {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: previewPayload }) })
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: responsibilityPreview }) })
     }
     if (path === '/eco/responsibility/import-confirm') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: 1 }) })
@@ -214,6 +214,33 @@ test.describe('责任清单管理闭环', () => {
     await page.goto('/eco/responsibility')
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
     expect(overflow).toBe(false)
+  })
+
+  test('预览存在错误行时仍可导入已通过校验的责任项', async ({ page }) => {
+    await mockEcoApis(page, {
+      ...previewPayload,
+      total: 2,
+      errorCount: 1,
+      errors: [{ rowNumber: 4, deptName: '市统计局', primaryIndicatorName: '宏观经济', message: '导入批次内责任项重复' }]
+    })
+    await page.goto('/login')
+    await page.locator('input[placeholder="请输入用户名"]').first().fill('xinxingAdmin')
+    await page.locator('input[placeholder="请输入密码"][type="password"]').first().fill('demo-password')
+    await page.getByRole('button', { name: /登录|Sign in/ }).first().click()
+    await page.waitForTimeout(300)
+    await page.goto('/eco/responsibility')
+
+    await page.getByRole('button', { name: '导入责任清单' }).click()
+    await page.locator('input[type="file"]').setInputFiles({
+      name: '责任清单.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: Buffer.from('e2e-fixture')
+    })
+    await page.getByRole('button', { name: '预览' }).click()
+    await expect(page.getByText('错误 1')).toBeVisible()
+    await expect(page.getByText('存在 1 行错误，本次将导入 1 条有效责任项。')).toBeVisible()
+    await page.locator('textarea').fill('{"市统计局":1}')
+    await expect(page.getByRole('button', { name: '确认导入' })).toBeEnabled()
   })
 
   test('管理员可以配置采集规则并生成本期任务', async ({ page }) => {

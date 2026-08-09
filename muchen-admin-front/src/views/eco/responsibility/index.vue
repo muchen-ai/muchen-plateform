@@ -68,6 +68,13 @@
         <el-tag type="success">可导入 {{ preview.validCount }}</el-tag>
         <el-tag :type="preview.errorCount ? 'danger' : 'info'">错误 {{ preview.errorCount }}</el-tag>
       </el-space>
+      <el-alert
+        v-if="preview.errorCount && preview.validCount"
+        class="mt-12px"
+        :title="`存在 ${preview.errorCount} 行错误，本次将导入 ${preview.validCount} 条有效责任项。`"
+        type="warning"
+        :closable="false"
+      />
       <el-table v-if="preview.errors.length" :data="preview.errors" class="mt-12px" max-height="180" size="small">
         <el-table-column prop="rowNumber" label="行号" width="80" />
         <el-table-column prop="deptName" label="部门" width="160" />
@@ -83,7 +90,7 @@
 
     <template #footer>
       <el-button :loading="loadingImport" @click="previewFile">预览</el-button>
-      <el-button type="primary" :loading="loadingImport" :disabled="!preview || preview.errorCount > 0" @click="confirmImport">确认导入</el-button>
+      <el-button type="primary" :loading="loadingImport" :disabled="!preview || preview.validCount === 0" @click="confirmImport">确认导入</el-button>
       <el-button @click="importVisible = false">取消</el-button>
     </template>
   </Dialog>
@@ -158,7 +165,9 @@ const previewFile = async () => {
   loadingImport.value = true
   try {
     preview.value = await ResponsibilityApi.previewResponsibilityImportFile(selectedFile.value)
-    if (preview.value.errorCount) message.warning(`发现 ${preview.value.errorCount} 行数据需要修正`)
+    if (preview.value.errorCount) {
+      message.warning(`发现 ${preview.value.errorCount} 行错误，将仅导入 ${preview.value.validCount} 条有效责任项`)
+    }
   } finally {
     loadingImport.value = false
   }
