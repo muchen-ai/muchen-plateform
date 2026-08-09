@@ -39,14 +39,10 @@ export const getResponsibilityPage = (params: any) =>
   request.get({ url: '/eco/responsibility/page', params })
 
 export const previewResponsibilityImportFile = async (file: File) => {
-  // upload() returns the Axios response for binary/multipart requests rather than
-  // the normal request.post payload. Normalize it here so pages only depend on
-  // the business response shape.
-  const response = await request.upload<{ data?: EcoResponsibilityImportPreviewVO }>({
+  return request.upload<EcoResponsibilityImportPreviewVO>({
     url: '/eco/responsibility/import-preview-file',
     data: { file }
   })
-  return response.data as unknown as EcoResponsibilityImportPreviewVO
 }
 
 export const previewResponsibilityImport = (data: { rows: EcoResponsibilityImportRowVO[] }) =>

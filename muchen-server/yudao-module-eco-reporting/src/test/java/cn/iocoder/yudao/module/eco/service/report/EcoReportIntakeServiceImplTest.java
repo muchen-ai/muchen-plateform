@@ -30,6 +30,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
@@ -77,6 +78,34 @@ class EcoReportIntakeServiceImplTest {
 
         assertFalse(result.getValid());
         assertTrue(result.getErrors().get(0).contains("格式"));
+    }
+
+    @Test
+    void previewRejectsInvalidForecastValue() {
+        when(taskMapper.selectById(1L)).thenReturn(editableTask());
+        when(taskFieldMapper.selectListByTaskId(1L)).thenReturn(Collections.singletonList(decimalField(2L)));
+        doAnswer(invocation -> {
+            String value = invocation.getArgument(1);
+            if ("bad-forecast".equals(value)) {
+                throw new ServiceException(ErrorCodeConstants.REPORT_VALUE_INVALID.getCode(), "invalid");
+            }
+            return null;
+        }).when(reportService).validateValue(any(EcoTaskFieldDO.class), any());
+
+        EcoReportIntakePreviewRespVO result = service.preview(7L,
+                request(new EcoReportIntakeRowReqVO().setTaskFieldId(2L).setValue("88").setForecastValue("bad-forecast")));
+
+        assertFalse(result.getValid());
+        assertTrue(result.getErrors().get(0).contains("格式"));
+    }
+
+    @Test
+    void previewRejectsRowsBeyondControlledLimit() {
+        when(taskMapper.selectById(1L)).thenReturn(editableTask());
+        EcoReportIntakeReqVO request = new EcoReportIntakeReqVO().setTaskId(1L)
+                .setRows(Collections.nCopies(1001, row(2L, "88")));
+
+        assertThrows(ServiceException.class, () -> service.preview(7L, request));
     }
 
     @Test

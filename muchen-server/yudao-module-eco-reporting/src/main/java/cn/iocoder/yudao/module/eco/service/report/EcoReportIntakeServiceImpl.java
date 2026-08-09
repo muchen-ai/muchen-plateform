@@ -39,6 +39,10 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 @Validated
 public class EcoReportIntakeServiceImpl implements EcoReportIntakeService {
 
+    private static final int MAX_INTAKE_ROWS = 1000;
+    private static final int MAX_VALUE_LENGTH = 255;
+    private static final int MAX_NOTE_LENGTH = 500;
+
     @Resource private EcoTaskMapper taskMapper;
     @Resource private EcoTaskFieldMapper taskFieldMapper;
     @Resource private EcoAccessService accessService;
@@ -50,6 +54,9 @@ public class EcoReportIntakeServiceImpl implements EcoReportIntakeService {
         List<EcoReportIntakeRowReqVO> inputRows = reqVO == null || reqVO.getRows() == null
                 ? Collections.emptyList() : reqVO.getRows();
         if (inputRows.isEmpty()) {
+            throw exception(ErrorCodeConstants.REPORT_INTAKE_INVALID);
+        }
+        if (inputRows.size() > MAX_INTAKE_ROWS) {
             throw exception(ErrorCodeConstants.REPORT_INTAKE_INVALID);
         }
 
@@ -74,6 +81,8 @@ public class EcoReportIntakeServiceImpl implements EcoReportIntakeService {
             }
             try {
                 reportService.validateValue(field, row.getValue());
+                reportService.validateValue(field, row.getForecastValue());
+                validateLength(row);
                 acceptedRows.add(new EcoReportIntakeRowRespVO().setTaskFieldId(fieldId)
                         .setIndicatorName(field.getIndicatorName()).setIndicatorCode(field.getIndicatorCode())
                         .setUnit(field.getUnit()).setValue(row.getValue())
@@ -131,5 +140,13 @@ public class EcoReportIntakeServiceImpl implements EcoReportIntakeService {
 
     private String displayName(EcoTaskFieldDO field) {
         return StrUtil.isBlank(field.getIndicatorName()) ? field.getIndicatorCode() : field.getIndicatorName();
+    }
+
+    private void validateLength(EcoReportIntakeRowReqVO row) {
+        if ((row.getValue() != null && row.getValue().length() > MAX_VALUE_LENGTH)
+                || (row.getForecastValue() != null && row.getForecastValue().length() > MAX_VALUE_LENGTH)
+                || (row.getNote() != null && row.getNote().length() > MAX_NOTE_LENGTH)) {
+            throw exception(ErrorCodeConstants.REPORT_VALUE_INVALID);
+        }
     }
 }

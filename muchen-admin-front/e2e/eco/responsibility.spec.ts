@@ -45,6 +45,21 @@ const reportMenu = {
   children: []
 }
 
+const summaryMenu = {
+  id: 7040,
+  parentId: 0,
+  name: '指标汇总',
+  path: 'eco/summary',
+  component: 'eco/summary/index',
+  componentName: 'EcoSummary',
+  visible: true,
+  keepAlive: true,
+  alwaysShow: true,
+  icon: 'ep:data-analysis',
+  sort: 19,
+  children: []
+}
+
 const previewPayload = {
   total: 1,
   validCount: 1,
@@ -80,7 +95,7 @@ async function mockEcoApis(page: Page) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { id: 1, name: '区域指标采集平台' } }) })
     }
     if (path === '/system/auth/get-permission-info') {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { user: { id: 1, avatar: '', nickname: '系统管理员', deptId: 1 }, roles: ['super_admin'], permissions: ['eco:responsibility:query', 'eco:responsibility:import', 'eco:collection-plan:query', 'eco:collection-plan:manage', 'eco:collection-plan:generate', 'eco:report:query', 'eco:report:save', 'eco:report:submit', 'eco:report:attachment'], menus: [responsibilityMenu, collectionPlanMenu, reportMenu] } }) })
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { user: { id: 1, avatar: '', nickname: '系统管理员', deptId: 1 }, roles: ['super_admin'], permissions: ['eco:responsibility:query', 'eco:responsibility:import', 'eco:collection-plan:query', 'eco:collection-plan:manage', 'eco:collection-plan:generate', 'eco:report:query', 'eco:report:save', 'eco:report:submit', 'eco:report:attachment', 'eco:summary:query', 'eco:summary:manage'], menus: [responsibilityMenu, collectionPlanMenu, reportMenu, summaryMenu] } }) })
     }
     if (path.startsWith('/system/dict/')) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: [] }) })
@@ -133,7 +148,19 @@ async function mockEcoApis(page: Page) {
     if (path === '/eco/report/intake/preview') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { taskId: 101, totalRows: 1, validRows: 1, valid: true, rows: [{ taskFieldId: 11, indicatorName: '地区生产总值', indicatorCode: 'GDP', unit: '亿元', value: '123.4', forecastValue: '', note: '' }], errors: [] } }) })
     }
+    if (path === '/eco/report/intake-file/preview') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { taskId: 101, totalRows: 1, validRows: 1, valid: true, rows: [{ taskFieldId: 11, indicatorName: '地区生产总值', indicatorCode: 'GDP', unit: '亿元', value: '123.4', forecastValue: '', note: '' }], errors: [] } }) })
+    }
     if (path === '/eco/report/intake/confirm') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: true }) })
+    }
+    if (path === '/eco/template/page') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { list: [{ id: 1, name: '宏观经济月度报表', frequency: 'month', status: 0 }], total: 1 } }) })
+    }
+    if (path === '/eco/summary/list') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: [{ id: 1, templateId: 1, periodValue: '2026-06', indicatorCode: 'GDP', indicatorName: '地区生产总值', unit: '亿元', aggregateRule: 'SUM', value: 1258.4, filledCount: 2, totalCount: 2, missingDepts: '' }] }) })
+    }
+    if (path === '/eco/summary/recompute') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: true }) })
     }
     // Keep the browser test independent from a running Spring server. Layout and
@@ -246,5 +273,50 @@ test.describe('责任清单管理闭环', () => {
     await page.getByRole('button', { name: '确定', exact: true }).click()
     await expect(page.getByText('批量数据已写入草稿', { exact: true })).toBeVisible()
     await page.screenshot({ path: 'test-results/report-intake-confirmed.png', fullPage: true })
+  })
+
+  test('管理员可以从 JSON 文件预览批量填报数据', async ({ page }) => {
+    await mockEcoApis(page)
+    await page.goto('/login')
+    await page.locator('input[placeholder="请输入用户名"]').first().fill('xinxingAdmin')
+    await page.locator('input[placeholder="请输入密码"][type="password"]').first().fill('demo-password')
+    await page.getByRole('button', { name: /登录|Sign in/ }).first().click()
+    await page.waitForTimeout(300)
+    await page.goto('/eco/report')
+    await page.locator('.el-select').first().click({ force: true })
+    await page.getByText('任务 #101 · 2026-06 · 部门 1 · 已下发', { exact: true }).click()
+    await page.getByRole('button', { name: '批量导入' }).click()
+    await page.locator('.el-dialog input[type="file"]').setInputFiles({
+      name: 'report.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('{"rows":[{"taskFieldId":11,"value":"123.4"}]}')
+    })
+    await page.getByRole('button', { name: '预览', exact: true }).click()
+    await expect(page.getByText('可写入 1')).toBeVisible()
+    await expect(page.getByRole('button', { name: '确认写入草稿', exact: true })).toBeEnabled()
+  })
+
+  test('管理员可以查询并重新计算当前期次指标汇总', async ({ page }) => {
+    await mockEcoApis(page)
+    await page.goto('/login')
+    await page.locator('input[placeholder="请输入用户名"]').first().fill('xinxingAdmin')
+    await page.locator('input[placeholder="请输入密码"][type="password"]').first().fill('demo-password')
+    await page.getByRole('button', { name: /登录|Sign in/ }).first().click()
+    await page.waitForTimeout(300)
+    await page.goto('/eco/summary')
+
+    await expect(page.getByText('指标汇总结果', { exact: true })).toBeVisible()
+    await page.locator('.el-select').first().click({ force: true })
+    await page.getByText('宏观经济月度报表 · 月度', { exact: true }).click()
+    await page.getByPlaceholder('如 2026-06').fill('2026-06')
+    await page.getByRole('button', { name: '查询', exact: true }).click()
+    await expect(page.getByRole('cell', { name: '地区生产总值' })).toBeVisible()
+    await expect(page.getByRole('cell', { name: '1258.4' })).toBeVisible()
+
+    await page.getByRole('button', { name: '重新计算', exact: true }).click()
+    await expect(page.getByText('确认重新计算当前期次汇总？')).toBeVisible()
+    await page.getByRole('button', { name: '确定', exact: true }).click()
+    await expect(page.getByText('汇总已重新计算', { exact: true })).toBeVisible()
+    await page.screenshot({ path: 'test-results/summary-recomputed.png', fullPage: true })
   })
 })

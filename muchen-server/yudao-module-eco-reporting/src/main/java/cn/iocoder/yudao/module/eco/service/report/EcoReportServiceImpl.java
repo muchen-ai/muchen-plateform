@@ -43,6 +43,12 @@ public class EcoReportServiceImpl implements EcoReportService {
             throw exception(ErrorCodeConstants.REPORT_DATA_NOT_EXISTS);
         }
         validateValue(field, reqVO.getValue());
+        validateValue(field, reqVO.getForecastValue());
+        if ((reqVO.getValue() != null && reqVO.getValue().length() > 255)
+                || (reqVO.getForecastValue() != null && reqVO.getForecastValue().length() > 255)
+                || (reqVO.getNote() != null && reqVO.getNote().length() > 500)) {
+            throw exception(ErrorCodeConstants.REPORT_VALUE_INVALID);
+        }
         EcoReportDataDO current = reportDataMapper.selectByTaskAndField(task.getId(), field.getId());
         EcoReportDataDO data = new EcoReportDataDO().setTaskId(task.getId()).setTaskFieldId(field.getId())
                 .setValue(reqVO.getValue()).setForecastValue(reqVO.getForecastValue()).setNote(reqVO.getNote())

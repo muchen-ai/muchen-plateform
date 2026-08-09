@@ -43,21 +43,21 @@ public class AdminEcoMobileReportController {
 
     @GetMapping("/my-task-page")
     @Operation(summary = "获得我的填报任务")
-    @PreAuthorize("@ss.hasPermission('eco:mobile:query')")
+    @PreAuthorize("@ss.hasAnyPermissions('eco:mobile:query', 'eco:report:query')")
     public CommonResult<PageResult<EcoMobileTaskRespVO>> myTaskPage(@Valid EcoMobileTaskPageReqVO reqVO) {
         return success(reportService.getMyTaskPage(getLoginUserId(), reqVO));
     }
 
     @GetMapping("/get")
     @Operation(summary = "获得我的填报任务详情")
-    @PreAuthorize("@ss.hasPermission('eco:mobile:query')")
+    @PreAuthorize("@ss.hasAnyPermissions('eco:mobile:query', 'eco:report:query')")
     public CommonResult<EcoMobileTaskDetailRespVO> get(@RequestParam("taskId") Long taskId) {
         return success(reportService.getTask(getLoginUserId(), taskId));
     }
 
     @PostMapping("/save")
     @Operation(summary = "保存移动端填报草稿")
-    @PreAuthorize("@ss.hasPermission('eco:mobile:save')")
+    @PreAuthorize("@ss.hasAnyPermissions('eco:mobile:save', 'eco:report:save')")
     public CommonResult<Boolean> save(@Valid @RequestBody EcoReportSaveReqVO reqVO) {
         reportService.save(getLoginUserId(), reqVO);
         return success(true);
@@ -65,7 +65,7 @@ public class AdminEcoMobileReportController {
 
     @PostMapping("/submit")
     @Operation(summary = "提交移动端填报")
-    @PreAuthorize("@ss.hasPermission('eco:mobile:submit')")
+    @PreAuthorize("@ss.hasAnyPermissions('eco:mobile:submit', 'eco:report:submit')")
     public CommonResult<Boolean> submit(@RequestParam("taskId") Long taskId) {
         reportService.submit(getLoginUserId(), taskId);
         return success(true);
@@ -75,7 +75,7 @@ public class AdminEcoMobileReportController {
     @Operation(summary = "上传移动端填报附件")
     @Parameter(name = "file", description = "附件文件", required = true,
             schema = @Schema(type = "string", format = "binary"))
-    @PreAuthorize("@ss.hasPermission('eco:mobile:attachment')")
+    @PreAuthorize("@ss.hasAnyPermissions('eco:mobile:attachment', 'eco:report:attachment')")
     public CommonResult<Long> upload(@RequestParam("taskId") Long taskId,
                                      @RequestParam("file") MultipartFile file) throws Exception {
         return success(reportService.uploadAttachment(getLoginUserId(), taskId, file));
@@ -83,7 +83,7 @@ public class AdminEcoMobileReportController {
 
     @GetMapping("/attachment/list")
     @Operation(summary = "获得移动端填报附件")
-    @PreAuthorize("@ss.hasPermission('eco:mobile:query')")
+    @PreAuthorize("@ss.hasAnyPermissions('eco:mobile:query', 'eco:report:query')")
     public CommonResult<List<EcoReportAttachmentRespVO>> attachments(@RequestParam("taskId") Long taskId) {
         List<EcoReportAttachmentDO> attachments = reportService.getAttachments(getLoginUserId(), taskId);
         return success(BeanUtils.toBean(attachments, EcoReportAttachmentRespVO.class));
@@ -91,7 +91,7 @@ public class AdminEcoMobileReportController {
 
     @DeleteMapping("/attachment/delete")
     @Operation(summary = "删除移动端填报附件")
-    @PreAuthorize("@ss.hasPermission('eco:mobile:attachment')")
+    @PreAuthorize("@ss.hasAnyPermissions('eco:mobile:attachment', 'eco:report:attachment')")
     public CommonResult<Boolean> deleteAttachment(@RequestParam("id") Long id) throws Exception {
         reportService.deleteAttachment(getLoginUserId(), id);
         return success(true);
