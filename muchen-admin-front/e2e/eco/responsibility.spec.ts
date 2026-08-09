@@ -45,6 +45,21 @@ const reportMenu = {
   children: []
 }
 
+const taskMenu = {
+  id: 7035,
+  parentId: 0,
+  name: '任务管理',
+  path: 'eco/task',
+  component: 'eco/task/index',
+  componentName: 'EcoTask',
+  visible: true,
+  keepAlive: true,
+  alwaysShow: true,
+  icon: 'ep:promotion',
+  sort: 18,
+  children: []
+}
+
 const summaryMenu = {
   id: 7040,
   parentId: 0,
@@ -95,7 +110,7 @@ async function mockEcoApis(page: Page, responsibilityPreview = previewPayload) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { id: 1, name: '区域指标采集平台' } }) })
     }
     if (path === '/system/auth/get-permission-info') {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { user: { id: 1, avatar: '', nickname: '系统管理员', deptId: 1 }, roles: ['super_admin'], permissions: ['eco:responsibility:query', 'eco:responsibility:import', 'eco:collection-plan:query', 'eco:collection-plan:manage', 'eco:collection-plan:generate', 'eco:report:query', 'eco:report:save', 'eco:report:submit', 'eco:report:attachment', 'eco:summary:query', 'eco:summary:recompute', 'eco:summary:export'], menus: [responsibilityMenu, collectionPlanMenu, reportMenu, summaryMenu] } }) })
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { user: { id: 1, avatar: '', nickname: '系统管理员', deptId: 1 }, roles: ['super_admin'], permissions: ['eco:responsibility:query', 'eco:responsibility:import', 'eco:collection-plan:query', 'eco:collection-plan:manage', 'eco:collection-plan:generate', 'eco:task:query', 'eco:task:manage', 'eco:report:query', 'eco:report:save', 'eco:report:submit', 'eco:report:attachment', 'eco:summary:query', 'eco:summary:recompute', 'eco:summary:export'], menus: [responsibilityMenu, collectionPlanMenu, taskMenu, reportMenu, summaryMenu] } }) })
     }
     if (path.startsWith('/system/dict/')) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: [] }) })
@@ -164,12 +179,20 @@ async function mockEcoApis(page: Page, responsibilityPreview = previewPayload) {
             list: [
               { id: 1, name: '宏观经济月度报表', frequency: 'month', status: 0 },
               { id: 2, name: '季度经济运行报表', frequency: 'quarter', status: 0 },
-              { id: 3, name: '已停用月度报表', frequency: 'month', status: 1 }
+              { id: 3, name: '已停用月度报表', frequency: 'month', status: 1 },
+              { id: 4, name: '每日运行监测表', frequency: 'day', status: 0 },
+              { id: 5, name: '半年度经济运行报表', frequency: 'half-year', status: 0 }
             ],
-            total: 3
+            total: 5
           }
         })
       })
+    }
+    if (path === '/system/dept/simple-list') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: [{ id: 1, name: '市统计局', status: 0 }] }) })
+    }
+    if (path === '/eco/task/page') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { list: [], total: 0 } }) })
     }
     if (path === '/eco/summary/list') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: [{ id: 1, templateId: 1, periodValue: '2026-06', indicatorCode: 'GDP', indicatorName: '地区生产总值', unit: '亿元', aggregateRule: 'SUM', value: 1258.4, filledCount: 2, totalCount: 2, missingDepts: '' }] }) })
@@ -310,6 +333,23 @@ test.describe('责任清单管理闭环', () => {
     await generateDialog.locator('.el-select').nth(1).click()
     await expect(page.getByText('每天', { exact: true }).last()).toBeVisible()
     await expect(page.getByText('半年度', { exact: true }).last()).toBeVisible()
+  })
+
+  test('管理员可手动下发每日和半年度任务', async ({ page }) => {
+    await mockEcoApis(page)
+    await page.goto('/login')
+    await page.locator('input[placeholder="请输入用户名"]').first().fill('xinxingAdmin')
+    await page.locator('input[placeholder="请输入密码"][type="password"]').first().fill('demo-password')
+    await page.getByRole('button', { name: /登录|Sign in/ }).first().click()
+    await page.waitForTimeout(300)
+    await page.goto('/eco/task')
+
+    await page.getByRole('button', { name: '下发任务' }).click()
+    const taskDialog = page.locator('.el-dialog').filter({ hasText: '下发填报任务' })
+    await taskDialog.locator('.el-select').nth(2).click()
+    await expect(page.getByText('每天', { exact: true }).last()).toBeVisible()
+    await expect(page.getByText('半年度', { exact: true }).last()).toBeVisible()
+    await page.screenshot({ path: 'test-results/task-frequency-options.png', fullPage: true })
   })
 
   test('生成任务时按周期选择启用报表模板', async ({ page }) => {

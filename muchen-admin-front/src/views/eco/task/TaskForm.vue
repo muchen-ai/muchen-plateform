@@ -11,7 +11,7 @@
           <el-option v-for="department in departments" :key="department.id" :label="department.name" :value="department.id" />
         </el-select>
       </el-form-item>
-      <el-form-item label="频率" prop="frequency"><el-select v-model="form.frequency" class="w-100%"><el-option label="月度" value="month" /><el-option label="季度" value="quarter" /><el-option label="年度" value="year" /></el-select></el-form-item>
+      <el-form-item label="频率" prop="frequency"><el-select v-model="form.frequency" class="w-100%"><el-option label="每天" value="day" /><el-option label="月度" value="month" /><el-option label="季度" value="quarter" /><el-option label="半年度" value="half-year" /><el-option label="年度" value="year" /></el-select></el-form-item>
       <el-form-item label="期次" prop="periodValue"><el-input v-model="form.periodValue" placeholder="如 2026-06" /></el-form-item>
       <el-form-item label="截止时间" prop="deadline"><el-date-picker v-model="form.deadline" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" class="w-100%" /></el-form-item>
       <el-form-item label="任务说明"><el-input v-model="form.description" type="textarea" :rows="2" /></el-form-item>
@@ -38,7 +38,8 @@ const departments = ref<DeptApi.DeptVO[]>([])
 const rules = { templateId: [{ required: true, message: '请选择报表模板', trigger: 'change' }], deptId: [{ required: true, message: '请选择填报部门', trigger: 'change' }], periodValue: [{ required: true, message: '请输入期次', trigger: 'blur' }], deadline: [{ required: true, message: '请选择截止时间', trigger: 'change' }] }
 const emit = defineEmits<{ success: [] }>()
 function emptyForm(): TaskApi.EcoTaskVO { return { frequency: 'month', periodValue: '', status: 10, deadline: '' } }
-const formatTemplateLabel = (template: TemplateApi.EcoTemplateVO) => `${template.name} · ${template.frequency === 'month' ? '月度' : template.frequency === 'quarter' ? '季度' : '年度'}`
+const frequencyLabels: Record<string, string> = { day: '每天', month: '月度', quarter: '季度', 'half-year': '半年度', year: '年度' }
+const formatTemplateLabel = (template: TemplateApi.EcoTemplateVO) => `${template.name} · ${frequencyLabels[template.frequency] || template.frequency}`
 const loadOptions = async () => {
   optionsLoading.value = true
   try {
