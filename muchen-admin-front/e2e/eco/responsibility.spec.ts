@@ -271,8 +271,11 @@ test.describe('责任清单管理闭环', () => {
     await expect(page.getByRole('cell', { name: '季度' })).toBeVisible()
 
     await page.getByRole('button', { name: '新增规则' }).click()
-    await expect(page.getByText('新增采集规则', { exact: true })).toBeVisible()
-    await page.locator('.el-dialog input[type="number"]').first().fill('1')
+    const planDialog = page.locator('.el-dialog').filter({ hasText: '新增采集规则' })
+    await expect(planDialog.getByText('新增采集规则', { exact: true })).toBeVisible()
+    await planDialog.locator('.el-select').first().click()
+    await expect(page.getByText('市统计局 · 地区生产总值 · 本期值', { exact: true })).toBeVisible()
+    await page.getByText('市统计局 · 地区生产总值 · 本期值', { exact: true }).click()
     await page.getByRole('button', { name: '保存', exact: true }).click()
     await expect(page.getByText('采集规则已保存', { exact: true })).toBeVisible()
 

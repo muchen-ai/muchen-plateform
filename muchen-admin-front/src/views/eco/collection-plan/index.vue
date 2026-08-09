@@ -58,8 +58,15 @@
 
     <Dialog v-model="planVisible" :title="planForm.id ? '编辑采集规则' : '新增采集规则'" width="520px">
       <el-form ref="planFormRef" :model="planForm" label-width="120px">
-        <el-form-item label="责任项 ID" prop="responsibilityId" required>
-          <el-input-number v-model="planForm.responsibilityId" :min="1" controls-position="right" />
+        <el-form-item label="责任项" prop="responsibilityId" required>
+          <el-select v-model="planForm.responsibilityId" filterable placeholder="请选择责任项" style="width: 320px">
+            <el-option
+              v-for="responsibility in responsibilities"
+              :key="responsibility.id"
+              :label="responsibilityLabel(responsibility)"
+              :value="responsibility.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="采集周期" prop="frequency" required>
           <el-select v-model="planForm.frequency" style="width: 220px">
@@ -90,6 +97,7 @@
 
 <script lang="ts" setup>
 import * as CollectionPlanApi from '@/api/eco/collection-plan'
+import * as ResponsibilityApi from '@/api/eco/responsibility'
 import * as TemplateApi from '@/api/eco/template'
 
 defineOptions({ name: 'EcoCollectionPlan' })
@@ -107,9 +115,12 @@ const generateVisible = ref(false)
 const planForm = reactive<CollectionPlanApi.EcoCollectionPlanVO>({ responsibilityId: 0, frequency: 'quarter', deadlineOffsetDays: 5, autoGenerate: true, status: 0 })
 const generateForm = reactive({ templateId: 0, frequency: 'quarter', periodValue: '', deadline: '' })
 const templates = ref<TemplateApi.EcoTemplateVO[]>([])
+const responsibilities = ref<ResponsibilityApi.EcoResponsibilityVO[]>([])
 
 const frequencyLabel = (frequency?: string) => ({ day: '每天', month: '月度', quarter: '季度', 'half-year': '半年度', year: '年度' }[frequency || ''] || frequency || '-')
 const availableTemplates = computed(() => templates.value.filter((template) => template.frequency === generateForm.frequency && template.status === 0))
+const responsibilityLabel = (responsibility: ResponsibilityApi.EcoResponsibilityVO) =>
+  [responsibility.sourceDeptName, responsibility.primaryIndicatorName, responsibility.secondaryIndicatorName].filter(Boolean).join(' · ')
 
 const getList = async () => {
   loading.value = true
@@ -124,10 +135,20 @@ const handleQuery = () => { queryParams.pageNo = 1; getList() }
 const resetQuery = () => { queryFormRef.value?.resetFields(); handleQuery() }
 
 const resetPlanForm = () => Object.assign(planForm, { id: undefined, responsibilityId: 0, frequency: 'quarter', deadlineOffsetDays: 5, autoGenerate: true, status: 0 })
-const openPlanDialog = (row?: CollectionPlanApi.EcoCollectionPlanVO) => { if (row) Object.assign(planForm, row); else resetPlanForm(); planVisible.value = true }
+const openPlanDialog = async (row?: CollectionPlanApi.EcoCollectionPlanVO) => {
+  if (row) Object.assign(planForm, row)
+  else resetPlanForm()
+  try {
+    const data = await ResponsibilityApi.getResponsibilityPage({ pageNo: 1, pageSize: 300 })
+    responsibilities.value = data.list || []
+    planVisible.value = true
+  } catch {
+    message.error('责任项加载失败，请稍后重试')
+  }
+}
 
 const savePlan = async () => {
-  if (!planForm.responsibilityId) return message.warning('请输入责任项 ID')
+  if (!planForm.responsibilityId) return message.warning('请选择责任项')
   saving.value = true
   try { await CollectionPlanApi.saveCollectionPlan(planForm); message.success('采集规则已保存'); planVisible.value = false; await getList() } finally { saving.value = false }
 }
