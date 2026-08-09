@@ -125,6 +125,9 @@ public class EcoCollectionPlanServiceImpl implements EcoCollectionPlanService {
         Set<Long> departments = new LinkedHashSet<>();
         Map<Long, EcoResponsibilityDO> responsibilities = new LinkedHashMap<>();
         for (EcoResponsibilityFrequencyDO plan : plans == null ? Collections.<EcoResponsibilityFrequencyDO>emptyList() : plans) {
+            if (!Boolean.TRUE.equals(plan.getAutoGenerate()) || !Integer.valueOf(0).equals(plan.getStatus())) {
+                continue;
+            }
             EcoResponsibilityDO responsibility = responsibilityMapper.selectById(plan.getResponsibilityId());
             if (responsibility != null && responsibility.getDeptId() != null) {
                 departments.add(responsibility.getDeptId());

@@ -97,6 +97,21 @@ class EcoCollectionPlanServiceImplTest {
     }
 
     @Test
+    void generateIgnoresDisabledOrManualPlans() {
+        when(frequencyMapper.selectListByFrequency("month")).thenReturn(Arrays.asList(
+                new EcoResponsibilityFrequencyDO().setId(1L).setResponsibilityId(11L).setFrequency("month")
+                        .setAutoGenerate(false).setStatus(0),
+                new EcoResponsibilityFrequencyDO().setId(2L).setResponsibilityId(12L).setFrequency("month")
+                        .setAutoGenerate(true).setStatus(1)));
+        EcoTaskGenerateResult result = service.generateTasks(new EcoTaskGenerateReqVO().setTemplateId(5L)
+                .setFrequency("month").setPeriodValue("2026-08").setDeadline(LocalDateTime.now().plusDays(5)));
+
+        assertEquals(0, result.getGenerated());
+        assertEquals(0, result.getDepartmentCount());
+        verify(taskService, never()).createTask(any());
+    }
+
+    @Test
     void generateRejectsInvalidPeriod() {
         EcoTaskGenerateReqVO request = new EcoTaskGenerateReqVO().setTemplateId(5L)
                 .setFrequency("quarter").setPeriodValue("2026-3").setDeadline(LocalDateTime.now().plusDays(5));
