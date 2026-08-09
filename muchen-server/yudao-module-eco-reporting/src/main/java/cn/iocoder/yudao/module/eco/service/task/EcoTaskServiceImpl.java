@@ -36,7 +36,9 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 public class EcoTaskServiceImpl implements EcoTaskService {
 
     private static final Pattern MONTH = Pattern.compile("\\d{4}-(0[1-9]|1[0-2])");
+    private static final Pattern DAY = Pattern.compile("\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])");
     private static final Pattern QUARTER = Pattern.compile("\\d{4}-Q[1-4]");
+    private static final Pattern HALF_YEAR = Pattern.compile("\\d{4}-H[12]");
     private static final Pattern YEAR = Pattern.compile("\\d{4}");
 
     @Resource private EcoTaskMapper taskMapper;
@@ -136,8 +138,10 @@ public class EcoTaskServiceImpl implements EcoTaskService {
             throw exception(ErrorCodeConstants.TASK_PERIOD_INVALID);
         }
         String frequency = reqVO.getFrequency().toLowerCase();
-        boolean validPeriod = ("month".equals(frequency) && MONTH.matcher(reqVO.getPeriodValue()).matches())
+        boolean validPeriod = ("day".equals(frequency) && DAY.matcher(reqVO.getPeriodValue()).matches())
+                || ("month".equals(frequency) && MONTH.matcher(reqVO.getPeriodValue()).matches())
                 || ("quarter".equals(frequency) && QUARTER.matcher(reqVO.getPeriodValue()).matches())
+                || ("half-year".equals(frequency) && HALF_YEAR.matcher(reqVO.getPeriodValue()).matches())
                 || ("year".equals(frequency) && YEAR.matcher(reqVO.getPeriodValue()).matches());
         if (!validPeriod) {
             throw exception(ErrorCodeConstants.TASK_PERIOD_INVALID);

@@ -79,8 +79,8 @@
     <Dialog v-model="generateVisible" title="生成本期任务" width="520px">
       <el-form :model="generateForm" label-width="110px">
         <el-form-item label="模板 ID" required><el-input-number v-model="generateForm.templateId" :min="1" controls-position="right" /></el-form-item>
-        <el-form-item label="周期" required><el-select v-model="generateForm.frequency" style="width: 180px"><el-option label="月度" value="month" /><el-option label="季度" value="quarter" /><el-option label="年度" value="year" /></el-select></el-form-item>
-        <el-form-item label="期次" required><el-input v-model="generateForm.periodValue" placeholder="例如 2026-06、2026-Q3" /></el-form-item>
+        <el-form-item label="周期" required><el-select v-model="generateForm.frequency" style="width: 180px"><el-option label="每天" value="day" /><el-option label="月度" value="month" /><el-option label="季度" value="quarter" /><el-option label="半年度" value="half-year" /><el-option label="年度" value="year" /></el-select></el-form-item>
+        <el-form-item label="期次" required><el-input v-model="generateForm.periodValue" placeholder="例如 2026-08-09、2026-06、2026-Q3、2026-H2" /></el-form-item>
         <el-form-item label="截止时间" required><el-date-picker v-model="generateForm.deadline" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" /></el-form-item>
       </el-form>
       <template #footer><el-button @click="generateVisible = false">取消</el-button><el-button type="primary" :loading="generating" @click="generateTasks">生成</el-button></template>

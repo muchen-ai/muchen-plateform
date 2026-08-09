@@ -276,6 +276,22 @@ test.describe('责任清单管理闭环', () => {
     await page.screenshot({ path: 'test-results/collection-plan-generated.png', fullPage: true })
   })
 
+  test('采集计划支持每日和半年度责任项的任务生成', async ({ page }) => {
+    await mockEcoApis(page)
+    await page.goto('/login')
+    await page.locator('input[placeholder="请输入用户名"]').first().fill('xinxingAdmin')
+    await page.locator('input[placeholder="请输入密码"][type="password"]').first().fill('demo-password')
+    await page.getByRole('button', { name: /登录|Sign in/ }).first().click()
+    await page.waitForTimeout(300)
+    await page.goto('/eco/collection-plan')
+
+    await page.getByRole('button', { name: '生成本期任务' }).click()
+    const generateDialog = page.locator('.el-dialog').filter({ hasText: '模板 ID' })
+    await generateDialog.locator('.el-select').click()
+    await expect(page.getByText('每天', { exact: true }).last()).toBeVisible()
+    await expect(page.getByText('半年度', { exact: true }).last()).toBeVisible()
+  })
+
   test('管理员可以预览并确认批量填报数据', async ({ page }) => {
     await mockEcoApis(page)
     await page.goto('/login')

@@ -54,6 +54,24 @@ class EcoTaskServiceImplTest {
     }
 
     @Test
+    void createAcceptsDailyAndHalfYearPeriods() {
+        prepareDependencies("day");
+        when(taskMapper.selectByIdentity(2L, 3L, "2026-08-09")).thenReturn(null);
+        doAnswer(invocation -> {
+            ((EcoTaskDO) invocation.getArgument(0)).setId(10L);
+            return 1;
+        }).when(taskMapper).insert(any(EcoTaskDO.class));
+
+        service.createTask(validRequest().setFrequency("day").setPeriodValue("2026-08-09"));
+
+        prepareDependencies("half-year");
+        when(taskMapper.selectByIdentity(2L, 3L, "2026-H2")).thenReturn(null);
+        service.createTask(validRequest().setFrequency("half-year").setPeriodValue("2026-H2"));
+
+        verify(taskMapper, org.mockito.Mockito.times(2)).insert(any(EcoTaskDO.class));
+    }
+
+    @Test
     void createRejectsDuplicateTaskIdentity() {
         prepareValidDependencies();
         when(taskMapper.selectByIdentity(2L, 3L, "2026-06")).thenReturn(new EcoTaskDO().setId(9L));
@@ -128,8 +146,12 @@ class EcoTaskServiceImplTest {
     }
 
     private void prepareValidDependencies() {
+        prepareDependencies("month");
+    }
+
+    private void prepareDependencies(String frequency) {
         when(templateMapper.selectById(2L)).thenReturn(new EcoTemplateDO().setId(2L).setStatus(0)
-                .setFrequency("month"));
+                .setFrequency(frequency));
         when(deptApi.getDept(3L)).thenReturn(new DeptRespDTO().setId(3L).setStatus(0));
     }
 
