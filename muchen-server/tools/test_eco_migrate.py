@@ -2,7 +2,10 @@ import unittest
 
 from eco_migrate import (
     ALLOWED_USERS,
+    SOURCE_TABLES,
     build_identity_records,
+    build_migration_sql,
+    normalize_source_data,
     _required_datetime,
     _decimal_or_none,
     map_hami_status,
@@ -12,6 +15,43 @@ from eco_migrate import (
 
 
 class EcoMigrationContractTest(unittest.TestCase):
+    def test_migration_expands_task_period_column_without_truncating_legacy_periods(self):
+        data = {table: [] for table in SOURCE_TABLES}
+        data["users"] = [
+            {"id": username, "username": username, "password": "$2b$10$hash", "status": 1, "dept_id": None}
+            for username in ALLOWED_USERS
+        ]
+        data["report_tasks"] = [{
+            "id": "legacy-task", "template_id": "legacy-template", "dept_id": "legacy-dept",
+            "frequency": "monthly", "period_value": "E2E-DELETE-mskhjmqf", "status": "draft",
+            "created_at": "2026-07-01 00:00:00",
+        }]
+
+        sql = build_migration_sql(data, tenant_id=1)
+
+        self.assertIn("ALTER TABLE `eco_report_task` MODIFY COLUMN `period_value` varchar(32) NOT NULL COMMENT '期次';", sql)
+        self.assertIn("E2E-DELETE-mskhjmqf", sql)
+
+    def test_duplicate_task_identity_keeps_one_task_and_its_canonical_fields(self):
+        data = {table: [] for table in SOURCE_TABLES}
+        data["report_tasks"] = [
+            {"id": "first-task", "template_id": "template", "dept_id": "dept", "period_value": "2026-06",
+             "created_at": "2026-06-01 00:00:00", "updated_at": "2026-06-01 00:00:00"},
+            {"id": "second-task", "template_id": "template", "dept_id": "dept", "period_value": "2026-06",
+             "created_at": "2026-06-02 00:00:00", "updated_at": "2026-06-02 00:00:00"},
+        ]
+        data["task_fields"] = [
+            {"id": "first-field", "task_id": "first-task", "indicator_code": "GDP",
+             "created_at": "2026-06-01 00:00:00", "updated_at": "2026-06-01 00:00:00"},
+            {"id": "second-field", "task_id": "second-task", "indicator_code": "GDP",
+             "created_at": "2026-06-02 00:00:00", "updated_at": "2026-06-02 00:00:00"},
+        ]
+
+        normalized = normalize_source_data(data)
+
+        self.assertEqual(["second-task"], [row["id"] for row in normalized["report_tasks"]])
+        self.assertEqual(["second-field"], [row["id"] for row in normalized["task_fields"]])
+
     def test_only_six_formal_users_are_selected(self):
         rows = [
             {"id": username, "username": username, "password": "$2b$10$hash", "status": 1, "dept_id": None}

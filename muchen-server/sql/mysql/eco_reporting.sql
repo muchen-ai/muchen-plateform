@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS `eco_report_task` (
   `template_id` bigint NOT NULL COMMENT '模板编号',
   `dept_id` bigint NOT NULL COMMENT '填报部门',
   `frequency` varchar(32) NOT NULL COMMENT '填报频率',
-  `period_value` varchar(16) NOT NULL COMMENT '期次',
+  `period_value` varchar(32) NOT NULL COMMENT '期次',
   `status` tinyint NOT NULL DEFAULT 10 COMMENT '任务状态',
   `deadline` datetime NOT NULL COMMENT '截止时间',
   `submitted_at` datetime DEFAULT NULL COMMENT '提交时间',

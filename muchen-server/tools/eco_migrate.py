@@ -18,6 +18,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
@@ -241,6 +242,52 @@ def _required_datetime(value: Any, fallback: Any) -> Any:
     return value or fallback or "1970-01-01 00:00:00"
 
 
+def normalize_source_data(data: Mapping[str, List[Dict[str, Any]]]) -> Dict[str, List[Dict[str, Any]]]:
+    """Collapse legacy duplicate task identities before creating stable target IDs."""
+    normalized = {table: [dict(row) for row in rows] for table, rows in data.items()}
+    task_groups: Dict[tuple, List[Dict[str, Any]]] = defaultdict(list)
+    for row in normalized["report_tasks"]:
+        task_groups[(str(row.get("template_id")), str(row.get("dept_id")), str(row.get("period_value")))].append(row)
+
+    canonical_tasks: List[Dict[str, Any]] = []
+    task_aliases: Dict[str, str] = {}
+    for rows in task_groups.values():
+        canonical = max(rows, key=lambda row: (str(row.get("updated_at") or row.get("created_at") or ""), str(row.get("id"))))
+        canonical_id = str(canonical["id"])
+        canonical_tasks.append(canonical)
+        task_aliases.update({str(row["id"]): canonical_id for row in rows})
+    normalized["report_tasks"] = canonical_tasks
+
+    field_groups: Dict[tuple, List[Dict[str, Any]]] = defaultdict(list)
+    for row in normalized["task_fields"]:
+        canonical_task_id = task_aliases.get(str(row.get("task_id")), str(row.get("task_id")))
+        copied = dict(row, task_id=canonical_task_id)
+        field_groups[(canonical_task_id, str(row.get("indicator_code")))].append(copied)
+
+    canonical_fields: List[Dict[str, Any]] = []
+    field_aliases: Dict[str, str] = {}
+    for (canonical_task_id, _), rows in field_groups.items():
+        canonical = max(rows, key=lambda row: (
+            int(str(row.get("task_id")) == canonical_task_id),
+            str(row.get("updated_at") or row.get("created_at") or ""),
+            str(row.get("id")),
+        ))
+        canonical_id = str(canonical["id"])
+        canonical_fields.append(canonical)
+        field_aliases.update({str(row["id"]): canonical_id for row in rows})
+    normalized["task_fields"] = canonical_fields
+
+    normalized["report_data"] = [dict(
+        row,
+        task_id=task_aliases.get(str(row.get("task_id")), row.get("task_id")),
+        task_field_id=field_aliases.get(str(row.get("task_field_id")), row.get("task_field_id")),
+    ) for row in normalized["report_data"]]
+    normalized["report_attachments"] = [dict(
+        row, task_id=task_aliases.get(str(row.get("task_id")), row.get("task_id")),
+    ) for row in normalized["report_attachments"]]
+    return normalized
+
+
 def _insert_upsert(table: str, columns: Sequence[str], rows: Iterable[Sequence[Any]]) -> List[str]:
     if not rows:
         return []
@@ -252,6 +299,9 @@ def _insert_upsert(table: str, columns: Sequence[str], rows: Iterable[Sequence[A
 
 def build_migration_sql(data: Mapping[str, List[Dict[str, Any]]], tenant_id: int,
                         disable_existing: bool = False) -> str:
+    source_task_ids = sorted({stable_id(row.get("id")) for row in data["report_tasks"] if row.get("id")})
+    source_task_field_ids = sorted({stable_id(row.get("id")) for row in data["task_fields"] if row.get("id")})
+    data = normalize_source_data(data)
     departments = data["departments"]
     dept_ids = {str(row["id"]): stable_id(row["id"]) for row in departments}
     source_users = data["users"] if "users" in data else []
@@ -260,7 +310,15 @@ def build_migration_sql(data: Mapping[str, List[Dict[str, Any]]], tenant_id: int
         sorted((row for row in source_users if str(row.get("username") or "") in ALLOWED_USERS),
                key=lambda row: str(row.get("username"))), identities)}
 
-    statements: List[str] = ["SET NAMES utf8mb4;", f"USE `muchen_platform`;", "START TRANSACTION;"]
+    # Some legacy test tasks use a descriptive period identifier longer than the
+    # original 16-character column. Preserve it verbatim before importing.
+    # DDL commits implicitly in MySQL, so it must happen before the data transaction.
+    statements: List[str] = [
+        "SET NAMES utf8mb4;",
+        f"USE `muchen_platform`;",
+        "ALTER TABLE `eco_report_task` MODIFY COLUMN `period_value` varchar(32) NOT NULL COMMENT '期次';",
+        "START TRANSACTION;",
+    ]
     role_rows = [
         (1, tenant_id, "系统管理员", "super_admin", 1, 1, 0, 1, "区域指标采集平台系统管理员", "migration", "migration"),
         (2, tenant_id, "填报员", "reporter", 2, 3, 0, 1, "区域指标采集平台填报账号", "migration", "migration"),
@@ -303,6 +361,18 @@ def build_migration_sql(data: Mapping[str, List[Dict[str, Any]]], tenant_id: int
     statements.append("DELETE FROM system_user_role WHERE user_id IN (" + ",".join(str(item["id"]) for item in identities) + ");")
     role_links = [(item["id"], 1 if item["role_code"] == "super_admin" else 2, tenant_id, "migration", "migration") for item in identities]
     statements += _insert_upsert("system_user_role", ["user_id", "role_id", "tenant_id", "creator", "updater"], role_links)
+
+    # Re-running a migration replaces only records traceable to this source snapshot.
+    # This also removes stale child rows produced by an interrupted legacy import.
+    if source_task_ids:
+        task_id_list = ",".join(str(value) for value in source_task_ids)
+        field_id_list = ",".join(str(value) for value in source_task_field_ids) or "0"
+        statements += [
+            f"DELETE FROM `eco_report_data` WHERE `tenant_id`={tenant_id} AND (`task_id` IN ({task_id_list}) OR `task_field_id` IN ({field_id_list}));",
+            f"DELETE FROM `eco_report_attachment` WHERE `tenant_id`={tenant_id} AND `task_id` IN ({task_id_list});",
+            f"DELETE FROM `eco_task_field` WHERE `tenant_id`={tenant_id} AND `task_id` IN ({task_id_list});",
+            f"DELETE FROM `eco_report_task` WHERE `tenant_id`={tenant_id} AND `id` IN ({task_id_list});",
+        ]
 
     indicator_rows = []
     for row in data["indicators"]:
@@ -433,7 +503,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.mode == "apply" and (not args.confirm or tenant_id <= 0):
         parser.error("apply requires --confirm and ECO_TARGET_TENANT_ID")
 
-    data = load_source(source)
+    source_data = load_source(source)
+    data = normalize_source_data(source_data)
     departments = data["departments"]
     dept_ids = {str(row["id"]): stable_id(row["id"]) for row in departments}
     identities = build_identity_records(data["users"], dept_ids)
@@ -443,7 +514,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(render_manifest(counts, identities), end="")
         return 0
     if args.mode == "apply":
-        sql = build_migration_sql(data, tenant_id, args.disable_existing)
+        sql = build_migration_sql(source_data, tenant_id, args.disable_existing)
         with tempfile.NamedTemporaryFile("w", suffix=".sql", delete=False, encoding="utf-8") as handle:
             sql_path = handle.name
             handle.write(sql)
