@@ -155,7 +155,21 @@ async function mockEcoApis(page: Page, responsibilityPreview = previewPayload) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: true }) })
     }
     if (path === '/eco/template/page') {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: { list: [{ id: 1, name: '宏观经济月度报表', frequency: 'month', status: 0 }], total: 1 } }) })
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 0,
+          data: {
+            list: [
+              { id: 1, name: '宏观经济月度报表', frequency: 'month', status: 0 },
+              { id: 2, name: '季度经济运行报表', frequency: 'quarter', status: 0 },
+              { id: 3, name: '已停用月度报表', frequency: 'month', status: 1 }
+            ],
+            total: 3
+          }
+        })
+      })
     }
     if (path === '/eco/summary/list') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 0, data: [{ id: 1, templateId: 1, periodValue: '2026-06', indicatorCode: 'GDP', indicatorName: '地区生产总值', unit: '亿元', aggregateRule: 'SUM', value: 1258.4, filledCount: 2, totalCount: 2, missingDepts: '' }] }) })
@@ -263,10 +277,13 @@ test.describe('责任清单管理闭环', () => {
     await expect(page.getByText('采集规则已保存', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: '生成本期任务' }).click()
-    const generateDialog = page.locator('.el-dialog').filter({ hasText: '模板 ID' })
+    const generateDialog = page.locator('.el-dialog').filter({ hasText: '生成本期任务' })
     await expect(generateDialog.getByText('生成本期任务', { exact: true })).toBeVisible()
-    await generateDialog.locator('input[type="number"]').fill('1')
-    await generateDialog.getByPlaceholder('例如 2026-06、2026-Q3').fill('2026-Q3')
+    await generateDialog.locator('.el-select').nth(1).click()
+    await page.getByText('季度', { exact: true }).last().click()
+    await generateDialog.locator('.el-select').first().click()
+    await page.getByText('季度经济运行报表 · 季度', { exact: true }).click()
+    await generateDialog.getByPlaceholder('例如 2026-08-09、2026-06、2026-Q3、2026-H2').fill('2026-Q3')
     const deadlineInput = generateDialog.locator('.el-date-editor input')
     await deadlineInput.fill('2026-10-15 18:00:00')
     await deadlineInput.press('Enter')
@@ -286,10 +303,29 @@ test.describe('责任清单管理闭环', () => {
     await page.goto('/eco/collection-plan')
 
     await page.getByRole('button', { name: '生成本期任务' }).click()
-    const generateDialog = page.locator('.el-dialog').filter({ hasText: '模板 ID' })
-    await generateDialog.locator('.el-select').click()
+    const generateDialog = page.locator('.el-dialog').filter({ hasText: '生成本期任务' })
+    await generateDialog.locator('.el-select').nth(1).click()
     await expect(page.getByText('每天', { exact: true }).last()).toBeVisible()
     await expect(page.getByText('半年度', { exact: true }).last()).toBeVisible()
+  })
+
+  test('生成任务时按周期选择启用报表模板', async ({ page }) => {
+    await mockEcoApis(page)
+    await page.goto('/login')
+    await page.locator('input[placeholder="请输入用户名"]').first().fill('xinxingAdmin')
+    await page.locator('input[placeholder="请输入密码"][type="password"]').first().fill('demo-password')
+    await page.getByRole('button', { name: /登录|Sign in/ }).first().click()
+    await page.waitForTimeout(300)
+    await page.goto('/eco/collection-plan')
+
+    await page.getByRole('button', { name: '生成本期任务' }).click()
+    const generateDialog = page.locator('.el-dialog').filter({ hasText: '生成本期任务' })
+    await generateDialog.locator('.el-select').nth(1).click()
+    await page.getByText('月度', { exact: true }).last().click()
+    await generateDialog.locator('.el-select').first().click()
+    await page.getByText('宏观经济月度报表 · 月度', { exact: true }).click()
+    await expect(generateDialog.getByText('宏观经济月度报表 · 月度', { exact: true })).toBeVisible()
+    await expect(page.getByText('已停用月度报表', { exact: true })).toHaveCount(0)
   })
 
   test('管理员可以预览并确认批量填报数据', async ({ page }) => {
