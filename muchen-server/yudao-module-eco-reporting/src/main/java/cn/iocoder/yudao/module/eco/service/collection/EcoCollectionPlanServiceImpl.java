@@ -175,7 +175,8 @@ public class EcoCollectionPlanServiceImpl implements EcoCollectionPlanService {
         String normalized = value.trim().toLowerCase();
         if ("每天".equals(normalized) || "daily".equals(normalized) || "day".equals(normalized)) return "day";
         if ("月度".equals(normalized) || "monthly".equals(normalized) || "month".equals(normalized)) return "month";
-        if ("季度".equals(normalized) || "quarterly".equals(normalized) || "quarter".equals(normalized)) return "quarter";
+        if ("季度".equals(normalized) || "季度更新".equals(normalized)
+                || "quarterly".equals(normalized) || "quarter".equals(normalized)) return "quarter";
         if ("半年度".equals(normalized) || "half-year".equals(normalized) || "half_year".equals(normalized)) return "half-year";
         if ("年度".equals(normalized) || "yearly".equals(normalized) || "year".equals(normalized)) return "year";
         return null;

@@ -61,6 +61,17 @@ class EcoCollectionPlanServiceImplTest {
     }
 
     @Test
+    void saveNormalizesQuarterUpdateFrequencyFromResponsibilityWorkbook() {
+        when(responsibilityMapper.selectById(9L)).thenReturn(new EcoResponsibilityDO().setId(9L));
+        when(frequencyMapper.selectByIdentity(9L, "quarter")).thenReturn(null);
+
+        service.savePlan(new EcoCollectionPlanSaveReqVO().setResponsibilityId(9L)
+                .setFrequency("季度更新").setDeadlineOffsetDays(5).setAutoGenerate(true));
+
+        verify(frequencyMapper).insert(any(EcoResponsibilityFrequencyDO.class));
+    }
+
+    @Test
     void generateCreatesOneTaskPerDepartmentAndSkipsDuplicate() {
         when(frequencyMapper.selectListByFrequency("quarter")).thenReturn(Arrays.asList(
                 new EcoResponsibilityFrequencyDO().setId(1L).setResponsibilityId(11L).setFrequency("quarter")
