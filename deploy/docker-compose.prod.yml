@@ -1,0 +1,90 @@
+name: regional-intelligence
+
+services:
+  mysql:
+    image: docker.m.daocloud.io/library/mysql:8.0
+    restart: unless-stopped
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      TZ: ${TZ}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+
+  redis:
+    image: docker.m.daocloud.io/library/redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+
+  muchen-server:
+    image: regional-intelligence-server:${RELEASE_VERSION}
+    build:
+      context: ./server
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      JAVA_OPTS: -Xms512m -Xmx1024m -Djava.security.egd=file:/dev/./urandom
+      ARGS: >-
+        --spring.datasource.dynamic.datasource.master.url=jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+        --spring.datasource.dynamic.datasource.master.username=root
+        --spring.datasource.dynamic.datasource.master.password=${MYSQL_ROOT_PASSWORD}
+        --spring.datasource.dynamic.datasource.slave.url=jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+        --spring.datasource.dynamic.datasource.slave.username=root
+        --spring.datasource.dynamic.datasource.slave.password=${MYSQL_ROOT_PASSWORD}
+        --spring.redis.host=redis
+        --spring.redis.password=${REDIS_PASSWORD}
+    volumes:
+      - file_data:/data/muchen-files
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [internal]
+
+  muchen-admin:
+    image: regional-intelligence-admin:${RELEASE_VERSION}
+    build:
+      context: ./admin
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_PORT}:80"
+    depends_on: [muchen-server]
+    networks: [internal]
+
+  muchen-mobile-h5:
+    image: regional-intelligence-mobile:${RELEASE_VERSION}
+    build:
+      context: ./mobile
+    restart: unless-stopped
+    ports:
+      - "${MOBILE_PORT}:80"
+    depends_on: [muchen-server]
+    networks: [internal]
+
+networks:
+  internal:
+    internal: false
+
+volumes:
+  mysql_data:
+  redis_data:
+  file_data:

@@ -45,7 +45,7 @@ pnpm dev:h5
 默认后台账号：
 
 ```text
-租户：沐辰平台
+租户：区域指标采集平台
 账号：admin
 密码：admin123
 ```
@@ -57,6 +57,9 @@ Docker 本地开发使用分拆脚本，由 `docker-compose.local.yml` 自动挂
 - `muchen-server/sql/mysql/quartz.sql`
 - `muchen-server/sql/mysql/muchen_platform.sql`
 - `muchen-server/sql/mysql/member_schema.sql`
+- `muchen-server/sql/mysql/eco_reporting.sql`
+- `muchen-server/sql/mysql/eco_reporting_responsibility.sql`
+- `muchen-server/sql/mysql/eco_reporting_identity.sql`
 
 手动初始化使用已导出的总 SQL：
 

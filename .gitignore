@@ -36,3 +36,24 @@ yarn-error.log*
 
 # Local private overrides
 application-my.yaml
+
+# Production deployment secrets and release artifacts
+deploy/.env
+deploy/releases/
+deliverables/
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
+# Local test sessions and generated diagnostics
+**/e2e/.auth/
+**/test-results/
+muchen-app/output-*
+muchen-app/static/region/home-banner-cube.svg
+muchen-app/static/region/home-focus-all.svg
+muchen-app/static/region/home-focus-layers.svg
+muchen-app/static/region/home-focus-people.svg
+muchen-app/static/region/home-hero-abstract-bg.svg
+muchen-app/static/region/home-quick-shield.svg
+muchen-app/static/region/home-service-alert.svg
