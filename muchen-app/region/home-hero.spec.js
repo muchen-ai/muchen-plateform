@@ -65,6 +65,14 @@ describe('prototype 01 home page', () => {
     expect(source).toContain('const fixture = createHomeFixture()');
   });
 
+  it('keeps H5-only query parsing out of the native App bundle', () => {
+    const source = readSource('pages/index/index.vue');
+
+    expect(source).toMatch(
+      /let isPrototypeVisual = false;\s*\/\/ #ifdef H5[\s\S]*?URLSearchParams\(window\.location\.search\)[\s\S]*?\/\/ #endif/,
+    );
+  });
+
   it('exposes every visible home entry to real keyboard events through one local router path', () => {
     const source = `${readSource('pages/index/index.vue')}\n${readSource('region/mock/home.js')}`;
 

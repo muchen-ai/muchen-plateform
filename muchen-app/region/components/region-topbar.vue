@@ -1,5 +1,5 @@
 <template>
-  <view class="region-topbar">
+  <view class="region-topbar" :class="{ 'is-light': isLight }">
     <view class="region-topbar__brand">
       <image class="region-topbar__logo" src="/static/logo.png" mode="aspectFit" />
       <text class="region-topbar__name">区域智能问数</text>
@@ -7,14 +7,14 @@
     <view class="region-topbar__actions">
       <view class="region-topbar__city">
         <text>兰州市</text>
-        <uni-icons type="down" size="9" color="#d7e6ff" />
+        <uni-icons type="down" size="9" :color="isLight ? '#647a93' : '#d7e6ff'" />
       </view>
       <view class="region-topbar__divider"></view>
       <picker mode="date" fields="month" :value="periodValue" @change="changePeriod">
         <view class="region-topbar__period">{{ periodLabel }}</view>
       </picker>
       <view class="region-topbar__notice" @tap="$emit('notice')">
-        <uni-icons type="notification" size="20" color="#ffffff" />
+        <uni-icons type="notification" size="20" :color="isLight ? '#1769e8' : '#ffffff'" />
         <view v-if="showNoticeDot" class="region-topbar__notice-dot"></view>
       </view>
     </view>
@@ -33,9 +33,15 @@
       type: Boolean,
       default: true,
     },
+    tone: {
+      type: String,
+      default: 'dark',
+      validator: (value) => ['dark', 'light'].includes(value),
+    },
   });
 
   const emit = defineEmits(['period-change', 'notice']);
+  const isLight = computed(() => props.tone === 'light');
   const periodLabel = computed(() => {
     const [year, month] = String(props.periodValue || '').split('-');
     return year && month ? `${year}年${Number(month)}月` : props.periodValue;
@@ -120,5 +126,29 @@
     border: 2rpx solid #0a3678;
     border-radius: 50%;
     background: #ff574d;
+  }
+
+  .region-topbar.is-light {
+    border-bottom: 1rpx solid #dde5f1;
+    background: linear-gradient(135deg, #f7fbff 0%, #eaf4ff 55%, #f6fbff 100%);
+    color: #102b4d;
+    box-shadow: 0 5rpx 18rpx rgba(29, 77, 132, 0.06);
+  }
+
+  .region-topbar.is-light .region-topbar__name {
+    color: #102b4d;
+  }
+
+  .region-topbar.is-light .region-topbar__actions {
+    color: #647a93;
+  }
+
+  .region-topbar.is-light .region-topbar__divider {
+    background: #cbd9e8;
+  }
+
+  .region-topbar.is-light .region-topbar__notice-dot {
+    border-color: #eef7ff;
+    background: #e15b64;
   }
 </style>

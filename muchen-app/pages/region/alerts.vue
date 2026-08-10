@@ -1,5 +1,5 @@
 <template>
-  <s-layout navbar="none" :bgStyle="{ backgroundColor: '#fafbff' }">
+  <s-layout navbar="none" :bgStyle="{ backgroundColor: '#f5f8fc' }">
     <alert-overview-prototype-canvas
       v-if="isPrototypeCanvas"
       @back="goBack"
@@ -249,15 +249,16 @@
 </script>
 
 <style lang="scss" scoped>
+  @import '@/region/shared/palette.scss';
+
   .alert-overview-page {
     min-height: 100vh;
-    background: #fafbff;
-    color: #071b3f;
+    background: region-canvas;
+    color: region-title;
     font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
     -webkit-font-smoothing: antialiased;
     font-synthesis: none;
     text-rendering: geometricPrecision;
-    filter: contrast(0.95) saturate(0.76) brightness(1.01);
   }
 
   .alert-overview-page text {
@@ -280,9 +281,8 @@
     height: 117rpx;
     box-sizing: border-box;
     padding-top: 25rpx;
-    border-bottom: 1rpx solid #dce5ef;
-    background: #ffffff;
-    filter: contrast(0.9) brightness(1.02);
+    border-bottom: 1rpx solid region-border;
+    background: region-surface;
   }
 
   .alert-overview-back {
@@ -308,7 +308,7 @@
   .alert-overview-page .alert-overview-title__main {
     position: relative;
     top: 3rpx;
-    color: #061b3e;
+    color: region-title;
     font-size: 33rpx;
     font-weight: 650;
     letter-spacing: 0;
@@ -318,7 +318,7 @@
 
   .alert-overview-page .alert-overview-title__sub {
     margin-top: 9rpx;
-    color: #8a96a8;
+    color: region-muted;
     font-size: 20rpx;
     line-height: 25rpx;
     transform: translate(1px, 1px) scaleX(0.955);
@@ -331,10 +331,10 @@
     min-width: 98rpx;
     height: 43rpx;
     box-sizing: border-box;
-    border: 1rpx solid #ccd9ee;
+    border: 1rpx solid region-border;
     border-radius: 12rpx;
-    background: #f8fbff;
-    color: #1769e8;
+    background: region-tint;
+    color: region-primary;
     font-size: 18rpx;
     font-weight: 500;
     line-height: 41rpx;
@@ -350,10 +350,10 @@
     grid-template-columns: repeat(3, 1fr);
     overflow: hidden;
     height: 134rpx;
-    border: 2rpx solid #ead0cf;
+    border: 1rpx solid region-border;
     border-radius: 18rpx;
-    background: #fff;
-    filter: contrast(1.1) brightness(0.98);
+    background: region-surface;
+    box-shadow: region-shadow;
   }
 
   .alert-overview-page.is-disposed .alert-overview-summary {
@@ -365,7 +365,7 @@
     align-items: center;
     flex-direction: column;
     justify-content: center;
-    border-right: 1rpx solid #eadede;
+    border-right: 1rpx solid region-border;
   }
 
   .alert-overview-summary__item:last-child {
@@ -373,7 +373,7 @@
   }
 
   .alert-overview-page .alert-overview-summary__label {
-    color: #848996;
+    color: region-muted;
     font-size: 16rpx;
     line-height: 22rpx;
     transform: translateY(2px) scaleX(0.94);
@@ -382,7 +382,7 @@
 
   .alert-overview-page .alert-overview-summary__value {
     margin-top: 4rpx;
-    color: #e14545;
+    color: region-primary;
     font-size: 42rpx;
     font-weight: 600;
     line-height: 48rpx;
@@ -391,7 +391,7 @@
 
   .alert-overview-page .alert-overview-summary__meta {
     margin-top: 0;
-    color: #8b919c;
+    color: region-muted;
     font-size: 16rpx;
     line-height: 22rpx;
     transform: translateY(-2px) scaleX(0.94);
@@ -404,10 +404,9 @@
     box-sizing: border-box;
     margin-top: 22rpx;
     padding: 22rpx 28rpx 17rpx;
-    border: 1rpx solid #cfe0f1;
+    border: 1rpx solid #cfe2f5;
     border-radius: 17rpx;
-    background: #edf5fe;
-    filter: contrast(1.05) saturate(1.1) brightness(0.98);
+    background: region-tint;
     transform: translateY(1px);
   }
 
@@ -423,7 +422,7 @@
     width: 49rpx;
     height: 49rpx;
     margin-right: 16rpx;
-    color: #286cea;
+    color: region-primary;
     font-size: 45rpx;
     transform: translateX(-8rpx);
   }
@@ -437,7 +436,7 @@
 
   .alert-overview-page .alert-overview-ai__title {
     display: inline-block;
-    color: #071b3f;
+    color: region-title;
     font-size: 21rpx;
     font-weight: 500;
     line-height: 30rpx;
@@ -452,7 +451,7 @@
   .alert-overview-page .alert-overview-ai__text {
     display: inline-block;
     margin-top: 8rpx;
-    color: #4e5f73;
+    color: #566b83;
     font-size: 17rpx;
     line-height: 30rpx;
     transform: translate(-2px, -5px) scaleX(1.01);
@@ -464,7 +463,6 @@
     grid-template-columns: repeat(4, 1fr);
     gap: 13rpx;
     margin-top: 24rpx;
-    filter: contrast(1.1) brightness(0.98);
   }
 
   .alert-overview-page.is-disposed .alert-overview-tabs {
@@ -475,10 +473,10 @@
   .alert-overview-tab {
     height: 56rpx;
     box-sizing: border-box;
-    border: 2rpx solid #dde5ef;
+    border: 1rpx solid region-border;
     border-radius: 30rpx;
-    background: #ffffff;
-    color: #828d9d;
+    background: region-surface;
+    color: region-muted;
     font-size: 20px;
     font-weight: 400;
     line-height: 52rpx;
@@ -486,9 +484,9 @@
   }
 
   .alert-overview-tab.is-active {
-    border-color: #2a6ff0;
-    background: #f7fbff;
-    color: #1769e8;
+    border-color: region-primary;
+    background: region-tint;
+    color: region-primary;
     font-weight: 500;
   }
 
@@ -510,13 +508,12 @@
     box-sizing: border-box;
     margin-top: 22rpx;
     padding: 12rpx 21rpx 12rpx 5rpx;
-    border: 1rpx solid #d9e2ed;
+    border: 1rpx solid region-border;
     border-radius: 10rpx;
-    background: #ffffff;
-    color: #798493;
+    background: region-surface;
+    color: region-muted;
     font-size: 17rpx;
     line-height: 26rpx;
-    filter: contrast(1.1) brightness(0.98);
     transform: translateY(3px);
   }
 
@@ -536,7 +533,7 @@
     height: 41px;
     box-sizing: border-box;
     margin-top: 22px;
-    color: #e14b48;
+    color: region-danger;
     font-size: 20px;
     line-height: 30px;
   }
@@ -561,11 +558,10 @@
     box-sizing: border-box;
     margin-bottom: 19rpx;
     padding: 26rpx 20rpx 17rpx 24rpx;
-    border: 1rpx solid #d8e1eb;
+    border: 1rpx solid region-border;
     border-radius: 23px;
-    background: #ffffff;
-    box-shadow: 0 7rpx 20rpx rgba(31, 77, 129, 0.06);
-    filter: contrast(1.05) brightness(0.98);
+    background: region-surface;
+    box-shadow: region-shadow;
   }
 
   .alert-overview-card:nth-child(1) {
@@ -646,20 +642,20 @@
     top: 0;
     bottom: 0;
     left: 1px;
-    width: 8px;
-    background: #2d7df3;
+    width: 5rpx;
+    background: region-primary;
   }
 
   .alert-overview-card.is-urgent .alert-overview-card__stripe {
-    background: #e94b43;
+    background: region-danger;
   }
 
   .alert-overview-card.is-high .alert-overview-card__stripe {
-    background: #ff8a3d;
+    background: region-warning;
   }
 
   .alert-overview-card.is-watch .alert-overview-card__stripe {
-    background: #2d7df3;
+    background: region-primary;
   }
 
   .alert-overview-card__top {

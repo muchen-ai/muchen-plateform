@@ -41,6 +41,11 @@ platform = 'miniProgram';
 provider = 'wechat';
 // #endif
 
+// #ifdef APP-PLUS
+name = 'App';
+platform = 'app';
+// #endif
+
 if (isEmpty(name)) {
   uni.showToast({
     title: '暂不支持该平台',
@@ -60,7 +65,6 @@ const useProvider = (_provider = '') => {
   if (_provider === '') _provider = provider;
   if (_provider === 'wechat') return wechat;
 };
-
 
 /**
  * 检查更新

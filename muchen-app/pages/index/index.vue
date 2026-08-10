@@ -6,7 +6,11 @@
     :bgStyle="{ backgroundColor: '#f5f8fc' }"
     onShareAppMessage
   >
-    <view class="home-page" :data-last-action="lastAction">
+    <view
+      class="home-page"
+      :data-city="fixture.displayCity"
+      :data-last-action="lastAction"
+    >
       <image
         class="home-prototype-canvas"
         src="/static/region/home-prototype-01-porcelain-cerulean.png"
@@ -57,9 +61,11 @@
 
   const fixture = createHomeFixture();
   const lastAction = ref('');
-  const isPrototypeVisual =
-    typeof window !== 'undefined' &&
+  let isPrototypeVisual = false;
+  // #ifdef H5
+  isPrototypeVisual =
     new URLSearchParams(window.location.search).get('prototypeVisual') === '1';
+  // #endif
   const semanticSections = Object.freeze([
     { title: '今日智报 / AI洞察', description: fixture.hero.title, level: 1 },
     { title: '专题数据', description: '聚焦重点领域的宏观经济指标', level: 2 },

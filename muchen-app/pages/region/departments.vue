@@ -1,6 +1,7 @@
 <template>
   <s-layout navbar="none" tabbar="/pages/region/departments" :bgStyle="pageBackground">
     <region-topbar
+      tone="light"
       :period-value="regionStore.periodValue"
       @period-change="changePeriod"
       @notice="showNoticeHint"
@@ -73,7 +74,7 @@
 
   const userStore = sheep.$store('user');
   const regionStore = sheep.$store('region');
-  const pageBackground = { backgroundColor: '#f2f5f9' };
+  const pageBackground = { backgroundColor: '#f5f8fc' };
   const gridStyles = { bgType: 'color', bgColor: 'transparent' };
   const departments = ref(createDemoDepartments(regionStore.periodValue));
   const loading = ref(false);
@@ -157,8 +158,7 @@
         clearProtectedData();
         return;
       }
-      if (requestId !== requestSequence || requestedPeriod !== regionStore.periodValue)
-        return;
+      if (requestId !== requestSequence || requestedPeriod !== regionStore.periodValue) return;
       departments.value = resolveDepartmentCollection(payload, requestedPeriod);
       isDemoData.value = departments.value.some((department) => department.isDemo);
     } catch (error) {
@@ -166,8 +166,7 @@
         clearProtectedData();
         return;
       }
-      if (requestId !== requestSequence || requestedPeriod !== regionStore.periodValue)
-        return;
+      if (requestId !== requestSequence || requestedPeriod !== regionStore.periodValue) return;
       if (isAuthorizationError(error)) {
         departments.value = [];
         isDemoData.value = false;
@@ -186,11 +185,12 @@
 </script>
 
 <style lang="scss" scoped>
+  @import '@/region/shared/palette.scss';
   @import '@/region/shared/page.scss';
 
   .departments-page {
     padding-top: 14rpx;
-    background: #f2f5f9;
+    background: region-canvas;
   }
 
   .department-topic-header {
@@ -203,7 +203,7 @@
   }
 
   .department-topic-header__title {
-    color: #142f50;
+    color: region-title;
     font-size: 31rpx;
     font-weight: 700;
     letter-spacing: 1rpx;
@@ -214,7 +214,7 @@
     flex: none;
     align-items: center;
     gap: 4rpx;
-    color: #687b91;
+    color: region-muted;
     font-size: 21rpx;
   }
 
@@ -241,7 +241,7 @@
 
   .department-demo-notice__action {
     margin-left: auto;
-    color: #1769e8;
+    color: region-primary;
   }
 
   .department-topic-grid {
@@ -257,13 +257,13 @@
     width: calc(50% - 7rpx) !important;
     min-height: 216rpx;
     overflow: hidden;
-    border: 1rpx solid #d5e0eb;
-    border-radius: 10rpx;
-    box-shadow: 0 4rpx 12rpx rgba(21, 51, 86, 0.08);
+    border: 1rpx solid region-border;
+    border-radius: 14rpx;
+    box-shadow: region-shadow;
   }
 
   .department-topic-grid :deep(.menu-grid-item.has-cover::before) {
-    background: linear-gradient(180deg, rgba(4, 26, 57, 0.08) 8%, rgba(4, 27, 59, 0.76) 100%);
+    background: linear-gradient(180deg, rgba(16, 43, 77, 0.03) 8%, rgba(16, 43, 77, 0.68) 100%);
   }
 
   .department-topic-grid :deep(.menu-grid-item.has-cover .grid-item-box) {

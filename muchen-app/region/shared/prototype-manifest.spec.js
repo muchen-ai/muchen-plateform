@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PNG } from 'pngjs';
 
 const appRoot = process.cwd();
 const manifestPath = path.resolve(appRoot, 'e2e/visual/prototype-manifest.json');
@@ -28,15 +29,13 @@ describe('43-page prototype visual manifest', () => {
   it('records the source dimensions and points to every immutable PNG', () => {
     const manifest = readManifest();
 
-    expect(manifest.every((item) => item.width === 853)).toBe(true);
-    expect(
-      manifest.every(
-        (item) =>
-          Number.isInteger(item.height) &&
-          item.height > 0 &&
-          fs.existsSync(path.resolve(referenceRoot, item.reference)),
-      ),
-    ).toBe(true);
+    manifest.forEach((item) => {
+      const referencePath = path.resolve(referenceRoot, item.reference);
+      expect(fs.existsSync(referencePath), item.reference).toBe(true);
+      const image = PNG.sync.read(fs.readFileSync(referencePath));
+      expect(item.width, `${item.reference} width`).toBe(image.width);
+      expect(item.height, `${item.reference} height`).toBe(image.height);
+    });
   });
 
   it('assigns a stable route, scene and prototype key to every page', () => {

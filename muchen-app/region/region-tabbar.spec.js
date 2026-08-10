@@ -34,6 +34,6 @@ describe('regional bottom navigation', () => {
       expect(source).toContain("import RegionTabbar from '@/region/components/region-tabbar.vue'");
     });
 
-    expect(readSource('pages/index/index.vue')).toContain('const isPrototypeVisual =');
+    expect(readSource('pages/index/index.vue')).toContain('let isPrototypeVisual = false;');
   });
 });

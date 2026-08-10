@@ -475,7 +475,7 @@
   import { drawIndicatorIcons } from '@/region/shared/indicator-canvas';
   import { loadIndicatorFixture } from '@/region/shared/indicator-live';
   uni.hideTabBar({ fail: () => {} });
-  const pageBackground = Object.freeze({ backgroundColor: '#fafbff' });
+  const pageBackground = Object.freeze({ backgroundColor: '#f5f8fc' });
   const fixture = ref(createIndicatorsFixture());
   const keyword = ref('');
   const currentTab = ref('sector');
@@ -632,14 +632,14 @@
 </script>
 
 <style lang="scss" scoped>
-  .sector-prototype-canvas,
+  @import '@/region/shared/palette.scss'; .sector-prototype-canvas,
   .search-results-prototype-canvas,
   .search-empty-prototype-canvas {
     position: relative;
     width: 100%;
     min-height: 100vh;
     aspect-ratio: 853 / 1845;
-    background: #fafbff;
+    background: region-canvas;
   }
 
   .sector-prototype-canvas__image,
@@ -659,7 +659,7 @@
   }
 
   .sector-prototype-hit:focus-visible {
-    outline: 3rpx solid #2568e9;
+    outline: 3rpx solid region-primary;
     outline-offset: -3rpx;
   }
 
@@ -849,7 +849,7 @@
   .data-sector-page {
     min-height: 100vh;
     box-sizing: border-box;
-    background: #fafbff;
+    background: region-canvas;
     color: #0b2142;
     font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -972,7 +972,7 @@
     justify-content: center;
     margin-left: 14rpx;
     border-radius: 50%;
-    background: #2568e9;
+    background: region-primary;
     flex: none;
   }
 
@@ -983,7 +983,7 @@
     margin-top: 24rpx;
     border-radius: 19rpx;
     padding: 6rpx;
-    background: #eef1f8;
+    background: region-tint;
     grid-template-columns: repeat(2, 1fr);
   }
 
@@ -1026,7 +1026,7 @@
     height: 35rpx;
     margin-right: 16rpx;
     border-radius: 4rpx;
-    background: #2568ef;
+    background: region-primary;
   }
 
   .data-sector-heading__title text {
@@ -1068,7 +1068,7 @@
   .data-search-summary__count {
     display: flex;
     align-items: baseline;
-    color: #2568e9;
+    color: region-primary;
   }
 
   .data-search-summary__count text:first-child {

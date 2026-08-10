@@ -220,12 +220,14 @@
 </script>
 
 <style lang="scss" scoped>
+  @import '@/region/shared/palette.scss';
+
   .ai-assistant-page {
     min-height: 100vh;
     padding-bottom: calc(58px + env(safe-area-inset-bottom));
     box-sizing: border-box;
-    background: #f8faff;
-    color: #10233f;
+    background: region-canvas;
+    color: region-title;
     font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
   }
 
@@ -233,14 +235,12 @@
     height: 565rpx;
     box-sizing: border-box;
     padding: 43rpx 29rpx 0;
-    background: radial-gradient(
-        ellipse 42% 43% at 51% 29%,
-        rgba(43, 130, 206, 0.48) 0%,
-        transparent 72%
-      ),
-      radial-gradient(ellipse 58% 69% at 101% 103%, rgba(42, 96, 232, 0.9) 0%, transparent 72%),
-      linear-gradient(132deg, #020a39 0%, #0a236e 53%, #173789 100%);
-    color: #ffffff;
+    border-bottom: 1rpx solid #d6e4f3;
+    background:
+      radial-gradient(ellipse 46% 45% at 52% 30%, rgba(77, 184, 224, 0.2) 0%, transparent 72%),
+      radial-gradient(ellipse 54% 66% at 100% 100%, rgba(23, 105, 232, 0.16) 0%, transparent 72%),
+      region-light-hero;
+    color: region-title;
   }
 
   .ai-assistant-toolbar,
@@ -274,7 +274,8 @@
     justify-content: center;
     border-radius: 13rpx;
     background: linear-gradient(142deg, #377af0 0%, #2354d0 100%);
-    box-shadow: 0 10rpx 24rpx rgba(4, 18, 65, 0.26);
+    box-shadow: 0 9rpx 22rpx rgba(23, 105, 232, 0.18);
+    color: #ffffff;
     font-size: 34rpx;
     line-height: 1;
   }
@@ -294,7 +295,7 @@
     height: 52rpx;
     justify-content: flex-end;
     gap: 12rpx;
-    color: rgba(224, 233, 250, 0.72);
+    color: #647a93;
     margin-right: 6rpx;
     font-size: 17rpx;
     line-height: 1;
@@ -326,11 +327,12 @@
     justify-content: center;
     box-sizing: border-box;
     margin-top: 38rpx;
-    border: 1rpx solid rgba(85, 179, 244, 0.65);
+    border: 1rpx solid #b8dcf5;
     border-radius: 50%;
-    color: #55c7df;
+    background: rgba(255, 255, 255, 0.58);
+    color: #35a9c7;
     font-size: 66rpx;
-    box-shadow: 0 0 54rpx rgba(39, 127, 220, 0.18) inset;
+    box-shadow: 0 0 54rpx rgba(39, 127, 220, 0.1) inset;
   }
 
   .ai-assistant-greeting {
@@ -344,7 +346,7 @@
 
   .ai-assistant-description {
     margin-top: 4rpx;
-    color: rgba(221, 231, 249, 0.75);
+    color: region-muted;
     font-size: 17rpx;
     font-weight: 250;
     line-height: 29rpx;
@@ -357,16 +359,17 @@
     box-sizing: border-box;
     margin-top: 26rpx;
     padding: 0 11rpx 0 29rpx;
-    border: 2rpx solid rgba(177, 198, 240, 0.4);
+    border: 1rpx solid #cbdced;
     border-radius: 22rpx;
-    background: rgba(255, 255, 255, 0.13);
+    background: rgba(255, 255, 255, 0.82);
+    box-shadow: region-shadow;
   }
 
   .ai-assistant-question-input {
     min-width: 0;
     height: 100%;
     flex: 1;
-    color: #ffffff;
+    color: region-title;
     font-size: 21rpx;
     font-weight: 300;
     line-height: 92rpx;
@@ -374,7 +377,7 @@
   }
 
   .ai-assistant-question-placeholder {
-    color: rgba(218, 229, 248, 0.58);
+    color: #98a7b7;
     transform: translateX(-1rpx) scaleX(1.004);
     transform-origin: left center;
   }
@@ -387,7 +390,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 14rpx;
-    background: #2457ef;
+    background: region-primary;
     box-shadow: 0 10rpx 24rpx rgba(12, 42, 149, 0.32);
   }
 
@@ -395,7 +398,7 @@
     justify-content: center;
     gap: 20rpx;
     margin-top: 18rpx;
-    color: rgba(215, 226, 247, 0.6);
+    color: region-muted;
     font-size: 14rpx;
     line-height: 23rpx;
     transform: translateY(3rpx);
@@ -438,11 +441,11 @@
   .ai-assistant-content {
     box-sizing: border-box;
     padding: 36rpx 24rpx 32rpx;
-    background: #f5f8fc;
+    background: region-canvas;
   }
 
   .ai-assistant-section-heading {
-    color: #10233f;
+    color: region-title;
     font-size: 29rpx;
     font-weight: 700;
     line-height: 36rpx;
@@ -466,7 +469,7 @@
     height: 36rpx;
     margin-right: 14rpx;
     border-radius: 4rpx;
-    background: #276cf0;
+    background: region-primary;
   }
 
   .ai-assistant-suggestion-grid {
@@ -481,10 +484,10 @@
     height: 200rpx;
     box-sizing: border-box;
     padding: 26rpx 18rpx 22rpx 21rpx;
-    border: 2rpx solid #dce5ee;
+    border: 1rpx solid region-border;
     border-radius: 21rpx;
-    background: #f6f9fd;
-    box-shadow: 0 8rpx 21rpx rgba(42, 72, 110, 0.05);
+    background: region-surface;
+    box-shadow: region-shadow;
   }
 
   .ai-assistant-suggestion__icon {
@@ -494,8 +497,8 @@
     align-items: center;
     justify-content: center;
     border-radius: 18rpx;
-    background: #f0f4ff;
-    color: #2967ed;
+    background: region-tint;
+    color: region-primary;
     font-size: 42rpx;
     line-height: 1;
   }
@@ -503,7 +506,7 @@
   .ai-assistant-suggestion__title {
     display: block;
     margin-top: 24rpx;
-    color: #10233f;
+    color: region-title;
     font-family: 'Hiragino Sans GB', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 18.95rpx;
     font-weight: 600;
@@ -529,7 +532,7 @@
     overflow: hidden;
     min-width: 0;
     flex: 1;
-    color: #7e8794;
+    color: region-muted;
     font-size: 15rpx;
     font-weight: 350;
     letter-spacing: 0.48rpx;
@@ -545,9 +548,10 @@
     box-sizing: border-box;
     margin-top: 24rpx;
     padding: 32rpx 23rpx 9rpx;
-    border: 2rpx solid #dce5ee;
+    border: 1rpx solid region-border;
     border-radius: 22rpx;
-    background: #f9fafe;
+    background: region-surface;
+    box-shadow: region-shadow;
   }
 
   .ai-assistant-recent__heading {
@@ -566,7 +570,7 @@
   }
 
   .ai-assistant-clear {
-    color: #838b97;
+    color: region-muted;
     font-size: 19rpx;
     font-weight: 500;
     line-height: 36rpx;
@@ -587,7 +591,7 @@
   .ai-assistant-recent__item {
     min-height: 82rpx;
     box-sizing: border-box;
-    border-bottom: 2rpx solid #e5eaf0;
+    border-bottom: 1rpx solid region-border;
   }
 
   .ai-assistant-recent__item:last-child {
@@ -609,7 +613,7 @@
 
   .ai-assistant-recent__question {
     overflow: hidden;
-    color: #13243d;
+    color: region-title;
     font-size: 17rpx;
     font-weight: 300;
     line-height: 24rpx;
@@ -623,7 +627,7 @@
 
   .ai-assistant-recent__time {
     margin-top: 5.7rpx;
-    color: #8a929e;
+    color: region-muted;
     font-size: 14rpx;
     font-weight: 250;
     line-height: 22rpx;

@@ -21,7 +21,7 @@
             @keydown.enter.stop.prevent="goRoute('/pages/region/messages')"
             @keydown.space.stop.prevent="goRoute('/pages/region/messages')"
           >
-            <uni-icons type="notification" size="34" color="#ffffff" />
+            <uni-icons type="notification" size="34" color="#1769e8" />
             <text class="profile-notice__badge">{{ profile.unreadMessages }}</text>
           </view>
         </view>
@@ -37,14 +37,14 @@
           @keydown.space.stop.prevent="goRoute('/pages/user/info')"
         >
           <view class="profile-avatar">
-            <uni-icons type="person" size="64" color="#ffffff" />
+            <uni-icons type="person" size="64" color="#1769e8" />
           </view>
           <view class="profile-identity__copy">
             <text class="profile-identity__name">{{ profile.nickname }}</text>
             <text class="profile-identity__role">{{ profile.departmentRole }}</text>
             <text class="profile-identity__workspace">{{ profile.workspace }}</text>
           </view>
-          <uni-icons type="right" size="25" color="#ffffff" />
+          <uni-icons type="right" size="25" color="#647a93" />
         </view>
 
         <view class="profile-stat-grid">
@@ -244,12 +244,14 @@
 </script>
 
 <style lang="scss" scoped>
+  @import '@/region/shared/palette.scss';
+
   .profile-page {
     min-height: 1840rpx;
     box-sizing: border-box;
     padding-bottom: calc(58px + env(safe-area-inset-bottom));
-    background: #fafbff;
-    color: #102646;
+    background: region-canvas;
+    color: region-title;
     font-family:
       'PingFang SC',
       'Microsoft YaHei',
@@ -263,14 +265,12 @@
     height: 420rpx;
     box-sizing: border-box;
     padding: 47rpx 29rpx 32rpx;
+    border-bottom: 1rpx solid #d6e4f3;
     background:
-      radial-gradient(ellipse 68% 52% at 50% 84%, rgba(111, 124, 201, 0.29) 0%, transparent 76%),
-      radial-gradient(ellipse 58% 62% at 0% 100%, rgba(56, 62, 151, 0.27) 0%, transparent 77%),
-      radial-gradient(ellipse 27% 49% at 73% 17%, rgba(38, 101, 190, 0.38) 0%, transparent 74%),
-      radial-gradient(ellipse 63% 92% at 59% 65%, rgba(5, 49, 153, 0.86) 0%, transparent 68%),
-      radial-gradient(ellipse 35% 70% at 94% 35%, rgba(57, 72, 135, 0.42) 0%, transparent 72%),
-      linear-gradient(122deg, #020a39 0%, #061753 49%, #293a6b 100%);
-    color: #fff;
+      radial-gradient(ellipse 62% 58% at 86% 18%, rgba(73, 165, 223, 0.2) 0%, transparent 74%),
+      radial-gradient(ellipse 60% 75% at 0% 100%, rgba(23, 105, 232, 0.12) 0%, transparent 76%),
+      region-light-hero;
+    color: region-title;
   }
 
   .profile-hero__heading,
@@ -334,9 +334,9 @@
     height: 34rpx;
     align-items: center;
     justify-content: center;
-    border: 3rpx solid #1842a5;
+    border: 3rpx solid #eef7ff;
     border-radius: 50%;
-    background: #ea573c;
+    background: region-danger;
     color: #fff;
     font-size: 18rpx;
     font-weight: 700;
@@ -355,9 +355,10 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    border: 2rpx solid rgba(255, 255, 255, 0.26);
+    border: 1rpx solid #c9ddee;
     border-radius: 30rpx;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: region-shadow;
     margin-top: 5rpx;
     transform: translateY(1px);
   }
@@ -381,7 +382,7 @@
 
   .profile-identity__role {
     margin-top: 2rpx;
-    color: rgba(255, 255, 255, 0.79);
+    color: #60758d;
     font-size: 18rpx;
     transform: translateX(-1rpx) scaleX(0.94);
     transform-origin: left center;
@@ -389,7 +390,7 @@
 
   .profile-identity__workspace {
     margin-top: 14rpx;
-    color: rgba(255, 255, 255, 0.49);
+    color: region-muted;
     font-size: 16rpx;
     transform: translate(-1rpx, 3rpx) scaleX(0.96);
     transform-origin: left center;
@@ -405,9 +406,10 @@
     margin-top: 39rpx;
     overflow: hidden;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    border: 2rpx solid rgba(255, 255, 255, 0.16);
+    border: 1rpx solid #d4e2ef;
     border-radius: 22rpx;
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: region-shadow;
   }
 
   .profile-stat {
@@ -420,7 +422,7 @@
   }
 
   .profile-stat + .profile-stat {
-    border-left: 1rpx solid rgba(255, 255, 255, 0.17);
+    border-left: 1rpx solid region-border;
   }
 
   .profile-stat__value {
@@ -431,7 +433,7 @@
 
   .profile-stat__label {
     margin-top: 2rpx;
-    color: rgba(255, 255, 255, 0.62);
+    color: region-muted;
     font-size: 16rpx;
   }
 
@@ -443,9 +445,9 @@
     min-height: 229rpx;
     box-sizing: border-box;
     padding: 21rpx 25rpx 25rpx;
-    border: 2rpx solid #edcfb3;
+    border: 1rpx solid #f0d7c8;
     border-radius: 20rpx;
-    background: linear-gradient(112deg, #fff4f0 0%, #fef9f5 60%, #fffffd 100%);
+    background: linear-gradient(112deg, #fff8f4 0%, #fffdfb 72%, #ffffff 100%);
   }
 
   .urgent-task__heading {
@@ -505,9 +507,10 @@
   .service-card {
     margin-top: 23rpx;
     overflow: hidden;
-    border: 2rpx solid #e1e8f0;
+    border: 1rpx solid region-border;
     border-radius: 22rpx;
-    background: #fff;
+    background: region-surface;
+    box-shadow: region-shadow;
   }
 
   .service-card--secondary {
@@ -532,7 +535,7 @@
     width: 6rpx;
     height: 35rpx;
     border-radius: 4rpx;
-    background: #2f6cff;
+    background: region-primary;
   }
 
   .service-list {
@@ -547,7 +550,7 @@
     min-height: 107rpx;
     box-sizing: border-box;
     padding: 0 11rpx;
-    border-bottom: 1rpx solid #dce4ec;
+    border-bottom: 1rpx solid region-border;
   }
 
   .service-row:last-child {
