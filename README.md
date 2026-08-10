@@ -101,6 +101,7 @@ docker compose -f docker-compose.local.yml config --services
 
 ## 文档索引
 
+- `docs/handoffs/2026-08-10-local-android-debugging-handoff.md`：本地电脑接手、荣耀手机真机白屏排查与交付标准。
 - `docs/通用小程序基础架构-拆分改造方案.md`：拆分改造设计。
 - `docs/muchen-通用开发底座执行说明.md`：阶段执行记录、自测记录、清理边界。
 - `muchen-server/README.md`：后端模块、数据库、Docker、接口说明。
