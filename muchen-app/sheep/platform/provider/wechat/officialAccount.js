@@ -1,5 +1,7 @@
 import $wxsdk from '@/sheep/libs/sdk-h5-weixin';
 import { getRootUrl } from '@/sheep/helper';
+import $store from '@/sheep/store';
+import { isCurrentAuthSession } from '@/sheep/hooks/useModal';
 import AuthUtil from '@/sheep/api/member/auth';
 import SocialApi from '@/sheep/api/member/social';
 
@@ -10,25 +12,24 @@ async function load() {
   $wxsdk.init();
 }
 
-// 微信公众号登陆
-async function login(code = '', state = '') {
-  // 情况一：没有 code 时，去获取 code
-  if (!code) {
-    const loginUrl = await getLoginUrl();
-    if (loginUrl) {
-      uni.setStorageSync('returnUrl', location.href);
-      window.location = loginUrl;
-    }
-    // 情况二：有 code 时，使用 code 去自动登录
-  } else {
-    // 解密 code 发起登陆
-    const loginResult = await AuthUtil.socialLogin(socialType, code, state);
-    if (loginResult.code === 0) {
-      setOpenid(loginResult.data.openid);
-      return loginResult;
-    }
+// 在微信网页授权的整页跳转后继续本次受保护的站内任务。
+async function startLogin(session) {
+  const loginUrl = await getLoginUrl('login', session);
+  if (loginUrl && isCurrentAuthSession(session)) {
+    const destination = $store('modal').authDestination;
+    const returnUrl = destination ? getRootUrl() + destination.url.slice(1) : location.href;
+    sessionStorage.setItem('returnUrl', returnUrl);
+    window.location = loginUrl;
   }
   return false;
+}
+
+async function login(code = '', state = '') {
+  if (!code) return startLogin();
+  const loginResult = await AuthUtil.socialLogin(socialType, code, state);
+  if (loginResult?.code !== 0) return false;
+  setOpenid(loginResult.data.openid);
+  return loginResult;
 }
 
 // 微信公众号绑定
@@ -37,7 +38,7 @@ async function bind(code = '', state = '') {
   if (code === '') {
     const loginUrl = await getLoginUrl('bind');
     if (loginUrl) {
-      uni.setStorageSync('returnUrl', location.href);
+      sessionStorage.setItem('returnUrl', location.href);
       window.location = loginUrl;
     }
   } else {
@@ -58,9 +59,9 @@ const unbind = async (openid) => {
 };
 
 // 获取公众号登陆地址
-async function getLoginUrl(event = 'login') {
+async function getLoginUrl(event = 'login', session) {
   const page = getRootUrl() + 'pages/index/login' + '?event=' + event; // event 目的，区分是 login 还是 bind
-  const { code, data } = await AuthUtil.socialAuthRedirect(socialType, page);
+  const { code, data } = await AuthUtil.socialAuthRedirect(socialType, page, session);
   if (code !== 0) {
     return undefined;
   }
@@ -96,6 +97,7 @@ async function getInfo() {
 
 export default {
   load,
+  startLogin,
   login,
   bind,
   unbind,

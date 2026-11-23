@@ -35,6 +35,9 @@ export const tenantId = import.meta.env.MUCHEN_TENANT_ID;
 export const websocketPath = import.meta.env.MUCHEN_WEBSOCKET_PATH;
 export const h5Url = import.meta.env.MUCHEN_H5_URL;
 
+// 业务项目在此填写实际协议正文，登录表单内阅读后可以继续填写。
+export const loginAgreements = { 用户协议: '', 隐私协议: '' };
+
 export default {
   baseUrl,
   apiPath,

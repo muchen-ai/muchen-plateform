@@ -7,7 +7,7 @@ import Request from 'luch-request';
 import { apiPath, baseUrl, tenantId } from '@/sheep/config';
 import $store from '@/sheep/store';
 import $platform from '@/sheep/platform';
-import { showAuthModal } from '@/sheep/hooks/useModal';
+import { isCurrentAuthSession, showAuthModal } from '@/sheep/hooks/useModal';
 import AuthUtil from '@/sheep/api/member/auth';
 import { getTerminal } from '@/sheep/helper/const';
 
@@ -111,13 +111,13 @@ http.interceptors.request.use(
  */
 http.interceptors.response.use(
   (response) => {
+    response.config.custom.showLoading && closeLoading();
+    // 已取消或切换登录方式的响应不能写入另一个会话的令牌。
+    if (!isCurrentAuthSession(response.config.custom.authSession)) return false;
     // 约定：如果是 /auth/ 下的 URL 地址，并且返回了 accessToken 说明是登录相关的接口，则自动设置登陆令牌
     if (response.config.url.indexOf('/member/auth/') >= 0 && response.data?.data?.accessToken) {
       $store('user').setToken(response.data.data.accessToken, response.data.data.refreshToken);
     }
-
-    // 自定处理【loading 加载中】：如果需要显示 loading，则关闭 loading
-    response.config.custom.showLoading && closeLoading();
 
     // 自定义处理【error 错误提示】：如果需要显示错误提示，则显示错误提示
     if (response.data.code !== 0) {
@@ -151,6 +151,10 @@ http.interceptors.response.use(
     return Promise.resolve(response.data);
   },
   (error) => {
+    if (!isCurrentAuthSession(error?.config?.custom?.authSession)) {
+      error.config.custom.showLoading && closeLoading();
+      return false;
+    }
     const userStore = $store('user');
     const isLogin = userStore.isLogin;
     let errorMessage = '网络请求出错';

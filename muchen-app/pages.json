@@ -11,6 +11,7 @@
       "path": "pages/index/index",
       "aliasPath": "/",
       "style": {
+        "navigationStyle": "custom",
         "navigationBarTitleText": "首页",
         "enablePullDownRefresh": true
       },
@@ -24,6 +25,7 @@
     {
       "path": "pages/index/user",
       "style": {
+        "navigationStyle": "custom",
         "navigationBarTitleText": "我的",
         "enablePullDownRefresh": true
       },
@@ -42,6 +44,7 @@
     {
       "path": "pages/index/page",
       "style": {
+        "navigationStyle": "custom",
         "navigationBarTitleText": "自定义页面"
       },
       "meta": {
@@ -54,10 +57,12 @@
     {
       "path": "pages/user/info",
       "style": {
+        "navigationStyle": "custom",
         "navigationBarTitleText": "个人资料"
       },
       "meta": {
         "auth": true,
+        "backFallback": "/pages/index/user",
         "title": "个人资料",
         "group": "应用"
       }
@@ -71,12 +76,14 @@
     {
       "path": "pages/public/richtext",
       "style": {
+        "navigationStyle": "custom",
         "navigationBarTitleText": "富文本"
       }
     },
     {
       "path": "pages/public/setting",
       "style": {
+        "navigationStyle": "custom",
         "navigationBarTitleText": "设置"
       }
     },
@@ -87,6 +94,15 @@
       }
     }
   ],
+  "tabBar": {
+    "color": "#6b7280",
+    "selectedColor": "#1677ff",
+    "backgroundColor": "#ffffff",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "首页" },
+      { "pagePath": "pages/index/user", "text": "我的" }
+    ]
+  },
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "沐辰应用",

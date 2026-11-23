@@ -1,9 +1,10 @@
 import $store from '@/sheep/store';
 import { showAuthModal, showShareModal } from '@/sheep/hooks/useModal';
 import { isNumber, isString, isEmpty, startsWith, isObject, isNil, clone } from 'lodash-es';
-import throttle from '@/sheep/helper/throttle';
 
-const _go = (
+let navigating = false;
+
+const go = (
   path,
   params = {},
   options = {
@@ -57,49 +58,35 @@ const _go = (
     return;
   }
 
-  // 页面登录拦截
-  if (nextRoute.meta?.auth && !$store('user').isLogin) {
-    showAuthModal();
-    return;
-  }
-
   url = page;
   if (!isEmpty(query)) {
     url += `?${query}`;
   }
 
-  // 跳转底部导航
+  // 页面登录拦截
+  if (nextRoute.meta?.auth && !$store('user').isLogin) {
+    showAuthModal('smsLogin', { url, redirect: options.redirect });
+    return;
+  }
+
+  if (navigating) return;
+  let navigate = options.redirect ? uni.redirectTo : uni.navigateTo;
   if (TABBAR.includes(page)) {
-    // wx.switchTab: url 不支持 queryString
-    // 设置全局变量
-    const params = queryToParams(query);
-    $store('app').setParamsForTabbar(params);
-    // 请记得在业务代码里使用完后，清理掉全局状态，避免影响下次跳转
-    uni.switchTab({
-      url: page,
-    });
-    return;
+    if (!query && getCurrentPage()?.route === page.slice(1)) return;
+    // switchTab 不接收查询串，目标栏目从 store 取参数。
+    $store('app').setParamsForTabbar(queryToParams(query));
+    navigate = uni.switchTab;
+    url = page;
   }
 
-  // 使用redirect跳转
-  if (options.redirect) {
-    uni.redirectTo({
-      url,
-    });
-    return;
-  }
-
-  uni.navigateTo({
+  navigating = true;
+  navigate({
     url,
+    complete: () => {
+      navigating = false;
+    },
   });
 };
-
-// 限流 防止重复点击跳转
-function go(...args) {
-  throttle(() => {
-    _go(...args);
-  });
-}
 
 function paramsToQuery(params) {
   if (isEmpty(params)) {
@@ -128,13 +115,12 @@ function queryToParams(query) {
 }
 
 function back() {
-  // #ifdef H5
-  history.back();
-  // #endif
-
-  // #ifndef H5
-  uni.navigateBack();
-  // #endif
+  if (hasHistory()) {
+    uni.navigateBack();
+    return;
+  }
+  const route = getCurrentPage()?.route;
+  go(ROUTES_MAP[`/${route}`]?.meta?.backFallback || '/pages/index/index');
 }
 
 function redirect(path, params = {}) {
@@ -143,19 +129,9 @@ function redirect(path, params = {}) {
   });
 }
 
-// 检测是否有浏览器历史
+// H5 外部浏览器历史不属于应用页面栈。
 function hasHistory() {
-  // #ifndef H5
-  const pages = getCurrentPages();
-  if (pages.length > 1) {
-    return true;
-  }
-  return false;
-  // #endif
-
-  // #ifdef H5
-  return !!history.state.back;
-  // #endif
+  return getCurrentPages().length > 1;
 }
 
 function getCurrentRoute(field = '') {

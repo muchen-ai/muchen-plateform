@@ -1,12 +1,12 @@
 <template>
-  <view class="u-page__item" v-if="tabbar?.items?.length > 0">
+  <view class="u-page__item" v-if="nativeTabbarHidden && tabbar?.items?.length > 0">
     <su-tabbar
       :value="path"
       :fixed="true"
       :placeholder="true"
       :safeAreaInsetBottom="true"
-      :inactiveColor="tabbar.style.color"
-      :activeColor="tabbar.style.activeColor"
+      :inactiveColor="tabbar.style?.color"
+      :activeColor="tabbar.style?.activeColor"
       :midTabBar="tabbar.mode === 2"
       :customStyle="tabbarStyle"
     >
@@ -42,9 +42,22 @@
 </template>
 
 <script setup>
-  import { computed, unref } from 'vue';
+  import { computed, onMounted, ref, unref } from 'vue';
+  import { onShow } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import SuTabbar from '@/sheep/ui/su-tabbar/su-tabbar.vue';
+
+  // 原生栏隐藏成功后再显示装修栏，首屏只出现一套导航。
+  const nativeTabbarHidden = ref(false);
+  function hideNativeTabbar() {
+    uni.hideTabBar({
+      animation: false,
+      success: () => { nativeTabbarHidden.value = true; },
+      fail: () => { nativeTabbarHidden.value = false; },
+    });
+  }
+  onMounted(hideNativeTabbar);
+  onShow(hideNativeTabbar);
 
   const tabbar = computed(() => {
     return sheep.$store('app').template.basic?.tabbar;

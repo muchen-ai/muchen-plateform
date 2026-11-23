@@ -5,13 +5,16 @@ import lombok.Data;
 import org.hibernate.validator.constraints.URL;
 
 import javax.validation.constraints.Email;
+import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 
 @Schema(description = "用户 App - 会员用户更新 Request VO")
 @Data
 public class AppMemberUserUpdateReqVO {
 
-    @Schema(description = "用户昵称", requiredMode = Schema.RequiredMode.REQUIRED, example = "李四")
+    @Schema(description = "用户昵称", example = "李四")
+    @Size(max = 30, message = "昵称长度不能超过 30 个字符")
+    @Pattern(regexp = "(?sU).*\\S.*", message = "昵称不能为空白")
     private String nickname;
 
     @Schema(description = "头像", requiredMode = Schema.RequiredMode.REQUIRED, example = "https://www.iocoder.cn/x.png")

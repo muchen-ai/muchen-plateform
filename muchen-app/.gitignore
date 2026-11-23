@@ -8,3 +8,4 @@ deploy.sh
 yarn.lock
 package-lock.json
 *.keystore
+test-results/

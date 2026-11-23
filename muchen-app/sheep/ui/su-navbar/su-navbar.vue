@@ -26,9 +26,12 @@
           <slot name="left">
             <view class="uni-navbar__content_view" v-if="leftIcon.length > 0">
               <view class="icon-box ss-flex">
-                <view class="icon-button icon-button-left ss-flex ss-row-center" @tap="onClickLeft">
-                  <text class="sicon-back" v-if="hasHistory" />
-                  <text class="sicon-home" v-else />
+                <view
+                  class="icon-button icon-button-left ss-flex ss-row-center"
+                  aria-label="返回"
+                  @tap="onClickLeft"
+                >
+                  <text class="sicon-back" />
                 </view>
                 <view class="line"></view>
                 <view
@@ -256,14 +259,8 @@
     }
   });
 
-  const hasHistory = sheep.$router.hasHistory();
-
   function onClickLeft() {
-    if (hasHistory) {
-      sheep.$router.back();
-    } else {
-      sheep.$router.go('/pages/index/index');
-    }
+    sheep.$router.back();
     emits('clickLeft');
   }
   function onClickRight() {
@@ -292,10 +289,6 @@
       background: #e5e5e7;
     }
     .sicon-back {
-      font-size: 32rpx;
-      color: #000;
-    }
-    .sicon-home {
       font-size: 32rpx;
       color: #000;
     }

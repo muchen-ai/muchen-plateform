@@ -2,12 +2,13 @@ import request from '@/sheep/request';
 
 const AuthUtil = {
   // 使用手机 + 密码登录
-  login: (data) => {
+  login: (data, authSession) => {
     return request({
       url: '/member/auth/login',
       method: 'POST',
       data,
       custom: {
+        authSession,
         showSuccess: true,
         loadingMsg: '登录中',
         successMsg: '登录成功',
@@ -15,12 +16,13 @@ const AuthUtil = {
     });
   },
   // 使用手机 + 验证码登录
-  smsLogin: (data) => {
+  smsLogin: (data, authSession) => {
     return request({
       url: '/member/auth/sms-login',
       method: 'POST',
       data,
       custom: {
+        authSession,
         showSuccess: true,
         loadingMsg: '登录中',
         successMsg: '登录成功',
@@ -65,7 +67,7 @@ const AuthUtil = {
     });
   },
   // 社交授权的跳转
-  socialAuthRedirect: (type, redirectUri) => {
+  socialAuthRedirect: (type, redirectUri, authSession) => {
     return request({
       url: '/member/auth/social-auth-redirect',
       method: 'GET',
@@ -74,13 +76,14 @@ const AuthUtil = {
         redirectUri,
       },
       custom: {
+        authSession,
         showSuccess: true,
         loadingMsg: '登录中',
       },
     });
   },
   // 社交快捷登录
-  socialLogin: (type, code, state) => {
+  socialLogin: (type, code, state, authSession) => {
     return request({
       url: '/member/auth/social-login',
       method: 'POST',
@@ -90,13 +93,14 @@ const AuthUtil = {
         state,
       },
       custom: {
+        authSession,
         showSuccess: true,
         loadingMsg: '登录中',
       },
     });
   },
   // 微信小程序的一键登录
-  weixinMiniAppLogin: (phoneCode, loginCode, state) => {
+  weixinMiniAppLogin: (phoneCode, loginCode, state, authSession) => {
     return request({
       url: '/member/auth/weixin-mini-app-login',
       method: 'POST',
@@ -106,6 +110,7 @@ const AuthUtil = {
         state,
       },
       custom: {
+        authSession,
         showSuccess: true,
         loadingMsg: '登录中',
         successMsg: '登录成功',

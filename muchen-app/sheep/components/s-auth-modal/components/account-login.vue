@@ -21,8 +21,8 @@
       labelWidth="140"
       labelAlign="center"
     >
-      <uni-forms-item name="mobile" label="账号">
-        <uni-easyinput placeholder="请输入账号" v-model="state.model.mobile" :inputBorder="false">
+      <uni-forms-item name="mobile" label="手机号">
+        <uni-easyinput type="number" placeholder="请输入手机号" v-model="state.model.mobile" :inputBorder="false">
           <template v-slot:right>
             <button class="ss-reset-button forgot-btn" @tap="showAuthModal('resetPassword')">
               忘记密码
@@ -37,26 +37,29 @@
           placeholder="请输入密码"
           v-model="state.model.password"
           :inputBorder="false"
-        >
-          <template v-slot:right>
-            <button class="ss-reset-button login-btn-start" @tap="accountLoginSubmit">登录</button>
-          </template>
-        </uni-easyinput>
+        />
       </uni-forms-item>
     </uni-forms>
+    <button
+      class="ss-reset-button login-btn-start login-submit"
+      :loading="modalStore.authSubmitting"
+      :disabled="modalStore.authSubmitting"
+      @tap="submitLogin(accountLoginSubmit)"
+    >登录</button>
   </view>
 </template>
 
 <script setup>
   import { ref, reactive, unref } from 'vue';
   import sheep from '@/sheep';
-  import { mobile, password } from '@/sheep/validate/form';
-  import { showAuthModal, closeAuthModal } from '@/sheep/hooks/useModal';
+  import { mobile } from '@/sheep/validate/form';
+  import { isCurrentAuthSession, submitLogin, showAuthModal } from '@/sheep/hooks/useModal';
   import AuthUtil from '@/sheep/api/member/auth';
 
   const accountLoginRef = ref(null);
 
-  const emits = defineEmits(['onConfirm']);
+  const modalStore = sheep.$store('modal');
+  const emits = defineEmits(['onConfirm', 'success']);
 
   const props = defineProps({
     agreeStatus: {
@@ -73,36 +76,35 @@
     },
     rules: {
       mobile,
-      password,
+      password: {
+        rules: [
+          { required: true, errorMessage: '请输入密码' },
+          { minLength: 4, maxLength: 16, errorMessage: '密码长度为 4–16 位' },
+        ],
+      },
     },
   });
 
   // 账号登录
-  async function accountLoginSubmit() {
+  async function accountLoginSubmit(session) {
     // 表单验证
     const validate = await unref(accountLoginRef)
       .validate()
       .catch((error) => {
         console.log('error: ', error);
       });
-    if (!validate) return;
+    if (!validate || !isCurrentAuthSession(session)) return;
 
     // 检查协议状态
     if (props.agreeStatus !== true) {
       emits('onConfirm', true);
-      if (props.agreeStatus === false) {
-        sheep.$helper.toast('您已拒绝协议，无法继续登录');
-      } else {
-        sheep.$helper.toast('请选择是否同意协议');
-      }
+      sheep.$helper.toast('请先同意用户协议和隐私协议');
       return;
     }
 
     // 提交数据
-    const { code, data } = await AuthUtil.login(state.model);
-    if (code === 0) {
-      closeAuthModal();
-    }
+    const result = await AuthUtil.login(state.model, session);
+    if (result?.code === 0 && isCurrentAuthSession(session)) emits('success');
   }
 </script>
 

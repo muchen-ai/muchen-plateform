@@ -3,7 +3,7 @@
   <view v-if="template">
     <s-layout
       title="首页"
-      navbar="custom"
+      :navbar="Object.keys(template.navigationBar || {}).length ? 'custom' : 'normal'"
       tabbar="/pages/index/index"
       :bgStyle="template.page"
       :navbarStyle="template.navigationBar"
@@ -25,11 +25,6 @@
   import { onLoad, onShow, onPageScroll, onPullDownRefresh } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import $share from '@/sheep/platform/share';
-  // 隐藏原生tabBar
-  uni.hideTabBar({
-    fail: () => {},
-  });
-
   const template = computed(() => sheep.$store('app').template?.home);
   onLoad((options) => {
     // #ifdef MP

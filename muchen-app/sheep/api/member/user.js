@@ -20,8 +20,7 @@ const UserApi = {
       data,
       custom: {
         auth: true,
-        showSuccess: true,
-        successMsg: '更新成功'
+        loadingMsg: '保存中',
       },
     });
   },

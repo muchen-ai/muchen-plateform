@@ -3,12 +3,14 @@
   "name": "muchen-app",
   "displayName": "沐辰应用",
   "version": "2026.04",
+  "packageManager": "pnpm@9.15.9",
   "description": "沐辰应用通用小程序基础底座，首版支持 H5 和微信小程序。",
   "scripts": {
     "dev:h5": "UNI_INPUT_DIR=$PWD uni -p h5",
     "build:h5": "UNI_INPUT_DIR=$PWD uni build -p h5",
     "dev:mp-weixin": "UNI_INPUT_DIR=$PWD uni -p mp-weixin",
     "build:mp-weixin": "UNI_INPUT_DIR=$PWD uni build -p mp-weixin",
+    "test:member": "playwright test",
     "prettier": "prettier --write \"{pages,sheep}/**/*.{js,json,tsx,css,less,scss,vue,html,md}\""
   },
   "repository": "",
@@ -111,6 +113,7 @@
     "@dcloudio/uni-mp-weixin": "3.0.0-5000720260410001",
     "@dcloudio/uni-nvue-styler": "3.0.0-5000720260410001",
     "@dcloudio/vite-plugin-uni": "3.0.0-5000720260410001",
+    "@playwright/test": "1.65.1",
     "prettier": "^2.8.7",
     "sass": "^1.100.0",
     "vite": "5.2.8"

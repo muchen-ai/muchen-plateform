@@ -2,6 +2,7 @@ import AuthUtil from '@/sheep/api/member/auth';
 import SocialApi from '@/sheep/api/member/social';
 import UserApi from '@/sheep/api/member/user';
 import sheep from '@/sheep';
+import { isCurrentAuthSession } from '@/sheep/hooks/useModal';
 
 const socialType = 34; // 社交类型 - 微信小程序
 
@@ -13,48 +14,32 @@ function load() {
   getSubscribeTemplate();
 }
 
-// 微信小程序静默授权登陆
-const login = async () => {
-  return new Promise(async (resolve, reject) => {
-    // 1. 获得微信 code
-    const codeResult = await uni.login();
-    if (codeResult.errMsg !== 'login:ok') {
-      return resolve(false);
-    }
+async function getLoginCode(session) {
+  const result = await uni.login().catch(() => null);
+  if (!isCurrentAuthSession(session)) return;
+  if (result?.errMsg === 'login:ok') return result.code;
+  sheep.$helper.toast('未能取得微信登录凭证，请重试');
+}
 
-    // 2. 社交登录
-    const loginResult = await AuthUtil.socialLogin(socialType, codeResult.code, 'default');
-    if (loginResult.code === 0) {
-      setOpenid(loginResult.data.openid);
-      return resolve(true);
-    } else {
-      return resolve(false);
-    }
-  });
+function acceptLogin(result) {
+  if (result?.code !== 0) return false;
+  setOpenid(result.data.openid);
+  return true;
+}
+
+// 微信小程序静默授权登陆
+const login = async (session) => {
+  const code = await getLoginCode(session);
+  if (!code) return false;
+  return acceptLogin(await AuthUtil.socialLogin(socialType, code, 'default', session));
 };
 
 // 微信小程序手机号授权登陆
-const mobileLogin = async (e) => {
-  return new Promise(async (resolve, reject) => {
-    if (e.errMsg !== 'getPhoneNumber:ok') {
-      return resolve(false);
-    }
-
-    // 1. 获得微信 code
-    const codeResult = await uni.login();
-    if (codeResult.errMsg !== 'login:ok') {
-      return resolve(false);
-    }
-
-    // 2. 一键登录
-    const loginResult = await AuthUtil.weixinMiniAppLogin(e.code, codeResult.code, 'default');
-    if (loginResult.code === 0) {
-      setOpenid(loginResult.data.openid);
-      return resolve(true);
-    } else {
-      return resolve(false);
-    }
-  });
+const mobileLogin = async (e, session) => {
+  if (e.errMsg !== 'getPhoneNumber:ok') return false;
+  const code = await getLoginCode(session);
+  if (!code) return false;
+  return acceptLogin(await AuthUtil.weixinMiniAppLogin(e.code, code, 'default', session));
 };
 
 // 微信小程序绑定
@@ -228,6 +213,7 @@ function requestMerchantTransfer(mchId, packageInfo, successCallback, failCallba
 
 export default {
   load,
+  startLogin: login,
   login,
   bind,
   unbind,

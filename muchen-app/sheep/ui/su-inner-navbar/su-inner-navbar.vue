@@ -148,11 +148,7 @@
   });
 
   function onClickLeft() {
-    if (hasHistory) {
-      sheep.$router.back();
-    } else {
-      sheep.$router.go('/pages/index/index');
-    }
+    sheep.$router.back();
     emits('clickLeft');
   }
   function onClickRight() {

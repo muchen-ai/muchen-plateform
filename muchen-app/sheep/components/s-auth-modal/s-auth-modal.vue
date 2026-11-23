@@ -1,105 +1,91 @@
 <template>
-  <!-- 规格弹窗 -->
-  <su-popup :show="authType !== ''" round="10" :showClose="true" @close="closeAuthModal">
+  <su-popup :show="authType !== ''" round="10" @close="authType && closeAuthModal()">
     <view class="login-wrap">
-      <!-- 1. 账号密码登录 accountLogin -->
-      <account-login
-        v-if="authType === 'accountLogin'"
-        :agreeStatus="state.protocol"
-        @onConfirm="onConfirm"
-      />
+      <button class="ss-reset-button cancel-auth" @tap="closeAuthModal">取消</button>
+      <view v-if="readingProtocol" class="protocol-reader">
+        <view class="head-box"><text class="head-title">{{ readingProtocol }}</text></view>
+        <scroll-view scroll-y class="protocol-body">{{ loginAgreements[readingProtocol] }}</scroll-view>
+        <button @tap="readingProtocol = ''">返回登录</button>
+      </view>
+      <view v-show="!readingProtocol">
+        <!-- 1. 账号密码登录 accountLogin -->
+        <account-login
+          v-if="authType === 'accountLogin'"
+          :agreeStatus="state.protocol"
+          @onConfirm="onConfirm"
+          @success="finishLogin"
+        />
 
-      <!-- 2. 短信登录  smsLogin -->
-      <sms-login
-        v-if="authType === 'smsLogin'"
-        :agreeStatus="state.protocol"
-        @onConfirm="onConfirm"
-      />
+        <!-- 2. 短信登录  smsLogin -->
+        <sms-login
+          v-if="authType === 'smsLogin'"
+          :agreeStatus="state.protocol"
+          @onConfirm="onConfirm"
+          @success="finishLogin"
+        />
 
-      <!-- 3. 忘记密码 resetPassword-->
-      <reset-password v-if="authType === 'resetPassword'" />
+        <!-- 3. 忘记密码 resetPassword-->
+        <reset-password v-if="authType === 'resetPassword'" />
 
-      <!-- 4. 绑定手机号 changeMobile -->
-      <change-mobile v-if="authType === 'changeMobile'" />
+        <!-- 4. 绑定手机号 changeMobile -->
+        <change-mobile v-if="authType === 'changeMobile'" />
 
-      <!-- 5. 修改密码 changePassword-->
-      <changePassword v-if="authType === 'changePassword'" />
+        <!-- 5. 修改密码 changePassword-->
+        <changePassword v-if="authType === 'changePassword'" />
 
-      <!-- 6. 微信小程序授权 -->
-      <mp-authorization v-if="authType === 'mpAuthorization'" />
+        <!-- 6. 微信小程序授权 -->
+        <mp-authorization v-if="authType === 'mpAuthorization'" />
 
-      <!-- 7. 第三方登录 -->
-      <view
-        v-if="['accountLogin', 'smsLogin'].includes(authType)"
-        class="auto-login-box ss-flex ss-flex-col ss-row-center ss-col-center"
-      >
-        <!-- 7.1 微信小程序的快捷登录 -->
-        <view v-if="sheep.$platform.name === 'WechatMiniProgram'" class="ss-flex register-box">
-          <view class="register-title">还没有账号?</view>
+        <!-- 7. 第三方登录 -->
+        <view
+          v-if="['accountLogin', 'smsLogin'].includes(authType)"
+          class="auto-login-box ss-flex ss-flex-col ss-row-center ss-col-center"
+        >
+          <!-- 7.1 微信小程序的快捷登录 -->
+          <view v-if="sheep.$platform.name === 'WechatMiniProgram'" class="ss-flex register-box">
+            <view class="register-title">还没有账号?</view>
+            <button
+              class="ss-reset-button login-btn"
+              :key="modalStore.authSession"
+              :data-session="modalStore.authSession"
+              :disabled="modalStore.authSubmitting"
+              :open-type="state.protocol === true ? 'getPhoneNumber' : ''"
+              @tap="state.protocol !== true && requireAgreement()"
+              @getphonenumber="getPhoneNumber"
+            >
+              快捷登录
+            </button>
+            <view class="circle" />
+          </view>
+
+          <!-- 7.2 微信的公众号、App、小程序的登录，基于 openid + code -->
           <button
-            class="ss-reset-button login-btn"
-            open-type="getPhoneNumber"
-            @getphonenumber="getPhoneNumber"
+            v-if="['WechatOfficialAccount', 'WechatMiniProgram'].includes(sheep.$platform.name)"
+            @tap="requireAgreement() && submitLogin(wechatLogin)"
+            :disabled="modalStore.authSubmitting"
+            class="ss-reset-button auto-login-btn"
           >
-            快捷登录
+            <text class="auto-login-text">微信</text>
           </button>
-          <view class="circle" />
+
         </view>
 
-        <!-- 7.2 微信的公众号、App、小程序的登录，基于 openid + code -->
-        <button
-          v-if="['WechatOfficialAccount', 'WechatMiniProgram'].includes(sheep.$platform.name)"
-          @tap="thirdLogin('wechat')"
-          class="ss-reset-button auto-login-btn"
+        <!-- 用户协议的勾选 -->
+        <view
+          v-if="['accountLogin', 'smsLogin'].includes(authType)"
+          class="agreement-box ss-flex ss-flex-col ss-col-center"
+          :class="{ shake: currentProtocol }"
         >
-          <text class="auto-login-text">微信</text>
-        </button>
-
-      </view>
-
-      <!-- 用户协议的勾选 -->
-      <view
-        v-if="['accountLogin', 'smsLogin'].includes(authType)"
-        class="agreement-box ss-flex ss-flex-col ss-col-center"
-        :class="{ shake: currentProtocol }"
-      >
-        <view class="agreement-title ss-m-b-20">请选择是否同意以下协议(请联网查看)：</view>
-        
-        <view class="agreement-options-container">
-          <!-- 同意选项 -->
-          <view class="agreement-option ss-m-b-20">
-            <view class="radio ss-flex ss-col-center" @tap="onAgree">
-              <radio
-                :checked="state.protocol === true"
-                color="var(--ui-BG-Main)"
-                style="transform: scale(0.8)"
-                @tap.stop="onAgree"
-              />
-              <view class="agreement-text ss-flex ss-col-center ss-m-l-8">
-                我已阅读并同意遵守
-                <view class="tcp-text" @tap.stop="onProtocol('用户协议')"> 《用户协议》 </view>
-                <view class="agreement-text">与</view>
-                <view class="tcp-text" @tap.stop="onProtocol('隐私协议')"> 《隐私协议》 </view>
-              </view>
-            </view>
-          </view>
-          
-          <!-- 拒绝选项 -->
-          <view class="agreement-option">
-            <view class="radio ss-flex ss-col-center" @tap="onRefuse">
-              <radio
-                :checked="state.protocol === false"
-                color="#ff4d4f"
-                style="transform: scale(0.8)"
-                @tap.stop="onRefuse"
-              />
-              <view class="agreement-text ss-flex ss-col-center ss-m-l-8">
-                我拒绝遵守
-                <view class="tcp-text" @tap.stop="onProtocol('用户协议')"> 《用户协议》 </view>
-                <view class="agreement-text">与</view>
-                <view class="tcp-text" @tap.stop="onProtocol('隐私协议')"> 《隐私协议》 </view>
-              </view>
-            </view>
+          <view class="agreement-text ss-flex ss-col-center">
+            <checkbox-group @change="state.protocol = $event.detail.value.includes('agree')">
+              <label class="ss-flex ss-col-center">
+                <checkbox value="agree" :checked="state.protocol === true" color="#1677ff" />
+                <text>我已阅读并同意</text>
+              </label>
+            </checkbox-group>
+            <text class="tcp-text" @tap="onProtocol('用户协议')">《用户协议》</text>
+            <text>和</text>
+            <text class="tcp-text" @tap="onProtocol('隐私协议')">《隐私协议》</text>
           </view>
         </view>
       </view>
@@ -109,41 +95,46 @@
 </template>
 
 <script setup>
-  import { computed, reactive, ref } from 'vue';
+  import { computed, reactive, ref, watch } from 'vue';
   import sheep from '@/sheep';
+  import { loginAgreements } from '@/sheep/config';
   import accountLogin from './components/account-login.vue';
   import smsLogin from './components/sms-login.vue';
   import resetPassword from './components/reset-password.vue';
   import changeMobile from './components/change-mobile.vue';
   import changePassword from './components/change-password.vue';
   import mpAuthorization from './components/mp-authorization.vue';
-  import { closeAuthModal, showAuthModal } from '@/sheep/hooks/useModal';
+  import { closeAuthModal, isCurrentAuthSession, showAuthModal, submitLogin } from '@/sheep/hooks/useModal';
 
   const modalStore = sheep.$store('modal');
-  // 授权弹窗类型
-  const authType = computed(() => modalStore.auth);
+  const props = defineProps({ ownerPage: String });
+  const page = props.ownerPage || getCurrentPages().slice(-1)[0]?.route || '';
+  const authType = computed(() => modalStore.authPage === page ? modalStore.auth : '');
 
   const state = reactive({
     protocol: null, // null表示未选择，true表示同意，false表示拒绝
   });
 
   const currentProtocol = ref(false);
-
-  // 同意协议
-  function onAgree() {
-    state.protocol = true;
-  }
-  
-  // 拒绝协议
-  function onRefuse() {
-    state.protocol = false;
-  }
+  const readingProtocol = ref('');
+  watch(authType, (type) => {
+    if (!type) {
+      state.protocol = null;
+      readingProtocol.value = '';
+    }
+  });
 
   // 查看协议
   function onProtocol(title) {
-    closeAuthModal();
-    sheep.$router.go('/pages/public/richtext', {
+    if (loginAgreements[title]) {
+      readingProtocol.value = title;
+      return;
+    }
+    uni.showModal({
       title,
+      content: '当前应用尚未提供协议正文。',
+      showCancel: false,
+      confirmText: '返回登录',
     });
   }
 
@@ -155,52 +146,75 @@
     }, 1000);
   }
 
-  // 第三方授权登陆（微信小程序、Apple）
-  const thirdLogin = async (provider) => {
+  function requireAgreement() {
     if (state.protocol !== true) {
-      currentProtocol.value = true;
-      setTimeout(() => {
-        currentProtocol.value = false;
-      }, 1000);
-      
-      if (state.protocol === false) {
-        sheep.$helper.toast('您已拒绝协议，无法继续登录');
-      } else {
-        sheep.$helper.toast('请选择是否同意协议');
-      }
-      return;
+      onConfirm(true);
+      sheep.$helper.toast('请先同意用户协议和隐私协议');
+      return false;
     }
-    const loginRes = await sheep.$platform.useProvider(provider).login();
-    if (loginRes) {
-      const userInfo = await sheep.$store('user').getInfo();
-      closeAuthModal();
-      // 如果用户已经有头像和昵称，不需要再次授权
-      if (userInfo.avatar && userInfo.nickname) {
+    return true;
+  }
+
+  function finishLogin() {
+    const destination = modalStore.authDestination;
+    closeAuthModal();
+    if (destination) {
+      sheep.$router.go(destination.url, {}, { redirect: destination.redirect });
+    }
+  }
+
+  async function wechatLogin(session, phone) {
+    const provider = sheep.$platform.useProvider('wechat');
+    const loggedIn = phone
+      ? await provider.mobileLogin(phone, session)
+      : await provider.startLogin(session);
+    if (!loggedIn || !isCurrentAuthSession(session)) return;
+
+    // #ifdef MP-WEIXIN
+    if (!phone && !modalStore.authDestination) {
+      const profile = await sheep.$store('user').getInfo().catch(() => null);
+      if (!isCurrentAuthSession(session)) return;
+      if (profile && (!profile.avatar || !profile.nickname)) {
+        showAuthModal('mpAuthorization');
         return;
       }
-
-      // 触发小程序授权信息弹框
-      // #ifdef MP-WEIXIN
-      showAuthModal('mpAuthorization');
-      // #endif
     }
-  };
+    // #endif
+    finishLogin();
+  }
 
-  // 微信小程序的“手机号快速验证”：https://developers.weixin.qq.com/miniprogram/dev/framework/open-ability/getPhoneNumber.html
-  const getPhoneNumber = async (e) => {
+  function getPhoneNumber(e) {
+    if (!isCurrentAuthSession(Number(e.currentTarget.dataset.session)) || !requireAgreement()) return;
     if (e.detail.errMsg !== 'getPhoneNumber:ok') {
       sheep.$helper.toast('快捷登录失败');
       return;
     }
-    let result = await sheep.$platform.useProvider().mobileLogin(e.detail);
-    if (result) {
-      closeAuthModal();
-    }
-  };
+    return submitLogin((session) => wechatLogin(session, e.detail));
+  }
 </script>
 
 <style lang="scss" scoped>
   @import './index.scss';
+
+  .login-wrap {
+    position: relative;
+  }
+
+  .cancel-auth {
+    position: absolute;
+    top: 20rpx;
+    right: 16rpx;
+    min-width: 88rpx;
+    min-height: 88rpx;
+    font-size: 28rpx;
+    color: #475467;
+  }
+
+  .protocol-body {
+    max-height: 50vh;
+    margin: 24rpx 0;
+    white-space: pre-wrap;
+  }
 
   .shake {
     animation: shake 0.05s linear 4 alternate;
@@ -236,7 +250,7 @@
       font-weight: 400;
     }
     .login-btn {
-      color: var(--ui-BG-Main);
+      color: var(--login-accent);
       font-size: 30rpx;
       font-weight: 500;
     }
@@ -247,7 +261,7 @@
       width: 8rpx;
       height: 8rpx;
       border-radius: 8rpx;
-      background: var(--ui-BG-Main);
+      background: var(--login-accent);
     }
   }
   .safe-box {
@@ -256,7 +270,7 @@
   }
 
   .tcp-text {
-    color: var(--ui-BG-Main);
+    color: var(--login-accent);
   }
 
   .agreement-text {
@@ -266,25 +280,7 @@
   .auto-login-text {
     font-size: 28rpx;
     font-weight: 600;
-    color: var(--ui-BG-Main);
+    color: var(--login-accent);
   }
   
-  .agreement-title {
-    font-size: 28rpx;
-    color: $dark-9;
-    text-align: left;
-    width: 100%;
-    padding-left: 60rpx;
-  }
-  
-  .agreement-options-container {
-    width: 100%;
-    padding-left: 100rpx;
-  }
-  
-  .agreement-option {
-    width: 100%;
-    display: flex;
-    justify-content: flex-start;
-  }
 </style>

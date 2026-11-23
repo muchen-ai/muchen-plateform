@@ -3,6 +3,10 @@ import { defineStore } from 'pinia';
 const modal = defineStore('modal', {
   state: () => ({
     auth: '', // 授权弹框 accountLogin|smsLogin|resetPassword|changeMobile|changePassword|changeUsername
+    authPage: '',
+    authDestination: null,
+    authSession: 0,
+    authSubmitting: false,
     share: false, // 分享弹框
     menu: false, // 快捷菜单弹框
     advHistory: [], // 广告弹框记录

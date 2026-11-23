@@ -3,11 +3,6 @@
   import { MuchenInit } from './sheep';
 
   onLaunch(() => {
-    // 隐藏原生导航栏 使用自定义底部导航
-    uni.hideTabBar({
-      fail: () => {},
-    });
-
     // 加载 muchen 底层依赖
     MuchenInit();
   });

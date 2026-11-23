@@ -31,11 +31,10 @@
           <template v-slot:right>
             <button
               class="ss-reset-button code-btn code-btn-start"
-              :disabled="state.isMobileEnd || props.agreeStatus === false"
-              :class="{ 'code-btn-end': state.isMobileEnd || props.agreeStatus === false }"
+              :disabled="sending || smsCodeText !== '获取验证码'"
               @tap="checkAgreementAndGetSmsCode"
             >
-              {{ getSmsTimer('smsLogin') }}
+              {{ sending ? '发送中' : smsCodeText }}
             </button>
           </template>
         </uni-easyinput>
@@ -47,27 +46,32 @@
           v-model="state.model.code"
           :inputBorder="false"
           type="number"
-          maxlength="4"
-        >
-          <template v-slot:right>
-            <button class="ss-reset-button login-btn-start" @tap="smsLoginSubmit"> 登录 </button>
-          </template>
-        </uni-easyinput>
+          maxlength="6"
+        />
       </uni-forms-item>
     </uni-forms>
+    <button
+      class="ss-reset-button login-btn-start login-submit"
+      :loading="modalStore.authSubmitting"
+      :disabled="modalStore.authSubmitting"
+      @tap="submitLogin(smsLoginSubmit)"
+    >登录</button>
   </view>
 </template>
 
 <script setup>
-  import { ref, reactive, unref } from 'vue';
+  import { computed, ref, reactive, unref } from 'vue';
   import sheep from '@/sheep';
-  import { code, mobile } from '@/sheep/validate/form';
-  import { showAuthModal, closeAuthModal, getSmsCode, getSmsTimer } from '@/sheep/hooks/useModal';
+  import { mobile } from '@/sheep/validate/form';
+  import { isCurrentAuthSession, submitLogin, showAuthModal, getSmsCode, getSmsTimer } from '@/sheep/hooks/useModal';
   import AuthUtil from '@/sheep/api/member/auth';
 
   const smsLoginRef = ref(null);
 
-  const emits = defineEmits(['onConfirm']);
+  const modalStore = sheep.$store('modal');
+  const sending = ref(false);
+  const smsCodeText = computed(() => getSmsTimer('smsLogin'));
+  const emits = defineEmits(['onConfirm', 'success']);
 
   const props = defineProps({
     agreeStatus: {
@@ -78,58 +82,58 @@
 
   // 数据
   const state = reactive({
-    isMobileEnd: false, // 手机号输入完毕
-    codeText: '获取验证码',
     model: {
       mobile: '', // 手机号
       code: '', // 验证码
     },
     rules: {
-      code,
+      code: {
+        rules: [
+          { required: true, errorMessage: '请输入验证码' },
+          { pattern: '^[0-9]{4,6}$', errorMessage: '请输入 4–6 位数字验证码' },
+        ],
+      },
       mobile,
     },
   });
 
   // 检查协议并获取验证码
-  function checkAgreementAndGetSmsCode() {
+  async function checkAgreementAndGetSmsCode() {
     if (props.agreeStatus !== true) {
       emits('onConfirm', true);
-      if (props.agreeStatus === false) {
-        sheep.$helper.toast('您已拒绝协议，无法发送验证码');
-      } else {
-        sheep.$helper.toast('请选择是否同意协议');
-      }
+      sheep.$helper.toast('请先同意用户协议和隐私协议');
       return;
     }
-    getSmsCode('smsLogin', state.model.mobile);
+    const valid = await smsLoginRef.value.validateField('mobile').catch(() => false);
+    if (!valid || sending.value) return;
+    sending.value = true;
+    try {
+      await getSmsCode('smsLogin', state.model.mobile);
+    } finally {
+      sending.value = false;
+    }
   }
 
   // 短信登录
-  async function smsLoginSubmit() {
+  async function smsLoginSubmit(session) {
     // 参数校验
     const validate = await unref(smsLoginRef)
       .validate()
       .catch((error) => {
         console.log('error: ', error);
       });
-    if (!validate) {
+    if (!validate || !isCurrentAuthSession(session)) {
       return;
     }
     // 检查协议状态
     if (props.agreeStatus !== true) {
       emits('onConfirm', true);
-      if (props.agreeStatus === false) {
-        sheep.$helper.toast('您已拒绝协议，无法继续登录');
-      } else {
-        sheep.$helper.toast('请选择是否同意协议');
-      }
+      sheep.$helper.toast('请先同意用户协议和隐私协议');
       return;
     }
     // 提交数据
-    const { code } = await AuthUtil.smsLogin(state.model);
-    if (code === 0) {
-      closeAuthModal();
-    }
+    const result = await AuthUtil.smsLogin(state.model, session);
+    if (result?.code === 0 && isCurrentAuthSession(session)) emits('success');
   }
 </script>
 

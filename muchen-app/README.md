@@ -34,7 +34,7 @@ MUCHEN_UPLOAD_TYPE=server
 http://127.0.0.1:48080/app-api
 ```
 
-注意：`.env` 中的正式环境和体验环境地址仍是占位示例，上线前必须替换 `MUCHEN_BASE_URL`、`MUCHEN_TRIAL_BASE_URL`、`MUCHEN_STATIC_URL`。
+模板默认连接本机后端。微信真机和发布构建需要将 `MUCHEN_BASE_URL`、`MUCHEN_TRIAL_BASE_URL` 指向该项目的服务域名，同时配置项目的静态资源地址。
 
 ## H5
 
@@ -148,3 +148,18 @@ pnpm build:mp-weixin
 - 微信构建产物包含 `app.json`、`app.js`、`app.wxss`、`project.config.json`。
 
 构建时 Sass 会输出旧 `@import` 语法弃用警告，不影响当前产物；后续升级 DCloud/uni-app 生态时再统一处理。
+
+### 会员昵称流程
+
+从「我的」点「登录」，完成后会继续进入「个人资料」。保存昵称后重新读取会员信息，返回「我的」即可看到新昵称。
+
+- 新增受保护的业务页面时，在 `pages.json` 设置 `meta.auth`，入口直接调用 `sheep.$router.go(目标路径)`。登录弹窗负责记住目标，取消留在原页。
+- 首页和「我的」在 `pages.json` 注册为根栏目。公共布局负责标题栏和装修底栏，普通详情页使用页面栈返回。
+- 昵称仅向基础资料接口提交 `nickname`。手机号在此页只读，更换手机号由独立验证接口处理。项目上线前，在 `sheep/config/index.js` 的 `loginAgreements` 中填入实际协议正文。
+
+在已安装 Chrome 的机器上运行浏览器回归。测试会启动本地预览并模拟会员接口，覆盖取消登录、连续切换栏目、登录续接、保存失败重试和成功回显。
+
+```bash
+pnpm build:h5
+pnpm test:member
+```

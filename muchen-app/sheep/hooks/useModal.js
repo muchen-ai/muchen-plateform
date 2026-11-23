@@ -6,29 +6,54 @@ import test from '@/sheep/helper/test.js';
 import AuthUtil from '@/sheep/api/member/auth';
 
 // 打开授权弹框
-export function showAuthModal(type = 'smsLogin') {
+export function showAuthModal(type = 'smsLogin', destination, page = getCurrentPages().slice(-1)[0]?.route || '') {
   const modal = $store('modal');
-  // #ifdef H5
-  closeAuthModal();
-  setTimeout(() => {
-    modal.$patch((state) => {
-      state.auth = type;
-    });
-  }, 200);
-  // #endif
+  if (destination || modal.authPage !== page) {
+    modal.authDestination = destination || null;
+  }
+  modal.authSession++;
+  modal.authSubmitting = false;
+  modal.authPage = page;
+  modal.auth = type;
+}
 
-  // #ifndef H5
-  modal.$patch((state) => {
-    state.auth = type;
+// 冷启动 switchTab 成功时，目标页面可能仍在挂载。
+export function openAccountLogin(destination) {
+  const page = 'pages/index/user';
+  uni.switchTab({
+    url: '/' + page,
+    success: () => {
+      if (!$store('user').isLogin) showAuthModal('smsLogin', destination, page);
+    },
   });
-  // #endif
 }
 
 // 关闭授权弹框
 export function closeAuthModal() {
-  $store('modal').$patch((state) => {
-    state.auth = '';
+  const modal = $store('modal');
+  modal.$patch({
+    auth: '',
+    authPage: '',
+    authDestination: null,
+    authSubmitting: false,
+    authSession: modal.authSession + 1,
   });
+}
+
+export function isCurrentAuthSession(session) {
+  return session === undefined || $store('modal').authSession === session;
+}
+
+export async function submitLogin(action) {
+  const modal = $store('modal');
+  if (!modal.auth || modal.authSubmitting) return;
+  const session = modal.authSession;
+  modal.authSubmitting = true;
+  try {
+    await action(session);
+  } finally {
+    if (isCurrentAuthSession(session)) modal.authSubmitting = false;
+  }
 }
 
 // 打开分享弹框
@@ -96,8 +121,8 @@ export function getSmsCode(event, mobile) {
       scene = 1;
       break;
   }
-  AuthUtil.sendSmsCode(mobile, scene).then((res) => {
-    if (res.code === 0) {
+  return AuthUtil.sendSmsCode(mobile, scene).then((res) => {
+    if (res?.code === 0) {
       modalStore.$patch((state) => {
         state.lastTimer[event] = dayjs().unix();
       });

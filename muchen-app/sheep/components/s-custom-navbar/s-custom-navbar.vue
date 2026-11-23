@@ -125,11 +125,7 @@
 
   // 左侧按钮：返回上一页或首页
   function onClickLeft() {
-    if (hasHistory) {
-      sheep.$router.back();
-    } else {
-      sheep.$router.go('/pages/index/index');
-    }
+    sheep.$router.back();
   }
 
   // 右侧按钮：打开快捷菜单

@@ -8,6 +8,7 @@
       <su-navbar
         v-if="navbar === 'normal'"
         :title="title"
+        :leftIcon="tabbar ? '' : 'left'"
         statusBar
         :color="color"
         :tools="tools"
@@ -48,7 +49,7 @@
 
     <view class="page-modal">
       <!-- 全局授权弹窗 -->
-      <s-auth-modal />
+      <s-auth-modal :owner-page="typeof tabbar === 'string' ? tabbar.slice(1) : ''" />
       <!-- 全局分享弹窗 -->
       <s-share-modal :shareInfo="shareInfo" />
       <!-- 全局快捷入口 -->

@@ -1,39 +1,60 @@
-<!-- 微信公众号的登录回调页 -->
+<!-- 微信公众号授权回调；普通登录入口回到「我的」复用登录表单。 -->
 <template>
-  <!-- 空登陆页 -->
-  <view />
+  <view class="login-status">
+    <text>{{ message }}</text>
+    <button v-if="failed" @tap="openAccountLogin()">返回我的</button>
+  </view>
 </template>
 
 <script setup>
-  import sheep from '@/sheep';
+  import { ref } from 'vue';
   import { onLoad } from '@dcloudio/uni-app';
+  import sheep from '@/sheep';
+  import { openAccountLogin } from '@/sheep/hooks/useModal';
+
+  const message = ref('正在打开登录…');
+  const failed = ref(false);
 
   onLoad(async (options) => {
     // #ifdef H5
-    // 将 search 参数赋值到 options 中，方便下面解析
     new URLSearchParams(location.search).forEach((value, key) => {
       options[key] = value;
     });
-    // 执行登录 or 绑定，注意需要 await 绑定
-    const event = options.event;
-    const code = options.code;
-    const state = options.state;
-    if (event === 'login') { // 场景一：登录
-      await sheep.$platform.useProvider().login(code, state);
-    } else if (event === 'bind') { // 场景二：绑定
-      await sheep.$platform.useProvider().bind(code, state);
-    }
-
-    // 检测 H5 登录回调
-    let returnUrl = uni.getStorageSync('returnUrl');
-    if (returnUrl) {
-      uni.removeStorage({key:'returnUrl'});
-      location.replace(returnUrl);
-    } else {
-      uni.switchTab({
-        url: '/',
-      });
+    const { event, code, state } = options;
+    if (event === 'login' || event === 'bind') {
+      message.value = '正在处理微信授权…';
+      const returnUrl = sessionStorage.getItem('returnUrl') || uni.getStorageSync('returnUrl');
+      sessionStorage.removeItem('returnUrl');
+      uni.removeStorageSync('returnUrl');
+      try {
+        const provider = sheep.$platform.useProvider();
+        const result = code && provider && await provider[event](code, state);
+        if (result) {
+          if (returnUrl?.startsWith(location.origin + '/')) {
+            location.replace(returnUrl);
+          } else {
+            openAccountLogin();
+          }
+          return;
+        }
+      } catch {
+        // 失败时留在回调页，允许回到「我的」改用手机号登录。
+      }
+      message.value = '微信授权未完成，请返回后重试。';
+      failed.value = true;
+      return;
     }
     // #endif
+    openAccountLogin();
   });
 </script>
+
+<style scoped>
+  .login-status {
+    padding: 64rpx 32rpx;
+    text-align: center;
+  }
+  .login-status button {
+    margin-top: 32rpx;
+  }
+</style>
