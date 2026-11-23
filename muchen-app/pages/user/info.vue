@@ -3,11 +3,15 @@
     <view class="profile-page ss-p-24">
       <view v-if="!userStore.isLogin" class="panel status">
         <text>请重新登录后继续编辑</text>
-        <button class="action" @tap="showAuthModal()">登录</button>
+        <view class="action">
+          <s-primary-button @activate="showAuthModal()">登录</s-primary-button>
+        </view>
       </view>
       <view v-else-if="phase === 'loading' || phase === 'load-error'" class="panel status">
         <text>{{ phase === 'loading' ? '正在读取个人资料…' : '暂时无法读取个人资料' }}</text>
-        <button v-if="phase === 'load-error'" class="action" @tap="loadProfile">重新加载</button>
+        <view v-if="phase === 'load-error'" class="action">
+          <s-primary-button @activate="loadProfile">重新加载</s-primary-button>
+        </view>
       </view>
       <template v-else>
         <view class="panel">
@@ -31,18 +35,15 @@
           </view>
         </view>
         <view v-if="error" role="alert" class="error">{{ error }}</view>
-        <button
-          v-if="phase === 'sync-error'"
-          class="action"
-          @tap="loadProfile"
-        >重新同步</button>
-        <button
-          v-else
-          class="action"
-          :disabled="phase !== 'editing' || nickname.trim() === userStore.userInfo.nickname"
-          :loading="phase === 'saving' || phase === 'syncing'"
-          @tap="saveNickname"
-        >保存</button>
+        <view class="action">
+          <s-primary-button v-if="phase === 'sync-error'" @activate="loadProfile">重新同步</s-primary-button>
+          <s-primary-button
+            v-else
+            :disabled="phase !== 'editing' || nickname.trim() === userStore.userInfo.nickname"
+            :loading="phase === 'saving' || phase === 'syncing'"
+            @activate="saveNickname"
+          >保存</s-primary-button>
+        </view>
       </template>
     </view>
   </s-layout>
@@ -184,15 +185,5 @@
 
   .action {
     margin-top: 32rpx;
-    line-height: 88rpx;
-    border-radius: 12rpx;
-    background: var(--ui-BG-Main, #1677ff);
-    color: #fff;
-    font-size: 30rpx;
-  }
-
-  .action[disabled] {
-    background: var(--ui-BG-3);
-    color: var(--ui-TC-1);
   }
 </style>

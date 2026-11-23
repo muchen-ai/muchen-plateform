@@ -8,43 +8,25 @@ import sys from './sys';
 import { baseUrl, h5Url } from '@/sheep/config';
 
 const DEFAULT_LOGO = '/static/logo.png';
+let latestInit = 0;
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-function createDefaultConfig() {
-  return {
-    name: '沐辰应用',
-    logo: DEFAULT_LOGO,
-    version: '2026.04',
-    cdnUrl: '',
-    share: {
-      methods: ['forward', 'link'],
-      linkAddress: h5Url,
-      title: '沐辰应用',
-      image: DEFAULT_LOGO,
-      desc: '通用小程序开发底座',
-    },
-  };
-}
-
-function createMenuItem(title, subtitle, url) {
-  return {
-    title,
-    subtitle,
-    url,
-    iconUrl: '',
-    titleColor: '#1f2937',
-    subtitleColor: '#6b7280',
-    badge: {
-      show: false,
-      text: '',
-      bgColor: '#ff4d4f',
-      textColor: '#ffffff',
-    },
-  };
-}
+const defaultConfig = {
+  name: '沐辰应用',
+  logo: DEFAULT_LOGO,
+  version: '2026.04',
+  cdnUrl: '',
+  share: {
+    methods: ['forward', 'link'],
+    linkAddress: h5Url,
+    title: '沐辰应用',
+    image: DEFAULT_LOGO,
+    desc: '通用小程序开发底座',
+  },
+};
 
 function createDefaultTemplate() {
   return {
@@ -59,55 +41,7 @@ function createDefaultTemplate() {
         ],
       },
     },
-    home: {
-      page: {
-        backgroundColor: '#f6f7f9',
-      },
-      navigationBar: {},
-      components: [
-        {
-          id: 'TitleBar',
-          property: {
-            title: '沐辰应用',
-            description: '通用小程序开发底座',
-            textAlign: 'left',
-            titleColor: '#111827',
-            titleSize: 20,
-            titleWeight: 600,
-            descriptionColor: '#6b7280',
-            descriptionSize: 13,
-            descriptionWeight: 400,
-            height: 64,
-            marginLeft: 16,
-            bgImgUrl: '',
-            more: {
-              show: false,
-            },
-            style: {
-              bgType: 'color',
-              bgColor: '#ffffff',
-            },
-          },
-        },
-        {
-          id: 'MenuGrid',
-          property: {
-            column: 2,
-            row: 1,
-            border: false,
-            space: 0,
-            list: [
-              createMenuItem('服务入口', 'WebView 示例', '/pages/public/webview?title=服务入口'),
-              createMenuItem('配置示例', '自定义页面', '/pages/index/page'),
-            ],
-            style: {
-              bgType: 'color',
-              bgColor: '#ffffff',
-            },
-          },
-        },
-      ],
-    },
+    home: {},
     user: {
       page: {
         backgroundColor: '#f6f7f9',
@@ -122,8 +56,8 @@ const app = defineStore('app', {
   state: () => ({
     paramsForTabbar: {},
     info: {
-      name: '',
-      logo: '',
+      name: defaultConfig.name,
+      logo: defaultConfig.logo,
       version: '',
       copyright: '',
       copytime: '',
@@ -146,6 +80,7 @@ const app = defineStore('app', {
   }),
   actions: {
     async init(templateId = null) {
+      const currentInit = ++latestInit;
       const networkStatus = await $platform.checkNetwork();
       if (!networkStatus) {
         $router.error('NetworkError');
@@ -155,34 +90,40 @@ const app = defineStore('app', {
         $router.error('EnvError');
       }
 
-      await adaptTemplate(this.template, templateId);
-
-      const defaultConfig = createDefaultConfig();
-      const configResult = await AppConfigApi.getConfig();
-      const data = configResult?.code === 0 && configResult?.data ? configResult.data : defaultConfig;
-
-      this.info = {
-        name: data.name || defaultConfig.name,
-        logo: data.logo || defaultConfig.logo,
-        version: data.version || defaultConfig.version,
-        copyright: '',
-        copytime: '',
-        cdnurl: data.cdnUrl || '',
-        filesystem: '',
-      };
-      this.platform = {
-        share: {
-          methods: data.share?.methods || ['forward', 'link'],
-          linkAddress: data.share?.linkAddress || h5Url,
-          posterInfo: {},
-          forwardInfo: {
-            title: data.share?.title || data.name || defaultConfig.share.title,
-            image: data.share?.image || defaultConfig.share.image,
-            desc: data.share?.desc || defaultConfig.share.desc,
+      const [templateResult, configResult] = await Promise.all([
+        templateId ? AppDecorateApi.getTemplate(templateId) : AppDecorateApi.getUsedTemplate(),
+        AppConfigApi.getConfig(),
+      ]);
+      // 首页预览和应用启动会同时请求模板，只采用最后一次请求的结果。
+      if (currentInit !== latestInit) return;
+      if (templateResult?.code === 0) {
+        adaptTemplate(this.template, templateResult.data || createDefaultTemplate());
+      }
+      if (configResult?.code === 0 || !this.info.version) {
+        const data = configResult?.code === 0 && configResult.data ? configResult.data : defaultConfig;
+        this.info = {
+          name: data.name || defaultConfig.name,
+          logo: data.logo || defaultConfig.logo,
+          version: data.version || defaultConfig.version,
+          copyright: '',
+          copytime: '',
+          cdnurl: data.cdnUrl || '',
+          filesystem: '',
+        };
+        this.platform = {
+          share: {
+            methods: data.share?.methods || ['forward', 'link'],
+            linkAddress: data.share?.linkAddress || h5Url,
+            posterInfo: {},
+            forwardInfo: {
+              title: data.share?.title || data.name || defaultConfig.share.title,
+              image: data.share?.image || defaultConfig.share.image,
+              desc: data.share?.desc || defaultConfig.share.desc,
+            },
           },
-        },
-        bind_mobile: 0,
-      };
+          bind_mobile: 0,
+        };
+      }
 
       const sysStore = sys();
       sysStore.setTheme();
@@ -191,7 +132,7 @@ const app = defineStore('app', {
       if (userStore.isLogin) {
         userStore.loginAfter();
       }
-      return true;
+      return templateResult?.code === 0 && configResult?.code === 0;
     },
     setParamsForTabbar(params = {}) {
       this.paramsForTabbar = params;
@@ -210,10 +151,7 @@ const app = defineStore('app', {
   },
 });
 
-const adaptTemplate = async (appTemplate, templateId) => {
-  const result = templateId ? await AppDecorateApi.getTemplate(templateId) : await AppDecorateApi.getUsedTemplate();
-  const template = result?.code === 0 && result?.data ? result.data : createDefaultTemplate();
-
+const adaptTemplate = (appTemplate, template) => {
   if (template?.basic) {
     appTemplate.basic = clone(template.basic);
   }
@@ -224,7 +162,7 @@ const adaptTemplate = async (appTemplate, templateId) => {
       appTemplate.basic.theme = tabBar?.theme;
     }
   }
-  appTemplate.home = template?.home ? clone(template.home) : appTemplate.home;
+  appTemplate.home = template.home ? clone(template.home) : {};
   appTemplate.user = template?.user ? clone(template.user) : appTemplate.user;
 };
 

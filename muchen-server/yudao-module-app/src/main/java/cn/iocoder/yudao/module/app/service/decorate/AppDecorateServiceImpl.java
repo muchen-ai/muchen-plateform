@@ -65,7 +65,8 @@ public class AppDecorateServiceImpl implements AppDecorateService {
         template.setName("默认首页");
         template.setUsed(true);
         template.setProperty(createProperty());
-        template.setHome(createHome());
+        // 空首页使用客户端内置样板，显式配置的装修组件原样返回。
+        template.setHome(new LinkedHashMap<>());
         template.setUser(createUser());
         return template;
     }
@@ -91,90 +92,12 @@ public class AppDecorateServiceImpl implements AppDecorateService {
         return item;
     }
 
-    private static LinkedHashMap<String, Object> createHome() {
-        LinkedHashMap<String, Object> home = new LinkedHashMap<>();
-        LinkedHashMap<String, Object> page = new LinkedHashMap<>();
-        page.put("backgroundColor", "#f6f7f9");
-        home.put("page", page);
-        home.put("navigationBar", new LinkedHashMap<String, Object>());
-        List<Object> components = new ArrayList<>();
-        components.add(createTitleBlock("沐辰应用", "通用小程序开发底座"));
-        components.add(createMenuGrid());
-        home.put("components", components);
-        return home;
-    }
-
     private static LinkedHashMap<String, Object> createUser() {
         LinkedHashMap<String, Object> user = new LinkedHashMap<>();
         user.put("page", new LinkedHashMap<String, Object>());
         user.put("navigationBar", new LinkedHashMap<String, Object>());
         user.put("components", new ArrayList<Object>());
         return user;
-    }
-
-    private static LinkedHashMap<String, Object> createTitleBlock(String title, String subtitle) {
-        LinkedHashMap<String, Object> component = new LinkedHashMap<>();
-        component.put("id", "TitleBar");
-        LinkedHashMap<String, Object> property = new LinkedHashMap<>();
-        property.put("title", title);
-        property.put("description", subtitle);
-        property.put("textAlign", "left");
-        property.put("titleColor", "#111827");
-        property.put("titleSize", 20);
-        property.put("titleWeight", 600);
-        property.put("descriptionColor", "#6b7280");
-        property.put("descriptionSize", 13);
-        property.put("descriptionWeight", 400);
-        property.put("height", 64);
-        property.put("marginLeft", 16);
-        property.put("bgImgUrl", "");
-        LinkedHashMap<String, Object> more = new LinkedHashMap<>();
-        more.put("show", false);
-        property.put("more", more);
-        property.put("style", createBackgroundStyle());
-        component.put("property", property);
-        return component;
-    }
-
-    private static LinkedHashMap<String, Object> createMenuGrid() {
-        LinkedHashMap<String, Object> component = new LinkedHashMap<>();
-        component.put("id", "MenuGrid");
-        LinkedHashMap<String, Object> property = new LinkedHashMap<>();
-        property.put("column", 2);
-        property.put("row", 1);
-        property.put("border", false);
-        property.put("space", 0);
-        List<Object> list = new ArrayList<>();
-        list.add(createMenuItem("服务入口", "WebView 示例", "/pages/public/webview?title=服务入口"));
-        list.add(createMenuItem("配置示例", "自定义页面", "/pages/index/page"));
-        property.put("list", list);
-        property.put("style", createBackgroundStyle());
-        component.put("property", property);
-        return component;
-    }
-
-    private static LinkedHashMap<String, Object> createMenuItem(String title, String subtitle, String url) {
-        LinkedHashMap<String, Object> item = new LinkedHashMap<>();
-        item.put("title", title);
-        item.put("subtitle", subtitle);
-        item.put("url", url);
-        item.put("iconUrl", "");
-        item.put("titleColor", "#1f2937");
-        item.put("subtitleColor", "#6b7280");
-        LinkedHashMap<String, Object> badge = new LinkedHashMap<>();
-        badge.put("show", false);
-        badge.put("text", "");
-        badge.put("bgColor", "#ff4d4f");
-        badge.put("textColor", "#ffffff");
-        item.put("badge", badge);
-        return item;
-    }
-
-    private static LinkedHashMap<String, Object> createBackgroundStyle() {
-        LinkedHashMap<String, Object> style = new LinkedHashMap<>();
-        style.put("bgType", "color");
-        style.put("bgColor", "#ffffff");
-        return style;
     }
 
     private static AppDecorateTemplateRespVO toRespVO(AppDecorateTemplateDO template) {

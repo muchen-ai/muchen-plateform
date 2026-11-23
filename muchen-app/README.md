@@ -149,6 +149,20 @@ pnpm build:mp-weixin
 
 构建时 Sass 会输出旧 `@import` 语法弃用警告，不影响当前产物；后续升级 DCloud/uni-app 生态时再统一处理。
 
+### 复用首页和「我的」
+
+后台「首页装修」的 `home` 设为 `{}` 时，首页从应用配置读取名称和 Logo，显示个人资料和系统设置入口。已保存的装修会继续按原配置展示，`{ "components": [] }` 表示有意留空。旧项目如需从原示例切换到新版，更新移动端和装修接口，再将 `home` 设为 `{}` 即可。
+
+新增入口可沿用这两页的做法。使用 `.s-root-page` 保持相同页边距，在 `.s-root-list` 中放置菜单行，`icon` 取自项目已有的 `uni-icons`。行组件处理按压和键盘焦点，目的地由页面决定。
+
+```vue
+<view class="s-root-list">
+  <s-menu-row title="个人资料" icon="person" @select="sheep.$router.go('/pages/user/info')" />
+</view>
+```
+
+表单主操作使用 `s-primary-button` 的 `activate` 事件、`disabled` 和 `loading` 属性。主题色、按压反馈和加载时禁止重复提交由组件处理，可参考昵称编辑页。底部栏目沿用装修的文字、颜色和图片，默认「首页」「我的」使用本地图标。
+
 ### 会员昵称流程
 
 从「我的」点「登录」，完成后会继续进入「个人资料」。保存昵称后重新读取会员信息，返回「我的」即可看到新昵称。

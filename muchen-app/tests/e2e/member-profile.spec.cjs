@@ -9,7 +9,12 @@ async function openAccount(page) {
 test('游客取消后留在我的，切换根栏目不累积页面', async ({ page }) => {
   await page.route('**/app-api/**', route => route.fulfill({ json: { code: 0, data: null } }));
   await openAccount(page);
-  await page.getByText('登录', { exact: true }).filter({ visible: true }).click();
+  const login = page.getByRole('button', { name: '登录', exact: true });
+  await page.keyboard.press('Tab');
+  await login.focus();
+  await expect(login).toBeFocused();
+  await expect(login).not.toHaveCSS('outline-style', 'none');
+  await login.press('Enter');
   await expect(page.getByText('账号登录', { exact: true })).toBeVisible();
   await page.getByText('取消', { exact: true }).click();
   await expect(page.getByText('账号登录', { exact: true })).toBeHidden();

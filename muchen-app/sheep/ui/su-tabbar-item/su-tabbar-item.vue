@@ -1,6 +1,16 @@
 <!-- 自定义底部导航项 -->
 <template>
-  <view class="u-tabbar-item" :style="[addStyle(customStyle)]" @click="clickHandler">
+  <view
+    class="u-tabbar-item"
+    role="link"
+    tabindex="0"
+    :aria-label="text"
+    :aria-current="isActive ? 'page' : null"
+    :style="[addStyle(customStyle)]"
+    hover-class="u-tabbar-item--pressed"
+    @click="clickHandler"
+    @keydown.enter.prevent="clickHandler"
+  >
     <view v-if="isCenter" class="tabbar-center-item">
       <image class="center-image" :src="centerImage" mode="aspectFill"></image>
     </view>
@@ -13,12 +23,13 @@
           :customStyle="badgeStyle"
           :isDot="dot"
         >
-          <image
+          <uni-icons
             v-if="icon"
-            :name="icon"
+            :type="isActive ? icon + '-filled' : icon"
             :color="isActive ? parentData.activeColor : parentData.inactiveColor"
-            :size="20"
-          ></image>
+            :size="22"
+            aria-hidden="true"
+          />
           <block v-else>
             <slot v-if="isActive" name="active-icon" />
             <slot v-else name="inactive-icon" />
@@ -83,7 +94,7 @@
       },
       // uView内置图标或者绝对路径的图片
       icon: {
-        icon: String,
+        type: String,
         default: '',
       },
       // 右上角的角标提示信息
@@ -193,7 +204,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background-color: rebeccapurple;
+    background-color: var(--ui-BG);
     transform: scale(1.3) translateY(-6px);
     position: absolute;
     z-index: 2;
@@ -212,11 +223,22 @@
     flex: 1;
     position: relative;
     z-index: 1;
+    min-height: 48px;
+    cursor: pointer;
+
+    &--pressed,
+    &:active {
+      background: var(--ui-BG-2);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--s-accent);
+      outline-offset: -2px;
+    }
 
     &__icon {
       display: flex;
       position: relative;
-      width: 150rpx;
       justify-content: center;
     }
 

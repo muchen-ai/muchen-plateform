@@ -40,12 +40,10 @@
         />
       </uni-forms-item>
     </uni-forms>
-    <button
-      class="ss-reset-button login-btn-start login-submit"
+    <s-primary-button
       :loading="modalStore.authSubmitting"
-      :disabled="modalStore.authSubmitting"
-      @tap="submitLogin(accountLoginSubmit)"
-    >登录</button>
+      @activate="submitLogin(accountLoginSubmit)"
+    >登录</s-primary-button>
   </view>
 </template>
 

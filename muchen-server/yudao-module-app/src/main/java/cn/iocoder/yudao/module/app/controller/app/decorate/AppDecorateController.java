@@ -29,7 +29,12 @@ public class AppDecorateController {
     @Operation(summary = "获取启用中的装修模板")
     @PermitAll
     public CommonResult<AppDecorateTemplateRespVO> getTemplate(@RequestParam(value = "id", required = false) Long id) {
-        return success(appDecorateService.getTemplate(id));
+        AppDecorateTemplateRespVO template = appDecorateService.getTemplate(id);
+        // 未装修时让各版本客户端使用自己的内置首页。
+        if (template.getHome().isEmpty()) {
+            template.setHome(null);
+        }
+        return success(template);
     }
 
 }

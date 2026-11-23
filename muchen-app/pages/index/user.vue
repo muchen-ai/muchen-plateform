@@ -1,34 +1,54 @@
 <template>
-  <s-layout title="我的" tabbar="/pages/index/user" navbar="normal" onShareAppMessage>
-    <view class="user-page ss-p-24">
-      <view class="profile ss-flex ss-col-center ss-row-between">
-        <image class="avatar" :src="avatar" mode="aspectFill" />
-        <view class="identity ss-m-l-20">
-          <view class="nickname">{{ nickname }}</view>
-          <view class="mobile">{{ userStore.isLogin ? (userStore.userInfo.mobile || '未绑定手机号') : '登录后可修改个人资料' }}</view>
+  <s-layout
+    title="我的"
+    tabbar="/pages/index/user"
+    :bgStyle="{ color: 'var(--ui-BG)' }"
+    onShareAppMessage
+  >
+    <view class="s-root-page">
+      <view class="s-root-header">
+        <view class="profile-summary">
+          <view class="identity">
+            <view class="s-root-title nickname" role="heading" aria-level="1">{{ nickname }}</view>
+            <view class="account-detail">{{ accountDetail }}</view>
+          </view>
+          <view class="avatar" aria-hidden="true">
+            <image
+              v-if="avatar && avatar !== failedAvatar"
+              class="avatar-image"
+              :src="avatar"
+              mode="aspectFill"
+              @error="failedAvatar = avatar"
+            />
+            <uni-icons v-else type="person" :size="28" color="var(--ui-TC-1)" />
+          </view>
         </view>
-        <button class="ss-reset-button edit-btn" @tap="goProfile">
-          {{ userStore.isLogin ? '编辑昵称' : '登录' }}
-        </button>
+        <view v-if="!userStore.isLogin" class="login-action">
+          <s-primary-button @activate="goProfile">登录</s-primary-button>
+        </view>
       </view>
-      <view class="menu ss-m-t-24">
-        <button class="ss-reset-button menu-item" @tap="goSetting">
-          设置
-          <text aria-hidden="true" class="cicon-forward" />
-        </button>
+      <view class="s-root-list">
+        <s-menu-row v-if="userStore.isLogin" title="编辑昵称" icon="compose" @select="goProfile" />
+        <s-menu-row title="设置" icon="gear" @select="goSetting" />
       </view>
     </view>
   </s-layout>
 </template>
 
 <script setup>
-  import { computed } from 'vue';
+  import { computed, ref } from 'vue';
   import { onShow, onPullDownRefresh } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
 
   const userStore = sheep.$store('user');
-  const avatar = computed(() => (userStore.isLogin && userStore.userInfo.avatar) || '/static/logo.png');
-  const nickname = computed(() => userStore.isLogin ? (userStore.userInfo.nickname || '会员') : '未登录');
+  const failedAvatar = ref('');
+  const avatar = computed(() => userStore.isLogin && sheep.$url.cdn(userStore.userInfo?.avatar));
+  const nickname = computed(() =>
+    userStore.isLogin ? userStore.userInfo?.nickname?.trim() || '会员' : '未登录',
+  );
+  const accountDetail = computed(() =>
+    userStore.isLogin ? userStore.userInfo?.mobile || '未绑定手机号' : '登录后可编辑昵称',
+  );
 
   const goProfile = () => sheep.$router.go('/pages/user/info');
   const goSetting = () => sheep.$router.go('/pages/public/setting');
@@ -51,19 +71,27 @@
 </script>
 
 <style lang="scss" scoped>
-  .profile,
-  .menu {
-    background: var(--ui-BG);
-    border-radius: 12rpx;
-    padding: 28rpx;
+  .profile-summary {
+    display: flex;
+    align-items: center;
   }
 
   .avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
-    width: 96rpx;
-    height: 96rpx;
+    width: 112rpx;
+    height: 112rpx;
+    margin-left: 24rpx;
+    overflow: hidden;
     border-radius: 50%;
     background: var(--ui-BG-2);
+  }
+
+  .avatar-image {
+    width: 100%;
+    height: 100%;
   }
 
   .identity {
@@ -72,33 +100,18 @@
   }
 
   .nickname {
-    font-size: 32rpx;
-    font-weight: 600;
-    overflow-wrap: anywhere;
+    word-break: break-all;
   }
 
-  .mobile {
+  .account-detail {
     margin-top: 8rpx;
-    font-size: 24rpx;
+    font-size: 28rpx;
+    line-height: 1.5;
     color: var(--ui-TC-1);
   }
 
-  .edit-btn {
-    min-height: 88rpx;
-    padding: 0 12rpx;
-    margin-left: 16rpx;
-    color: var(--ui-BG-Main, #1677ff);
-    font-size: 28rpx;
-  }
-
-  .menu {
-    padding: 0 28rpx;
-  }
-
-  .menu-item {
-    width: 100%;
-    min-height: 88rpx;
-    justify-content: space-between;
-    font-size: 28rpx;
+  .login-action {
+    width: 96px;
+    margin-top: 28rpx;
   }
 </style>

@@ -202,8 +202,11 @@
     &__content {
       display: flex;
       flex-direction: column;
-      background-color: #fff;
-      box-shadow: 0px -2px 4px 0px rgba(51, 51, 51, 0.06);
+      background-color: var(--ui-BG);
+
+      &.u-border-top {
+        border-top: 1px solid var(--ui-Line);
+      }
 
       &__item-wrapper {
         height: 50px;
