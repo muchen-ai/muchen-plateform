@@ -6,12 +6,12 @@
   "packageManager": "pnpm@9.15.9",
   "description": "沐辰应用通用小程序基础底座，首版支持 H5 和微信小程序。",
   "scripts": {
-    "dev:h5": "UNI_INPUT_DIR=$PWD uni -p h5",
-    "build:h5": "UNI_INPUT_DIR=$PWD uni build -p h5",
-    "dev:mp-weixin": "UNI_INPUT_DIR=$PWD uni -p mp-weixin",
-    "build:mp-weixin": "UNI_INPUT_DIR=$PWD uni build -p mp-weixin",
-    "build:local:h5": "MUCHEN_BUILD_TARGET=local UNI_INPUT_DIR=$PWD uni build -p h5",
-    "build:local:mp-weixin": "MUCHEN_BUILD_TARGET=local UNI_INPUT_DIR=$PWD uni build -p mp-weixin",
+    "dev:h5": "UNI_INPUT_DIR=$(pwd -P) uni -p h5",
+    "build:h5": "UNI_INPUT_DIR=$(pwd -P) uni build -p h5",
+    "dev:mp-weixin": "UNI_INPUT_DIR=$(pwd -P) uni -p mp-weixin",
+    "build:mp-weixin": "UNI_INPUT_DIR=$(pwd -P) uni build -p mp-weixin",
+    "build:local:h5": "MUCHEN_BUILD_TARGET=local UNI_INPUT_DIR=$(pwd -P) uni build -p h5",
+    "build:local:mp-weixin": "MUCHEN_BUILD_TARGET=local UNI_INPUT_DIR=$(pwd -P) uni build -p mp-weixin",
     "test:member": "playwright test",
     "prettier": "prettier --write \"{pages,sheep}/**/*.{js,json,tsx,css,less,scss,vue,html,md}\""
   },

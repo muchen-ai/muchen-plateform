@@ -25,12 +25,14 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
           export MUCHEN_FEEDBACK_ENABLED=true
-          pnpm build:local:h5
+          ln -s "$PWD" "$RUNNER_TEMP/app-link"
+          (cd "$RUNNER_TEMP/app-link" && pnpm build:local:h5)
           pnpm test:member
           pnpm build:local:mp-weixin
           if pnpm build:h5 > /tmp/invalid.log 2>&1; then exit 1; fi
           grep -q MUCHEN_BASE_URL /tmp/invalid.log
           MUCHEN_BASE_URL=https://api.example.org MUCHEN_ADMIN_ORIGIN=https://admin.example.org MUCHEN_H5_URL=https://example.org pnpm build:h5
+          grep -rl 'window.__uniConfig=' dist/build/h5/assets
       - name: Admin types, permissions and release guards
         working-directory: muchen-admin-front
         run: |
