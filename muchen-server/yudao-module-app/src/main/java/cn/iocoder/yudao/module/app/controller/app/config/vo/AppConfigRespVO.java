@@ -31,6 +31,15 @@ public class AppConfigRespVO {
     @Schema(description = "主题配置")
     private Map<String, Object> theme;
 
+    private Agreements agreements;
+
+    @Data
+    public static class Agreements {
+        private String userAgreement;
+        private String privacyPolicy;
+        private String aboutUs;
+    }
+
     @Data
     public static class Share {
 

@@ -30,14 +30,13 @@ router.onError((error, to) => {
   }
 })
 
+// 保留框架的静态路由，包括工作台和个人中心，退出时只清理当前账号的动态菜单。
+const staticRouteNames = new Set(router.getRoutes().map(({ name }) => name))
+
 export const resetRouter = (): void => {
-  const resetWhiteNameList = ['Redirect', 'RedirectRoot', 'Login', 'NoFound', 'Home']
-  router.getRoutes().forEach((route) => {
-    const { name } = route
-    if (name && !resetWhiteNameList.includes(name as string)) {
-      router.hasRoute(name) && router.removeRoute(name)
-    }
-  })
+  for (const { name } of router.getRoutes()) {
+    if (name && !staticRouteNames.has(name) && router.hasRoute(name)) router.removeRoute(name)
+  }
 }
 
 export const setupRouter = (app: App<Element>) => {

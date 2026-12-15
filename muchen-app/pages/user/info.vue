@@ -1,5 +1,5 @@
 <template>
-  <s-layout title="个人资料">
+  <s-layout title="个人资料" :onShareAppMessage="false">
     <view class="profile-page ss-p-24">
       <view v-if="!userStore.isLogin" class="panel status">
         <text>请重新登录后继续编辑</text>
@@ -54,7 +54,7 @@
   import { onLoad, onUnload } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
   import UserApi from '@/sheep/api/member/user';
-  import { openAccountLogin, showAuthModal } from '@/sheep/hooks/useModal';
+  import { showAuthModal } from '@/sheep/hooks/useModal';
 
   const userStore = sheep.$store('user');
   const nickname = ref('');
@@ -68,19 +68,15 @@
 
   // 旧会话或已离开页面的请求不能修改当前表单、弹出成功提示或跳转。
   onUnload(() => { session++; });
-  watch(() => userStore.isLogin, (loggedIn) => {
+  watch(() => userStore.session, () => {
     session++;
     phase.value = 'loading';
     error.value = '';
-    if (loggedIn) loadProfile();
+    if (userStore.isLogin) loadProfile();
   });
 
   onLoad(() => {
-    if (userStore.isLogin) {
-      loadProfile();
-    } else {
-      openAccountLogin({ url: '/pages/user/info' });
-    }
+    if (sheep.$router.requireLogin('/pages/user/info')) loadProfile();
   });
 
   async function loadProfile() {

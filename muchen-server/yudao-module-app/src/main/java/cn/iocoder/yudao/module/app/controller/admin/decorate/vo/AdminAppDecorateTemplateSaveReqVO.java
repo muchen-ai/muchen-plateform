@@ -8,10 +8,12 @@ import java.util.Map;
 
 @Schema(description = "管理后台 - 应用装修模板保存 Request VO")
 @Data
-public class AdminAppDecorateTemplateSaveReqVO {
+@lombok.EqualsAndHashCode(callSuper = true)
+public class AdminAppDecorateTemplateSaveReqVO extends TemplateRevision {
 
     @Schema(description = "模板名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "默认首页")
     @NotBlank(message = "模板名称不能为空")
+    @javax.validation.constraints.Size(max = 64)
     private String name;
 
     @Schema(description = "模板属性")

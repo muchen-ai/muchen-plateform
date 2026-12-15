@@ -1,116 +1,17 @@
 # muchen-admin-front
 
-`muchen-admin-front` 是沐辰通用小程序开发平台的后台管理前端，用于维护系统、基础设施、会员和应用平台配置。
-
-## 环境要求
-
-- Node.js `>= 20.19.0`
-- pnpm `>= 8.6.0`
-
-安装依赖：
+使用 Node 22 和项目锁定的 pnpm 10.15.1。根目录 `bash scripts/dev.sh` 可同时启动三端，本目录也可独立运行。
 
 ```bash
-pnpm install
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev
+corepack pnpm ts:check
+corepack pnpm build:local
+corepack pnpm smoke
 ```
 
-## 环境变量
+默认使用 `env.local` 模式，开发配置在 `.env.env.local`，初始化器生成的覆盖文件为 `.env.env.local.local`。模板地址为 http://127.0.0.1:8080，接口根地址为 http://127.0.0.1:48080，前端自动追加 /admin-api。登录只可记住租户和账号。smoke 复用同仓 muchen-app 的 Playwright，先在移动端安装依赖及 Chromium，或指定 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`。
 
-本地开发默认读取 `.env` + `.env.env.local`：
+工作台仅展示当前账号可用的入口。业务视图放在 `src/views`，请求放在 `src/api`。配置和装修使用平台租户权限。预览通过指定的 H5 窗口展示临时稿，发布时会校验内容和版本，遇到冲突请保留草稿并重读。只读角色没有保存、受理和回复权限。反馈权限与状态流转参见[后端说明](../muchen-server/README.md)。
 
-```text
-VITE_APP_TITLE=沐辰管理平台
-VITE_PORT=80
-VITE_BASE_URL=http://localhost:48080
-VITE_API_URL=/admin-api
-VITE_APP_H5_DOMAIN=http://localhost:3000
-VITE_APP_DEFAULT_LOGIN_TENANT=沐辰平台
-VITE_APP_DEFAULT_LOGIN_USERNAME=admin
-VITE_APP_DEFAULT_LOGIN_PASSWORD=admin123
-```
-
-最终请求地址会组合为：
-
-```text
-http://localhost:48080/admin-api
-```
-
-## 启动
-
-```bash
-pnpm dev
-```
-
-访问：
-
-```text
-http://localhost:80
-```
-
-默认账号：
-
-```text
-租户：沐辰平台
-账号：admin
-密码：admin123
-```
-
-## 构建
-
-```bash
-pnpm build:local
-```
-
-产物目录：
-
-```text
-dist
-```
-
-说明：当前上游后台模板仍有一批严格类型检查遗留问题，`pnpm ts:check` 尚未作为阻断项通过；实际构建已验证通过。后续接入 CI 前，建议先专项治理通用组件、布局、系统管理、基础设施页面的类型债。
-
-## 保留菜单
-
-- 首页
-- 系统管理
-- 基础设施
-- 会员中心
-- 应用平台
-
-应用平台页面：
-
-- 应用配置：`/app/config`
-- 首页装修：`/app/decorate`
-
-## 清理范围
-
-商城、支付、BPM、CRM、ERP、AI、IoT、MES、WMS、IM、MP 等业务页面、API、store、组件和直接依赖已从首版底座移除。后台仍保留 Element Plus、表单设计器、富文本、图表、代码生成器等通用开发能力。
-
-## 品牌资源
-
-后台 Logo 文件：
-
-```text
-src/assets/imgs/logo.png
-public/logo.png
-public/favicon.ico
-```
-
-页面标题：
-
-```text
-沐辰管理平台
-```
-
-## 自测清单
-
-```bash
-pnpm build:local
-```
-
-服务联调时检查：
-
-- 后台能打开登录页，不再卡在启动页。
-- 使用 `admin / admin123` 能登录。
-- 系统管理、基础设施、会员中心、应用平台菜单能打开。
-- 应用配置保存后，小程序 `/app-api/app/config` 能读取到更新。
-- 首页装修保存后，小程序首页无需改代码即可展示模板内容。
+正式构建使用 `corepack pnpm build:prod`。必须设置公开的 HTTPS 地址 VITE_BASE_URL 和 VITE_APP_H5_DOMAIN，开启验证码。禁止注入演示账号、密码和加密密钥。详见[发布检查](../docs/template-v1.1.0.md)。

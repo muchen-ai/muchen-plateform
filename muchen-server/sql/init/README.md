@@ -1,29 +1,12 @@
-# 服务端初始化 SQL
+# MySQL 空库安装器
 
-本目录存放可直接手动导入的初始化 SQL。
-
-## MySQL
-
-导出文件：
-
-```text
-muchen_platform_mysql_init.sql
-```
-
-用途：
-
-- 自动创建 `muchen_platform` 数据库。
-- 按顺序初始化 Quartz、系统管理、基础设施、会员、应用配置、应用装修表和默认数据。
-- 适合本地手动初始化、交付归档、后续环境迁移前的基线导入。
-
-导入命令：
+仅对空数据库执行一次。总脚本由仓库根目录的 `python3 scripts/baseline.py` 根据 sql/mysql 下的 quartz、muchen_platform、member_schema 依次生成。可用 `--check` 检查一致性。
 
 ```bash
-mysql -uroot -p < muchen_platform_mysql_init.sql
+mysql -uroot -p -e 'CREATE DATABASE city_help CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+mysql -uroot -p city_help < muchen_platform_mysql_init.sql
 ```
 
-Docker 本地开发仍使用 `sql/mysql/` 下的分拆脚本，由根目录 `docker-compose.local.yml` 自动挂载执行：
+总脚本不创建数据库、不选择固定库名、不删除已有表。请勿使用 `--force` 或在已有数据库重复导入。Docker 本地安装使用相同的三份分拆脚本，再执行 sql/local/admin.sql 加载本地管理员、关闭外发的短信模板和本地文件存储。交付环境不得加载该文件。
 
-- `sql/mysql/quartz.sql`
-- `sql/mysql/muchen_platform.sql`
-- `sql/mysql/member_schema.sql`
+服务启动时由 Flyway 执行增量，详见[升级说明](../../../docs/template-v1.1.0.md)。已有库必须先核对表结构、数据归属和恢复方案。

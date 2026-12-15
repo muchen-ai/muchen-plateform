@@ -2,7 +2,7 @@ import $store from '@/sheep/store';
 import { staticUrl } from '@/sheep/config';
 
 const cdn = (url = '', cdnurl = '') => {
-  if (!url) return '';
+  if (!url || typeof url !== 'string') return '';
   if (url.indexOf('http') === 0) {
     return url;
   }

@@ -15,12 +15,7 @@ import org.springframework.context.annotation.Bean;
  * @author mashu
  */
 @AutoConfiguration
-@ConditionalOnClass(name = {
-        "org.apache.skywalking.apm.toolkit.opentracing.SkywalkingTracer", // 来自 apm-toolkit-opentracing.jar
-//        "io.opentracing.Tracer", // 来自 opentracing-api.jar
-        "javax.servlet.Filter"
-})
-@EnableConfigurationProperties(TracerProperties.class)
+@ConditionalOnClass(name = "javax.servlet.Filter")
 @ConditionalOnProperty(prefix = "yudao.tracer", value = "enable", matchIfMissing = true)
 public class YudaoTracerAutoConfiguration {
 

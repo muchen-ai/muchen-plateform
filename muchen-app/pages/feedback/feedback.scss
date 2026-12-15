@@ -1,0 +1,45 @@
+.feedback {
+  padding: 32rpx 36rpx calc(48rpx + env(safe-area-inset-bottom));
+  font-size: 30rpx;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ui-TC-1);
+  font-size: 26rpx;
+}
+
+.status {
+  font-weight: 600;
+  color: var(--s-accent);
+}
+
+.notice {
+  text-align: center;
+  color: var(--ui-TC-1);
+  padding: 64rpx 0;
+}
+
+.problem {
+  font-size: 28rpx;
+  color: #b42318;
+  margin: 16rpx 0;
+}
+
+.text-action {
+  color: var(--s-accent);
+  min-height: 44px;
+  padding: 0 8rpx;
+  font-size: 28rpx;
+}
+
+.photo {
+  width: 180rpx;
+  height: 180rpx;
+  border-radius: 10rpx;
+  background-color: var(--ui-BG-1);
+}

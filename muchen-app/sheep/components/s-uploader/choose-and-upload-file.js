@@ -1,5 +1,6 @@
 'use strict';
 import FileApi from '@/sheep/api/infra/file';
+import $store from '@/sheep/store';
 
 const ERR_MSG_OK = 'chooseAndUploadFile:ok';
 const ERR_MSG_FAIL = 'chooseAndUploadFile:fail';
@@ -126,53 +127,38 @@ async function readFile(uniFile) {
   return uniFile.arrayBuffer();
 }
 
-function uploadCloudFiles(files, max = 5, onUploadProgress) {
-  files = JSON.parse(JSON.stringify(files));
-  const len = files.length;
-  let count = 0;
-  let self = this;
-  return new Promise((resolve) => {
-    while (count < max) {
-      next();
-    }
-
-    function next() {
-      let cur = count++;
-      if (cur >= len) {
-        !files.find((item) => !item.url && !item.errMsg) && resolve(files);
-        return;
-      }
-      const fileItem = files[cur];
-      const index = self.files.findIndex((v) => v.uuid === fileItem.uuid);
-      fileItem.url = '';
-      delete fileItem.errMsg;
-
-      uniCloud
-        .uploadFile({
-          filePath: fileItem.path,
-          cloudPath: fileItem.cloudPath,
-          fileType: fileItem.fileType,
-          onUploadProgress: (res) => {
-            res.index = index;
-            onUploadProgress && onUploadProgress(res);
-          },
-        })
-        .then((res) => {
-          fileItem.url = res.fileID;
-          fileItem.index = index;
-          if (cur < len) {
-            next();
-          }
-        })
-        .catch((res) => {
-          fileItem.errMsg = res.errMsg || res.message;
-          fileItem.index = index;
-          if (cur < len) {
-            next();
-          }
-        });
-    }
+async function uploadDirect(file, directory) {
+  const session = $store('user').session;
+  const result = await FileApi.getFilePresignedUrl(file.name, directory);
+  if (result?.code !== 0 || !result.data?.uploadUrl) throw new Error('获取上传地址失败');
+  const { uploadUrl, configId, path, url } = result.data;
+  const response = await uni.request({
+    url: uploadUrl,
+    method: 'PUT',
+    header: { 'Content-Type': file.type || 'application/octet-stream' },
+    data: await readFile(file),
   });
+  if (!(response.statusCode >= 200 && response.statusCode < 300)) throw new Error('文件上传失败');
+  if (session !== $store('user').session) throw new Error('登录状态已变更');
+  const saved = await FileApi.createFile({
+    configId, path, url, name: file.name, type: file.type || file.fileType, size: file.size,
+  });
+  if (saved?.code !== 0 || !url) throw new Error(saved?.msg || '文件记录保存失败');
+  return url;
+}
+
+// 初次上传和单项重试走同一条链路。某个文件失败不影响其余文件。
+function uploadSelected(files, directory) {
+  return Promise.all(files.map(async (file) => {
+    try {
+      const url = import.meta.env.MUCHEN_UPLOAD_TYPE === 'client'
+        ? await uploadDirect(file, directory)
+        : (await FileApi.uploadFile(file.path, directory)).data;
+      return { uuid: file.uuid, name: file.name, path: file.path, url };
+    } catch (error) {
+      return { uuid: file.uuid, path: file.path, errMsg: error.message || '上传失败' };
+    }
+  }));
 }
 
 function uploadFilesFromPath(path, directory = '') {
@@ -193,7 +179,7 @@ function uploadFilesFromPath(path, directory = '') {
   );
 }
 
-async function uploadFiles(choosePromise, { onChooseFile, onUploadProgress, directory }) {
+async function uploadFiles(choosePromise, { onChooseFile, directory }) {
   // 获取选择的文件
   const res = await choosePromise;
   // 处理文件选择回调
@@ -208,55 +194,7 @@ async function uploadFiles(choosePromise, { onChooseFile, onUploadProgress, dire
     }
   }
 
-  // 如果是前端直连上传
-  if (UPLOAD_TYPE.CLIENT === import.meta.env.MUCHEN_UPLOAD_TYPE) {
-    // 为上传创建一组 Promise
-    const uploadPromises = files.map(async (file) => {
-      try {
-        // 1.1 获取文件预签名地址
-        const { data: presignedInfo } = await FileApi.getFilePresignedUrl(file.name, directory);
-        // 1.2 获取二进制文件对象
-        const fileBuffer = await readFile(file);
-
-        // 返回上传的 Promise
-        return new Promise((resolve, reject) => {
-          // 1.3. 上传文件到 S3
-          uni.request({
-            url: presignedInfo.uploadUrl,
-            method: 'PUT',
-            header: {
-              'Content-Type': file.type,
-            },
-            data: fileBuffer,
-            success: (res) => {
-              // 1.4. 记录文件信息到后端（异步）
-              createFile(presignedInfo, file);
-              // 1.5. 重新赋值
-              file.url = presignedInfo.url;
-              resolve(file);
-            },
-            fail: (err) => {
-              reject(err);
-            },
-          });
-        });
-      } catch (error) {
-        console.error('上传失败：', error);
-        throw error;
-      }
-    });
-
-    // 等待所有上传完成
-    return await Promise.all(uploadPromises); // 返回已上传的文件列表
-  } else {
-    // 后端上传
-    for (let file of files) {
-      const { data } = await FileApi.uploadFile(file.path, directory);
-      file.url = data;
-    }
-
-    return files;
-  }
+  return uploadSelected(files, directory);
 }
 
 function chooseAndUploadFile(
@@ -273,32 +211,4 @@ function chooseAndUploadFile(
   return uploadFiles(chooseAll(opts), opts);
 }
 
-/**
- * 创建文件信息
- * @param vo 文件预签名信息
- * @param file 文件
- */
-function createFile(vo, file) {
-  const fileVo = {
-    configId: vo.configId,
-    url: vo.url,
-    path: vo.path,
-    name: file.name,
-    type: file.fileType,
-    size: file.size,
-  };
-  FileApi.createFile(fileVo);
-  return fileVo;
-}
-
-/**
- * 上传类型
- */
-const UPLOAD_TYPE = {
-  // 客户端直接上传（只支持S3服务）
-  CLIENT: 'client',
-  // 客户端发送到后端上传
-  SERVER: 'server',
-};
-
-export { chooseAndUploadFile, uploadCloudFiles, uploadFilesFromPath };
+export { chooseAndUploadFile, uploadSelected, uploadFilesFromPath };

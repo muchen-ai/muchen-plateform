@@ -57,11 +57,11 @@ const message = useMessage() // 消息弹窗
 
 const dialogVisible = ref(false) // 弹窗的是否展示
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
-const formData = reactive({
-  id: undefined,
+const formData = ref({
+  id: undefined as number | undefined,
   name: '',
   code: '',
-  menuIds: []
+  menuIds: [] as number[]
 })
 const formRef = ref() // 表单 Ref
 const menuOptions = ref<any[]>([]) // 菜单树形结构
@@ -76,9 +76,9 @@ const open = async (row: RoleApi.RoleVO) => {
   // 加载 Menu 列表。注意，必须放在前面，不然下面 setChecked 没数据节点
   menuOptions.value = handleTree(await MenuApi.getSimpleMenusList())
   // 设置数据
-  formData.id = row.id
-  formData.name = row.name
-  formData.code = row.code
+  formData.value.id = row.id
+  formData.value.name = row.name
+  formData.value.code = row.code
   formLoading.value = true
   try {
     formData.value.menuIds = await PermissionApi.getRoleMenuList(row.id)
@@ -95,6 +95,7 @@ defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 /** 提交表单 */
 const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
 const submitForm = async () => {
+  if (formData.value.id === undefined) return
   // 校验表单
   if (!formRef) return
   const valid = await formRef.value.validate()
@@ -103,7 +104,7 @@ const submitForm = async () => {
   formLoading.value = true
   try {
     const data = {
-      roleId: formData.id,
+      roleId: formData.value.id,
       menuIds: [
         ...(treeRef.value.getCheckedKeys(false) as unknown as Array<number>), // 获得当前选中节点
         ...(treeRef.value.getHalfCheckedKeys() as unknown as Array<number>) // 获得半选中的父节点

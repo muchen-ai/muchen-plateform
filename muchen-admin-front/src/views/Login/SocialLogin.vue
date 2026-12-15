@@ -133,7 +133,7 @@
                   </el-form-item>
                 </el-col>
                 <Verify
-                  v-if="loginData.captchaEnable === 'true'"
+                  v-if="loginData.captchaEnable"
                   ref="verify"
                   :captchaType="captchaType"
                   :imgSize="{ width: '400px', height: '200px' }"
@@ -199,9 +199,9 @@ const loginData = reactive({
   captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE !== 'false',
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE !== 'false',
   loginForm: {
-    tenantName: '沐辰平台',
-    username: 'admin',
-    password: 'admin123',
+    tenantName: import.meta.env.VITE_APP_DEFAULT_LOGIN_TENANT || '',
+    username: '',
+    password: '',
     captchaVerification: '',
     rememberMe: false
   }
@@ -209,6 +209,7 @@ const loginData = reactive({
 
 // 获取验证码
 const getCode = async () => {
+  if (loginLoading.value) return
   // 情况一，未开启：则直接登录
   if (!loginData.captchaEnable) {
     await handleLogin({})
@@ -225,14 +226,13 @@ const getTenantId = async () => {
     authUtil.setTenantId(res)
   }
 }
-// 记住我
+// 记住账号
 const getCookie = () => {
   const loginForm = authUtil.getLoginForm()
   if (loginForm) {
     loginData.loginForm = {
       ...loginData.loginForm,
       username: loginForm.username ? loginForm.username : loginData.loginForm.username,
-      password: loginForm.password ? loginForm.password : loginData.loginForm.password,
       rememberMe: loginForm.rememberMe ? true : false,
       tenantName: loginForm.tenantName ? loginForm.tenantName : loginData.loginForm.tenantName
     }
@@ -313,7 +313,7 @@ const handleLogin = async (params) => {
     }
   } finally {
     loginLoading.value = false
-    loading.value.close()
+    loading.value?.close()
   }
 }
 

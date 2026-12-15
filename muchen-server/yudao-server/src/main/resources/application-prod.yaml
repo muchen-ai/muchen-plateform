@@ -1,0 +1,81 @@
+logging:
+  file:
+    name: ${user.home}/logs/${spring.application.name}.log
+server:
+  port: 48080
+
+spring:
+  autoconfigure:
+    exclude:
+      - com.alibaba.druid.spring.boot.autoconfigure.DruidDataSourceAutoConfigure
+      - org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration
+  datasource:
+    dynamic:
+      primary: master
+      datasource:
+        master: &database
+          url: ${MUCHEN_DB_URL}
+          username: ${MUCHEN_DB_USER}
+          password: ${MUCHEN_DB_PASSWORD}
+        slave: *database
+  redis:
+    host: ${MUCHEN_REDIS_HOST}
+    port: ${MUCHEN_REDIS_PORT:6379}
+    password: ${MUCHEN_REDIS_PASSWORD}
+  boot:
+    admin:
+      context-path: /admin
+      client:
+        enabled: false
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+yudao:
+  web:
+    admin-ui:
+      url: ${MUCHEN_ADMIN_ORIGIN}
+  security:
+    mock-enable: false
+  captcha:
+    enable: true
+  access-log:
+    enable: true
+  demo: false
+wx:
+  mp:
+    app-id: ${MUCHEN_MP_APPID:}
+    secret: ${MUCHEN_MP_SECRET:}
+    config-storage:
+      type: RedisTemplate
+  miniapp:
+    appid: ${MUCHEN_WX_APPID:}
+    secret: ${MUCHEN_WX_SECRET:}
+    config-storage:
+      type: RedisTemplate
+justauth:
+  enabled: true
+  type:
+    # noinspection SpringBootApplicationYaml
+    WECHAT_MINI_PROGRAM: # 微信小程序
+      client-id: ${wx.miniapp.appid}
+      client-secret: ${wx.miniapp.secret}
+      ignore-check-redirect-uri: true
+      ignore-check-state: true # 微信小程序，不会使用到 state，所以不进行校验
+    WECHAT_MP: # 微信公众号
+      client-id: ${wx.mp.app-id}
+      client-secret: ${wx.mp.secret}
+      ignore-check-redirect-uri: true
+  cache:
+    type: REDIS
+    prefix: 'social_auth_state:' # 缓存前缀，目前只对 Redis 缓存生效，默认 JUSTAUTH::STATE::
+    timeout: 24h # 超时时长，目前只对 Redis 缓存生效，默认 3 分钟
+knife4j:
+  enable: false

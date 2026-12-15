@@ -6,6 +6,7 @@ const AppDecorateApi = {
       url: '/app/decorate/template',
       method: 'GET',
       custom: {
+        isToken: false,
         showError: false,
         showLoading: false,
       },
@@ -19,6 +20,7 @@ const AppDecorateApi = {
         id,
       },
       custom: {
+        isToken: false,
         showError: false,
         showLoading: false,
       },

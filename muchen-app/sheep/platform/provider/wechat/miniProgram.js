@@ -1,7 +1,7 @@
 import AuthUtil from '@/sheep/api/member/auth';
 import SocialApi from '@/sheep/api/member/social';
 import UserApi from '@/sheep/api/member/user';
-import sheep from '@/sheep';
+import $helper from '@/sheep/helper';
 import { isCurrentAuthSession } from '@/sheep/hooks/useModal';
 
 const socialType = 34; // 社交类型 - 微信小程序
@@ -18,7 +18,7 @@ async function getLoginCode(session) {
   const result = await uni.login().catch(() => null);
   if (!isCurrentAuthSession(session)) return;
   if (result?.errMsg === 'login:ok') return result.code;
-  sheep.$helper.toast('未能取得微信登录凭证，请重试');
+  $helper.toast('未能取得微信登录凭证，请重试');
 }
 
 function acceptLogin(result) {
@@ -205,7 +205,7 @@ function requestMerchantTransfer(mchId, packageInfo, successCallback, failCallba
     },
     fail: (res) => {
       console.log('fail:', res);
-      sheep.$helper.toast(res.errMsg);
+      $helper.toast(res.errMsg);
       failCallback && failCallback(res);
     },
   });

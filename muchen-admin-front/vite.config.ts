@@ -13,12 +13,23 @@ function pathResolve(dir: string) {
 
 // https://vitejs.dev/config/
 export default ({command, mode}: ConfigEnv): UserConfig => {
-    let env = {} as any
-    const isBuild = command === 'build'
-    if (!isBuild) {
-        env = loadEnv((process.argv[3] === '--mode' ? process.argv[4] : process.argv[3]), root)
-    } else {
-        env = loadEnv(mode, root)
+    const env = loadEnv(mode, root)
+    if (command === 'build' && (mode === 'prod' || mode === 'production')) {
+        for (const key of ['VITE_BASE_URL', 'VITE_APP_H5_DOMAIN']) {
+            const url = URL.canParse(env[key]) ? new URL(env[key]) : undefined
+            if (!url || url.protocol !== 'https:' || url.username || url.password ||
+                url.search || url.hash || /^(?:localhost\.?|127\..*|0\.0\.0\.0|\[::1\])$/.test(url.hostname)) {
+                throw new Error(`${key} 必须配置为生产环境的 HTTPS 地址`)
+            }
+        }
+        if (env.VITE_APP_CAPTCHA_ENABLE !== 'true' || env.VITE_DEV !== 'false') {
+            throw new Error('生产环境必须启用验证码并关闭开发模式')
+        }
+        if (env.VITE_APP_DEFAULT_LOGIN_PASSWORD || env.VITE_APP_DEFAULT_LOGIN_USERNAME ||
+            env.VITE_APP_API_ENCRYPT_ENABLE === 'true' || env.VITE_APP_API_ENCRYPT_REQUEST_KEY ||
+            env.VITE_APP_API_ENCRYPT_RESPONSE_KEY) {
+            throw new Error('禁止向生产前端注入登录凭据或加解密密钥')
+        }
     }
     const variablesScssPath = normalizePath(pathResolve('src/styles/variables.scss'))
     return {
@@ -26,8 +37,9 @@ export default ({command, mode}: ConfigEnv): UserConfig => {
         root: root,
         // 服务端渲染
         server: {
-            port: env.VITE_PORT, // 端口号
-            host: "0.0.0.0",
+            port: Number(env.VITE_PORT), // 端口号
+            host: "127.0.0.1",
+            strictPort: true,
             open: env.VITE_OPEN === 'true',
             // 本地跨域代理. 目前注释的原因：暂时没有用途，server 端已经支持跨域
             // proxy: {

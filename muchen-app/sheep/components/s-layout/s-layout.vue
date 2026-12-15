@@ -1,6 +1,7 @@
 <template>
   <view
     class="page-app"
+    :style="themeStyle"
     :class="['theme-' + sys?.mode, 'main-' + sys?.theme, 'font-' + sys?.fontSize]"
   >
     <view class="page-main" :style="[bgMain]">
@@ -62,7 +63,7 @@
   /**
    * 模板组件 - 提供页面公共组件，属性，方法
    */
-  import { computed, onMounted } from 'vue';
+  import { computed, watch } from 'vue';
   import sheep from '@/sheep';
   import { isEmpty } from 'lodash-es';
   // #ifdef MP-WEIXIN
@@ -146,10 +147,12 @@
   const emits = defineEmits(['search']);
 
   const sysStore = sheep.$store('sys');
-  const userStore = sheep.$store('user');
   const appStore = sheep.$store('app');
-  const modalStore = sheep.$store('modal');
   const sys = computed(() => sysStore);
+  const themeStyle = computed(() => {
+    const primary = appStore.primaryColor;
+    return primary ? { '--s-accent': primary, '--ui-BG-Main': primary } : {};
+  });
 
   // 导航栏模式(因为有自定义导航栏 需要计算)
   const navbarMode = computed(() => {
@@ -189,7 +192,6 @@
       return sheep.$platform.share.getShareInfo();
     } else {
       if (!isEmpty(props.onShareAppMessage)) {
-        sheep.$platform.share.updateShareInfo(props.onShareAppMessage);
         return props.onShareAppMessage;
       }
     }
@@ -197,15 +199,18 @@
   });
 
   // #ifdef MP-WEIXIN
-  uni.showShareMenu({
-    withShareTicket: true,
-    menus: ['shareAppMessage', 'shareTimeline'],
-  });
+  watch(() => Boolean(props.onShareAppMessage && appStore.platform.share.methods.includes('forward')), (canShare) => {
+    if (canShare) {
+      uni.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] });
+    } else {
+      uni.hideShareMenu();
+    }
+  }, { immediate: true });
   // 微信小程序分享好友
   onShareAppMessage(() => {
     return {
       title: shareInfo.value.title,
-      path: shareInfo.value.forward.path,
+      path: shareInfo.value.forward?.path || 'pages/index/index',
       imageUrl: shareInfo.value.image,
     };
   });
@@ -213,18 +218,15 @@
   onShareTimeline(() => {
     return {
       title: shareInfo.value.title,
-      query: shareInfo.value.forward.path,
+      query: shareInfo.value.query || '',
       imageUrl: shareInfo.value.image,
     };
   });
   // #endif
 
-  // 组件中使用 onMounted 监听页面加载，不是页面组件不使用 onShow
-  onMounted(() => {
-    if (!isEmpty(shareInfo.value)) {
-      sheep.$platform.share.updateShareInfo(shareInfo.value);
-    }
-  });
+  watch(shareInfo, (info) => {
+    if (!isEmpty(info)) sheep.$platform.share.updateShareInfo(info);
+  }, { immediate: true });
 </script>
 
 <style lang="scss" scoped>

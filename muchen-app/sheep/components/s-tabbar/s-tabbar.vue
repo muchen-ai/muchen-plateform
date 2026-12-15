@@ -65,7 +65,7 @@
   onShow(hideNativeTabbar);
 
   const tabbar = computed(() => {
-    return sheep.$store('app').template.basic?.tabbar;
+    return sheep.$store('app').activeTemplate.basic.tabbar;
   });
 
   const tabbarStyle = computed(() => {

@@ -1,28 +1,75 @@
-name: Member profile flow
+name: Template checks
 
 on:
   push:
-    branches: [ main ]
-    paths: [ 'muchen-app/**', '.github/workflows/member-profile.yml' ]
+    branches: [main]
   pull_request:
-    paths: [ 'muchen-app/**', '.github/workflows/member-profile.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  h5:
+  clients:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: muchen-app
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.9
       - uses: actions/setup-node@v4
         with:
-          node-version: '20.19.0'
-          cache: pnpm
-          cache-dependency-path: muchen-app/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build:h5
-      - run: pnpm test:member
+          node-version: '22.22.3'
+      - run: corepack enable
+      - name: Mobile builds and member flows
+        working-directory: muchen-app
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          export MUCHEN_FEEDBACK_ENABLED=true
+          pnpm build:local:h5
+          pnpm test:member
+          pnpm build:local:mp-weixin
+          if pnpm build:h5 > /tmp/invalid.log 2>&1; then exit 1; fi
+          grep -q MUCHEN_BASE_URL /tmp/invalid.log
+          MUCHEN_BASE_URL=https://api.example.org MUCHEN_ADMIN_ORIGIN=https://admin.example.org MUCHEN_H5_URL=https://example.org pnpm build:h5
+      - name: Admin types, permissions and release guards
+        working-directory: muchen-admin-front
+        run: |
+          pnpm install --frozen-lockfile
+          export VITE_FEEDBACK_ENABLED=true
+          pnpm ts:check
+          pnpm build:local
+          pnpm smoke
+          if pnpm build:prod > /tmp/invalid.log 2>&1; then exit 1; fi
+          grep -q VITE_BASE_URL /tmp/invalid.log
+          VITE_BASE_URL=https://api.example.org VITE_APP_H5_DOMAIN=https://example.org pnpm build:prod
+      - name: Production WeChat fixture in a fresh copy
+        run: |
+          if test -f project.json; then
+            python3 scripts/init_project.py
+            exit 0
+          fi
+          python3 scripts/init_project.py --id fixture --name 示例 --domain example.org --appid wx1234567890abcdef --no-feedback
+          python3 scripts/init_project.py
+          cd muchen-app
+          pnpm build:mp-weixin
+          grep -q wx1234567890abcdef dist/build/mp-weixin/project.config.json
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+      - run: python3 scripts/baseline.py --check
+      - name: Package and run application and feedback tests
+        working-directory: muchen-server
+        run: |
+          mvn -B -ntp -pl :muchen-server -am package -Dtest='cn.iocoder.yudao.module.app.**.*Test,cn.iocoder.yudao.module.feedback.**.*Test' -Dsurefire.failIfNoSpecifiedTests=false
+          if timeout 90 java -jar yudao-server/target/muchen-server.jar >/tmp/server.log 2>&1; then exit 1; fi
+          grep -q MUCHEN_DB_URL /tmp/server.log
+      - name: Empty installation, upgrade with existing members and restart
+        run: bash scripts/ci_server.sh

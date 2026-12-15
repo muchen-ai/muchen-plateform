@@ -1,21 +1,23 @@
 import request from '@/config/axios'
 
 export interface AppDecorateTemplateVO {
-  id?: number
+  id: number
   name: string
-  used?: boolean
-  property?: Record<string, any>
-  home?: Record<string, any>
-  user?: Record<string, any>
+  version: number
+  canRestore: boolean
+  property: Record<string, unknown>
+  home: Record<string, unknown>
+  user: Record<string, unknown>
 }
 
-export const getAppDecorateTemplate = (id?: number) => {
-  return request.get<AppDecorateTemplateVO>({
+export const getAppDecorateTemplate = (id?: number) =>
+  request.get<AppDecorateTemplateVO>({
     url: '/app/decorate-template/get',
     params: id ? { id } : undefined
   })
-}
 
-export const updateAppDecorateTemplate = (data: AppDecorateTemplateVO) => {
-  return request.put({ url: '/app/decorate-template/update', data })
-}
+export const updateAppDecorateTemplate = (data: Omit<AppDecorateTemplateVO, 'canRestore'>) =>
+  request.put<boolean>({ url: '/app/decorate-template/update', data })
+
+export const restoreAppDecorateTemplate = (data: Pick<AppDecorateTemplateVO, 'id' | 'version'>) =>
+  request.put<boolean>({ url: '/app/decorate-template/restore', data })

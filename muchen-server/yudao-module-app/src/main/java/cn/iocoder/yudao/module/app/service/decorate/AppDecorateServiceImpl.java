@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.app.service.decorate;
 
 import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.module.app.controller.admin.decorate.vo.AdminAppDecorateTemplateSaveReqVO;
 import cn.iocoder.yudao.module.app.controller.app.decorate.vo.AppDecorateTemplateRespVO;
@@ -18,44 +20,56 @@ import java.util.Map;
 @Service
 public class AppDecorateServiceImpl implements AppDecorateService {
 
-    private static final Long DEFAULT_TEMPLATE_ID = 1L;
-
     @Resource
     private AppDecorateTemplateMapper templateMapper;
 
     @Override
     public AppDecorateTemplateRespVO getTemplate(Long id) {
-        AppDecorateTemplateDO template = id != null ? templateMapper.selectById(id) : templateMapper.selectUsed();
-        if (template == null) {
-            AppDecorateTemplateRespVO defaultTemplate = createDefaultTemplate();
-            templateMapper.insert(toDO(defaultTemplate));
-            return defaultTemplate;
+        return toRespVO(current(id));
+    }
+
+    private AppDecorateTemplateDO current(Long id) {
+        AppDecorateTemplateDO row = templateMapper.selectUsed();
+        if (row == null || (id != null && !id.equals(row.getId()))) {
+            throw new ServiceException(404, "启用中的装修模板不存在");
         }
-        return toRespVO(template);
+        return row;
     }
 
     @Override
     public void updateTemplate(AdminAppDecorateTemplateSaveReqVO reqVO) {
-        AppDecorateTemplateDO template = templateMapper.selectById(DEFAULT_TEMPLATE_ID);
-        boolean exists = template != null;
-        if (template == null) {
-            template = toDO(createDefaultTemplate());
+        AppDecorateTemplateDO row = current(reqVO.getId());
+        TemplateValidator.validate(reqVO.getProperty(), reqVO.getHome());
+        AppDecorateTemplateRespVO next = toRespVO(row);
+        next.setName(reqVO.getName());
+        next.setProperty(reqVO.getProperty());
+        next.setHome(reqVO.getHome());
+        // User layout remains read-only in this editor. Preserve existing custom content.
+        save(row, reqVO.getVersion(), next);
+    }
+
+    @Override
+    public void restoreTemplate(Long id, Integer version) {
+        AppDecorateTemplateDO row = current(id);
+        if (StrUtil.isBlank(row.getPreviousSnapshot())) {
+            throw new ServiceException(400, "尚无可恢复的版本");
         }
-        template.setName(reqVO.getName());
-        if (reqVO.getProperty() != null) {
-            template.setProperty(JsonUtils.toJsonString(reqVO.getProperty()));
-        }
-        if (reqVO.getHome() != null) {
-            template.setHome(JsonUtils.toJsonString(reqVO.getHome()));
-        }
-        if (reqVO.getUser() != null) {
-            template.setUserPage(JsonUtils.toJsonString(reqVO.getUser()));
-        }
-        if (!exists) {
-            template.setId(DEFAULT_TEMPLATE_ID);
-            templateMapper.insert(template);
-        } else {
-            templateMapper.updateById(template);
+        AppDecorateTemplateRespVO previous = JsonUtils.parseObject(row.getPreviousSnapshot(),
+                AppDecorateTemplateRespVO.class);
+        TemplateValidator.validate(previous.getProperty(), previous.getHome());
+        save(row, version, previous);
+    }
+
+    private void save(AppDecorateTemplateDO row, Integer version, AppDecorateTemplateRespVO next) {
+        AppDecorateTemplateDO update = toDO(next);
+        update.setVersion(version + 1);
+        update.setPreviousSnapshot(JsonUtils.toJsonString(toRespVO(row)));
+        int changed = templateMapper.update(update, Wrappers.<AppDecorateTemplateDO>lambdaUpdate()
+                .eq(AppDecorateTemplateDO::getId, row.getId())
+                .eq(AppDecorateTemplateDO::getUsed, true)
+                .eq(AppDecorateTemplateDO::getVersion, version));
+        if (changed == 0) {
+            throw new ServiceException(409, "模板已更新，请重新加载后再操作");
         }
     }
 
@@ -104,6 +118,8 @@ public class AppDecorateServiceImpl implements AppDecorateService {
         AppDecorateTemplateRespVO defaultTemplate = createDefaultTemplate();
         AppDecorateTemplateRespVO respVO = new AppDecorateTemplateRespVO();
         respVO.setId(template.getId());
+        respVO.setVersion(template.getVersion());
+        respVO.setCanRestore(StrUtil.isNotBlank(template.getPreviousSnapshot()));
         respVO.setName(template.getName());
         respVO.setUsed(template.getUsed());
         respVO.setProperty(jsonToMap(template.getProperty(), defaultTemplate.getProperty()));

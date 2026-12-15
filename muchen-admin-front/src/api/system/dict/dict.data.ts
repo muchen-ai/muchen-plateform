@@ -1,5 +1,7 @@
 import request from '@/config/axios'
 
+export type DictDataSaveReq = Omit<DictDataVO, 'id' | 'createTime' | 'sort'> & { id?: number; sort?: number }
+
 export interface DictDataVO {
   id: number
   sort: number
@@ -34,12 +36,12 @@ export const getDictDataByType = (dictType: string) => {
 }
 
 // 新增字典数据
-export const createDictData = (data: DictDataVO) => {
+export const createDictData = (data: DictDataSaveReq) => {
   return request.post({ url: '/system/dict-data/create', data })
 }
 
 // 修改字典数据
-export const updateDictData = (data: DictDataVO) => {
+export const updateDictData = (data: DictDataSaveReq) => {
   return request.put({ url: '/system/dict-data/update', data })
 }
 

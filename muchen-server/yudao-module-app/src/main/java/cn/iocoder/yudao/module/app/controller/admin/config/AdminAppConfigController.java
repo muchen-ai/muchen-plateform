@@ -26,14 +26,14 @@ public class AdminAppConfigController {
 
     @GetMapping("/get")
     @Operation(summary = "获取应用配置")
-    @PreAuthorize("@ss.hasPermission('app:config:query')")
+    @PreAuthorize("@installationAccess.allowed() and @ss.hasPermission('app:config:query')")
     public CommonResult<AppConfigRespVO> getConfig() {
         return success(appConfigService.getConfig());
     }
 
     @PutMapping("/update")
     @Operation(summary = "更新应用配置")
-    @PreAuthorize("@ss.hasPermission('app:config:update')")
+    @PreAuthorize("@installationAccess.allowed() and @ss.hasPermission('app:config:update')")
     public CommonResult<Boolean> updateConfig(@Valid @RequestBody AdminAppConfigSaveReqVO reqVO) {
         appConfigService.updateConfig(reqVO);
         return success(true);

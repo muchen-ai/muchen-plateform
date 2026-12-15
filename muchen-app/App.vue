@@ -1,6 +1,9 @@
 <script setup>
   import { onLaunch, onShow, onError } from '@dcloudio/uni-app';
   import { MuchenInit } from './sheep';
+  import { reportIssue } from '@/sheep/helper/diagnostics';
+
+  onError(() => reportIssue('runtime'));
 
   onLaunch(() => {
     // 加载 muchen 底层依赖

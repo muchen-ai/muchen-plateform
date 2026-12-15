@@ -82,7 +82,7 @@
    * @event {Function} click          - 点击组件时触发
    */
 
-  import { computed, reactive } from 'vue';
+  import { reactive } from 'vue';
   import sheep from '@/sheep';
 
   // 组件数据
@@ -154,22 +154,11 @@
 
   function onSearch(e) {
     const value = e?.detail?.value || e?.value || state.searchVal;
-    if (value) {
-      uni.showToast({
-        title: `搜索：${value}`,
-        icon: 'none',
-      });
-      setTimeout(() => {
-        state.searchVal = '';
-      }, 100);
-    }
+    onKeyword(value);
   }
 
   function onKeyword(keyword) {
-    uni.showToast({
-      title: `搜索：${keyword}`,
-      icon: 'none',
-    });
+    sheep.$router.go('/pages/index/page', { keyword });
   }
 
   /**

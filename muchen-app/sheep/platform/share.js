@@ -32,12 +32,12 @@ const getShareInfo = (
     query: '', // 分享参数
     forward: {}, // 转发所需参数
   };
-  shareInfo.title = scene.title;
-  shareInfo.image = $url.cdn(scene.image);
-  shareInfo.desc = scene.desc;
-
   const app = $store('app');
   const shareConfig = app.platform.share;
+  const defaults = shareConfig.forwardInfo || {};
+  shareInfo.title = scene.title || defaults.title || app.info.name;
+  shareInfo.image = $url.cdn(scene.image || defaults.image || app.info.logo);
+  shareInfo.desc = scene.desc || defaults.desc || '';
 
   // 自动拼接分享用户参数
   const query = buildSpmQuery(scene.params);
@@ -62,14 +62,9 @@ const getShareInfo = (
  * @param params json 格式，其中包含：1）shareId 分享用户的编号；2）page 页面类型；3）query 页面 ID（参数）；4）platform 平台类型；5）from 分享来源类型。
  * @return 分享串 `spm=${shareId}.${page}.${query}.${platform}.${from}`
  */
-const buildSpmQuery = (params) => {
+const buildSpmQuery = (params = {}) => {
   const user = $store('user');
-  let shareId = '0'; // 设置分享者用户ID
-  if (typeof params.shareId === 'undefined') {
-    if (user.isLogin) {
-      shareId = user.userInfo.id;
-    }
-  }
+  const shareId = params.shareId ?? ((user.isLogin && user.userInfo.id) || '0');
   let page = SharePageEnum.HOME.value; // 页面类型，默认首页
   if (typeof params.page !== 'undefined') {
     page = params.page;
@@ -81,7 +76,7 @@ const buildSpmQuery = (params) => {
   let platform = platformMap.indexOf($platform.name) + 1;
   let from = '1';
   if (typeof params.from !== 'undefined') {
-    from = platformMap.indexOf(params.from) + 1;
+    from = fromMap.indexOf(params.from) + 1;
   }
   // spmParams = ...  可按需扩展
   return `spm=${shareId}.${page}.${query}.${platform}.${from}`;
@@ -97,7 +92,8 @@ const buildSpmPath = (query) => {
 
 // 构造分享链接
 const buildSpmLink = (query, linkAddress = '') => {
-  return `${linkAddress}?${query}`;
+  const [base, fragment] = linkAddress.split('#');
+  return base + (base.includes('?') ? '&' : '?') + query + (fragment ? '#' + fragment : '');
 };
 
 // 解析Spm
@@ -120,12 +116,12 @@ const decryptSpm = async (spm) => {
   }
   shareParams.platform = platformMap[shareParamsArray[3] - 1];
   shareParams.from = fromMap[shareParamsArray[4] - 1];
-  if (shareParams.shareId !== 0) {
+  if (/^[1-9]\d*$/.test(shareParams.shareId)) {
     // 记录分享者编号
     uni.setStorageSync('shareId', shareParams.shareId);
   }
 
-  if (shareParams.page !== SharePageEnum.HOME.page) {
+  if (shareParams.page && shareParams.page !== SharePageEnum.HOME.page) {
     $router.go(shareParams.page, shareParams.query);
   }
   return shareParams;

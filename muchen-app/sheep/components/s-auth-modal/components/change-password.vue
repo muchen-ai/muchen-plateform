@@ -85,9 +85,7 @@
     // 参数校验
     const validate = await unref(changePasswordRef)
       .validate()
-      .catch((error) => {
-        console.log('error: ', error);
-      });
+      .catch(() => false);
     if (!validate) {
       return;
     }

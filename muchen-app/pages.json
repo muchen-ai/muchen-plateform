@@ -45,12 +45,12 @@
       "path": "pages/index/page",
       "style": {
         "navigationStyle": "custom",
-        "navigationBarTitleText": "自定义页面"
+        "navigationBarTitleText": "搜索功能"
       },
       "meta": {
         "auth": false,
         "sync": true,
-        "title": "自定义页面",
+        "title": "搜索功能",
         "group": "应用"
       }
     },
@@ -65,6 +65,45 @@
         "backFallback": "/pages/index/user",
         "title": "个人资料",
         "group": "应用"
+      }
+    },
+    {
+      "path": "pages/feedback/create",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "提交反馈"
+      },
+      "meta": {
+        "auth": true,
+        "title": "提交反馈",
+        "group": "反馈"
+      }
+    },
+    {
+      "path": "pages/feedback/list",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "我的反馈",
+        "enablePullDownRefresh": true
+      },
+      "meta": {
+        "auth": true,
+        "backFallback": "/pages/index/user",
+        "title": "我的反馈",
+        "group": "反馈"
+      }
+    },
+    {
+      "path": "pages/feedback/detail",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "反馈详情"
+      },
+      "meta": {
+        "auth": true,
+        "backFallback": "/pages/feedback/list",
+        "title": "反馈详情",
+        "group": "反馈"
       }
     },
     {

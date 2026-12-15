@@ -204,10 +204,13 @@ wx:
 
 # 沐辰配置项，设置当前项目所有自定义的配置
 yudao:
+  sms-code:
+    begin-code: 9999
+    end-code: 9999
   captcha:
     enable: false # 本地环境，暂时关闭图片验证码，方便登录等接口的测试；
   security:
-    mock-enable: true
+    mock-enable: false
   access-log: # 访问日志的配置项
     enable: false
   demo: false # 关闭演示模式
@@ -234,3 +237,7 @@ justauth:
     type: REDIS
     prefix: 'social_auth_state:' # 缓存前缀，目前只对 Redis 缓存生效，默认 JUSTAUTH::STATE::
     timeout: 24h # 超时时长，目前只对 Redis 缓存生效，默认 3 分钟
+
+mybatis-plus:
+  encryptor:
+    password: XDV71a+xqStEA3WH

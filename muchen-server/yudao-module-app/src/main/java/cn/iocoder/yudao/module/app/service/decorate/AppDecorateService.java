@@ -9,4 +9,6 @@ public interface AppDecorateService {
 
     void updateTemplate(AdminAppDecorateTemplateSaveReqVO reqVO);
 
+    void restoreTemplate(Long id, Integer version);
+
 }

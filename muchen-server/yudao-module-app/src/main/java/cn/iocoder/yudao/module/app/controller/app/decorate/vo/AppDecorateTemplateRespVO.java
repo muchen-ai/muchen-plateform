@@ -12,6 +12,10 @@ public class AppDecorateTemplateRespVO {
     @Schema(description = "模板编号", example = "1")
     private Long id;
 
+    private Integer version;
+
+    private Boolean canRestore;
+
     @Schema(description = "模板名称", example = "默认首页")
     private String name;
 

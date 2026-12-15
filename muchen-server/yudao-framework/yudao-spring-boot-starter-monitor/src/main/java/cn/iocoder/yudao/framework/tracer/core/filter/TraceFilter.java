@@ -2,6 +2,8 @@ package cn.iocoder.yudao.framework.tracer.core.filter;
 
 import cn.iocoder.yudao.framework.common.util.monitor.TracerUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.slf4j.MDC;
+import java.util.UUID;
 
 import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
@@ -24,10 +26,20 @@ public class TraceFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
-        // 设置响应 traceId
-        response.addHeader(HEADER_NAME_TRACE_ID, TracerUtils.getTraceId());
-        // 继续过滤
-        chain.doFilter(request, response);
+        String previous = MDC.get("traceId");
+        try {
+            MDC.put("traceId", UUID.randomUUID().toString().replace("-", ""));
+            String traceId = TracerUtils.getTraceId();
+            MDC.put("traceId", traceId);
+            response.setHeader(HEADER_NAME_TRACE_ID, traceId);
+            chain.doFilter(request, response);
+        } finally {
+            if (previous == null) {
+                MDC.remove("traceId");
+            } else {
+                MDC.put("traceId", previous);
+            }
+        }
     }
 
 }

@@ -94,9 +94,7 @@
   async function changeMobileSubmit() {
     const validate = await unref(changeMobileRef)
       .validate()
-      .catch((error) => {
-        console.log('error: ', error);
-      });
+      .catch(() => false);
     if (!validate) {
       return;
     }

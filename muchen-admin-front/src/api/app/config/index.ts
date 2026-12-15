@@ -1,25 +1,26 @@
 import request from '@/config/axios'
 
-export interface AppConfigVO {
+export interface AppConfigForm {
   name: string
-  logo?: string
+  logo: string
+  cdnUrl: string
+  share: {
+    methods: string[]
+    title: string
+    image: string
+    desc: string
+    linkAddress: string
+  }
+  theme: { primaryColor: string }
+  agreements: { userAgreement: string; privacyPolicy: string; aboutUs: string }
+}
+
+export interface AppConfigVO extends AppConfigForm {
   version?: string
   tenantId?: number
-  cdnUrl?: string
-  share?: {
-    methods?: string[]
-    title?: string
-    image?: string
-    desc?: string
-    linkAddress?: string
-  }
-  theme?: Record<string, any>
 }
 
-export const getAppConfig = () => {
-  return request.get<AppConfigVO>({ url: '/app/config/get' })
-}
+export const getAppConfig = () => request.get<AppConfigVO>({ url: '/app/config/get' })
 
-export const updateAppConfig = (data: Pick<AppConfigVO, 'name' | 'logo'>) => {
-  return request.put({ url: '/app/config/update', data })
-}
+export const updateAppConfig = (data: AppConfigForm) =>
+  request.put<boolean>({ url: '/app/config/update', data })

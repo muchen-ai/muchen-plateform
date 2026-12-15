@@ -12,7 +12,7 @@
       v-if="fileMediatype === 'image' && showType === 'grid'"
       :readonly="readonly"
       :image-styles="imageStyles"
-      :files-list="url"
+      :files-list="filesList.length ? filesList : url"
       :limit="limitLength"
       :disablePreview="disablePreview"
       :delIcon="delIcon"
@@ -43,7 +43,7 @@
 </template>
 
 <script>
-  import { chooseAndUploadFile, uploadCloudFiles } from './choose-and-upload-file.js';
+  import { chooseAndUploadFile, uploadSelected } from './choose-and-upload-file.js';
   import { get_extname, get_files_and_is_max, get_file_data } from './utils.js';
   import uploadImage from './upload-image.vue';
   import uploadFile from './upload-file.vue';
@@ -207,7 +207,7 @@
     watch: {
       modelValue: {
         handler(newVal, oldVal) {
-          this.setValue(newVal, oldVal);
+          if (newVal !== this.localValue) this.setValue(newVal, oldVal);
         },
         immediate: true,
       },
@@ -246,9 +246,6 @@
       },
     },
     created() {
-      if (this.driver === 'local') {
-        uniCloud.chooseAndUploadFile = chooseAndUploadFile;
-      }
       this.form = this.getForm('uniForms');
       this.formItem = this.getForm('uniFormsItem');
       if (this.form && this.formItem) {
@@ -283,7 +280,7 @@
         let files = [];
         this.files.forEach((v, index) => {
           if (v.status === 'ready' || v.status === 'error') {
-            files.push(Object.assign({}, v));
+            files.push(v);
           }
         });
         return this.uploadFiles(files);
@@ -394,10 +391,11 @@
         let currentData = [];
         for (let i = 0; i < files.length; i++) {
           if (this.limitLength - this.files.length <= 0) break;
-          files[i].uuid = Date.now();
+          files[i].uuid = Date.now() + '-' + i;
           let filedata = await get_file_data(files[i], this.fileMediatype);
+          filedata.source = files[i];
           filedata.progress = 0;
-          filedata.status = 'ready';
+          filedata.status = this.autoUpload ? 'uploading' : 'ready';
           this.files.push(filedata);
           currentData.push({
             ...filedata,
@@ -408,7 +406,7 @@
           tempFiles: currentData,
           tempFilePaths: filePaths,
         });
-        res.tempFiles = files;
+        res.tempFiles = files.slice(0, currentData.length);
         // 停止自动上传
         if (!this.autoUpload) {
           res.tempFiles = [];
@@ -419,19 +417,12 @@
        * 批传
        * @param {Object} e
        */
-      uploadFiles(files) {
-        files = [].concat(files);
-        return uploadCloudFiles
-          .call(this, files, 5, (res) => {
-            this.setProgress(res, res.index, true);
-          })
-          .then((result) => {
-            this.setSuccessAndError(result);
-            return result;
-          })
-          .catch((err) => {
-            console.log(err);
-          });
+      async uploadFiles(files) {
+        const pending = [].concat(files).filter((file) => file.status !== 'uploading');
+        pending.forEach((file) => { file.status = 'uploading'; });
+        const result = await uploadSelected(pending.map((file) => file.source || file));
+        await this.setSuccessAndError(result);
+        return result;
       },
 
       /**
@@ -446,15 +437,15 @@
           const item = res[i];
           const index = item.uuid ? this.files.findIndex((p) => p.uuid === item.uuid) : item.index;
 
-          if (index === -1 || !this.files) break;
-          if (item.errMsg === 'request:fail') {
-            this.files[index].url = item.url;
+          if (!this.files[index]) continue;
+          if (item.errMsg || !item.url) {
             this.files[index].status = 'error';
             this.files[index].errMsg = item.errMsg;
             // this.files[index].progress = -1
             errorData.push(this.files[index]);
             errorTempFilePath.push(this.files[index].url);
           } else {
+            delete this.files[index].source;
             this.files[index].errMsg = '';
             this.files[index].fileID = item.url;
             const reg = /cloud:\/\/([\w.]+\/?)\S*/;
@@ -465,7 +456,7 @@
             }
 
             this.files[index].status = 'success';
-            this.files[index].progress += 1;
+            this.files[index].progress = 100;
             successData.push(this.files[index]);
             tempFilePath.push(this.files[index].fileID);
           }
@@ -554,12 +545,13 @@
       setEmit() {
         let data = [];
         let updateUrl = [];
+        const uploaded = this.files.filter((file) => !file.status || file.status === 'success');
         if (this.returnType === 'object') {
-          data = this.backObject(this.files)[0];
+          data = this.backObject(uploaded)[0];
           this.localValue = data ? data : null;
           updateUrl = data ? data.url : '';
         } else {
-          data = this.backObject(this.files);
+          data = this.backObject(uploaded);
           if (!this.localValue) {
             this.localValue = [];
           }

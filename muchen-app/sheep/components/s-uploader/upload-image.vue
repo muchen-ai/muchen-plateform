@@ -12,9 +12,9 @@
           <view class="icon-del"></view>
           <view class="icon-del rotate"></view>
         </view>
-        <!-- <view v-if="item.errMsg" class="file-picker__mask" @click.stop="uploadFiles(item, index)">
+        <view v-if="url.status === 'error' && !readonly" class="file-picker__mask" @click.stop="uploadFiles(url, index)">
           点击重试
-        </view> -->
+        </view>
       </view>
     </view>
     <view v-if="list.length < limit && !readonly" class="file-picker__box" :style="boxStyle">
@@ -149,11 +149,9 @@
     },
     methods: {
       getImageUrl(url) {
-        if ('blob:http:' === url.substr(0, 10)) {
-          return url;
-        } else {
-          return sheep.$url.cdn(url);
-        }
+        if (typeof url === 'object') url = url.url || url.path;
+        if (/^(blob:|wxfile:|file:)/.test(url)) return url;
+        return sheep.$url.cdn(url);
       },
       uploadFiles(item, index) {
         this.$emit('uploadFiles', item);
@@ -281,6 +279,7 @@
   }
 
   .icon-del-box {
+    z-index: 1;
     /* #ifndef APP-NVUE */
     display: flex;
     /* #endif */

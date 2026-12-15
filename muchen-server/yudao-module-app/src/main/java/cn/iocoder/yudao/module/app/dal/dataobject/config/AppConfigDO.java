@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
 
+@cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore
 @TableName("app_config")
 @KeySequence("app_config_seq")
 @Data
@@ -31,5 +32,7 @@ public class AppConfigDO extends BaseDO {
     private String share;
 
     private String theme;
+
+    private String agreements;
 
 }

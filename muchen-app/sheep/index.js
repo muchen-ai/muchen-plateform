@@ -1,4 +1,7 @@
 import $api from '@/sheep/api';
+import AuthUtil from '@/sheep/api/member/auth';
+import { setupRequest } from '@/sheep/request';
+import { isCurrentAuthSession, showAuthModal } from '@/sheep/hooks/useModal';
 import $url from '@/sheep/url';
 import $router from '@/sheep/router';
 import $platform from '@/sheep/platform';
@@ -26,6 +29,13 @@ const sheep = {
 
 // 加载 muchen 底层依赖
 export async function MuchenInit() {
+  setupRequest({
+    user: $store('user'),
+    platform: $platform.name,
+    refreshToken: AuthUtil.refreshToken,
+    isCurrentAuthSession,
+    showAuthModal,
+  });
   // 应用初始化
   await $store('app').init();
 

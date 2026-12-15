@@ -1,128 +1,29 @@
 # muchen-server
 
-`muchen-server` 是沐辰通用小程序开发平台的后端服务。项目名、应用名、Docker 容器名和打包产物已统一为 `muchen-server`；Java 包名保留 `cn.iocoder.yudao`，避免一次性全量迁移带来不必要风险。
+框架层在 `yudao-framework`，系统管理、基础设施、会员、应用配置分属 system、infra、member、app。保留 `cn.iocoder.yudao` 包名。新业务参照 `yudao-module-feedback`，在根 POM 和 `yudao-server/pom.xml` 注册。
 
-## 模块范围
+## 构建与运行
 
-当前启动链路只包含：
-
-- `yudao-framework`：通用 Web、权限、租户、数据权限、MyBatis、Redis、Job、文件、监控等基础能力。
-- `yudao-module-system`：后台用户、角色、菜单、租户、字典、参数、OAuth2 等系统能力。
-- `yudao-module-infra`：文件、代码生成器、定时任务、API 日志等基础设施能力。
-- `yudao-module-member`：会员用户、等级、标签、分组、积分和经验基础能力。
-- `yudao-module-app`：应用基础配置和小程序装修模板。
-- `yudao-server`：后端启动容器工程。
-
-AI、BPM、CRM、ERP、IM、IoT、Mall、MES、MP、Pay、Report、WMS 等业务模块不进入首版默认启动链路。
-
-## 目录说明
-
-```text
-sql/mysql/        Docker 初始化使用的分拆 SQL
-sql/init/         手动初始化和交付归档使用的总 SQL
-yudao-framework/  后端基础框架
-yudao-module-*/   已保留业务/平台模块
-yudao-server/     Spring Boot 启动工程
-```
-
-## 数据库
-
-默认数据库：
-
-```text
-muchen_platform
-```
-
-Docker 启动时自动执行：
-
-- `sql/mysql/quartz.sql`
-- `sql/mysql/muchen_platform.sql`
-- `sql/mysql/member_schema.sql`
-
-手动初始化使用已导出的总 SQL：
+从仓库根目录执行 `bash scripts/dev.sh --server-only`。本目录内可单独构建后连接已准备好的本机 MySQL 与 Redis。
 
 ```bash
-mysql -uroot -p < sql/init/muchen_platform_mysql_init.sql
-```
-
-总 SQL 会自动创建 `muchen_platform` 数据库，并初始化 Quartz、系统管理、基础设施、会员、应用配置、应用装修表和默认数据。SQL 目录说明见 `sql/init/README.md`。
-
-默认后台账号：
-
-```text
-租户：沐辰平台
-账号：admin
-密码：admin123
-```
-
-## 本地 Docker
-
-在工作区根目录执行：
-
-```bash
-docker compose -f docker-compose.local.yml up -d mysql redis muchen-server
-```
-
-镜像拉取不稳定时可指定镜像源：
-
-```bash
-MYSQL_IMAGE=docker.m.daocloud.io/library/mysql:8.0 \
-REDIS_IMAGE=docker.m.daocloud.io/library/redis:7-alpine \
-MUCHEN_SERVER_JRE_IMAGE=docker.m.daocloud.io/library/eclipse-temurin:8-jre \
-docker compose -f docker-compose.local.yml up -d mysql redis muchen-server
-```
-
-常用检查：
-
-```bash
-docker compose -f docker-compose.local.yml ps
-curl http://localhost:48080/actuator/health
-```
-
-## 本地构建
-
-需要 JDK 8 和 Maven。
-
-```bash
-mvn -pl :muchen-server -am -DskipTests package
-```
-
-产物：
-
-```text
-yudao-server/target/muchen-server.jar
-```
-
-本地直接运行时，默认读取 `yudao-server/src/main/resources/application-local.yaml`：
-
-```bash
+mvn -pl :muchen-server -am package -DskipTests
 java -jar yudao-server/target/muchen-server.jar --spring.profiles.active=local
+curl -fsS http://127.0.0.1:48080/app-api/app/config
 ```
 
-## 接口前缀
+原模板 local 默认数据库为 muchen_platform。派生项目由 Compose 使用生成的连接参数，原生运行时需同步数据源和 Redis 地址。默认启动环境为 prod，缺少生产配置将停止，见[发布说明](../docs/template-v1.1.0.md)。
 
-- 后台接口：`/admin-api`
-- 小程序接口：`/app-api`
+## 数据与授权
 
-通用应用接口：
+空库按 [SQL 安装说明](sql/init/README.md) 初始化，启动时 Flyway 登记版本 0 并应用 `sql/migrations`。已发布脚本禁止改写。应用配置及装修按部署共享，管理操作同时验证原登录租户、当前租户及按钮权限。装修基于启用模板 id 和 version 更新，409 表示需重新读取，上一版快照留在数据库。
 
-- `GET /app-api/app/config`
-- `GET /app-api/app/decorate/template`
-- `GET /admin-api/app/config/get`
-- `PUT /admin-api/app/config/update`
-- `GET /admin-api/app/decorate-template/get`
-- `PUT /admin-api/app/decorate-template/update`
+会员只能读取自己的反馈。运营人员按租户和 query、accept、reply 权限处理。0 待处理、1 处理中、2 已回复，状态变更使用条件更新。创建按租户、会员及 requestId 去重。附件为私有 JPEG 或 PNG，每张不超过 2 MiB，最多三张。未绑定的过期图片在本租户下次上传时清理。大文件和高吞吐场景应评估私有对象存储和独立清理任务。
 
-## 自测清单
+## 检查
 
 ```bash
-mvn -pl :muchen-server -am -DskipTests package
-docker compose -f docker-compose.local.yml config --services
+mvn -pl :muchen-server -am package -Dtest='cn.iocoder.yudao.module.app.**.*Test,cn.iocoder.yudao.module.feedback.**.*Test' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-服务启动后检查：
-
-- `GET http://localhost:48080/actuator/health`
-- 后台登录、菜单、字典、文件上传。
-- 会员列表、会员标签、会员等级等基础页面。
-- 小程序接口 `/app-api/app/config`、`/app-api/app/decorate/template`。
+根目录 `scripts/ci_server.sh` 使用独立的临时 Compose 项目和空库，需要已构建 JAR 及空闲的默认端口。仅在干净副本执行。单独联调时，只在隔离库导入 `scripts/test_members.sql` 后运行 `API_BASE_URL=http://127.0.0.1:48080 python3 scripts/test_api.py`。脚本实际创建反馈，修改后恢复品牌和装修内容，会增加模板版本号。

@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.framework.common.util.monitor;
 
 import org.apache.skywalking.apm.toolkit.trace.TraceContext;
+import org.slf4j.MDC;
 
 /**
  * 链路追踪工具类
@@ -18,13 +19,16 @@ public class TracerUtils {
     }
 
     /**
-     * 获得链路追踪编号，直接返回 SkyWalking 的 TraceId。
-     * 如果不存在的话为空字符串！！！
+     * 优先沿用 SkyWalking 链路，无探针时使用当前请求的编号。
      *
      * @return 链路追踪编号
      */
     public static String getTraceId() {
-        return TraceContext.traceId();
+        String traceId = TraceContext.traceId();
+        if (traceId == null || traceId.isEmpty() || "N/A".equals(traceId) || "Ignored_Trace".equals(traceId)) {
+            return MDC.get("traceId");
+        }
+        return traceId;
     }
 
 }

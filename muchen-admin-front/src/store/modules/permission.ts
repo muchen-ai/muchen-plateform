@@ -7,6 +7,15 @@ import { CACHE_KEY, useCache } from '@/hooks/web/useCache'
 
 const { wsCache } = useCache()
 
+// 生成父级重定向前剔除停用模块，避免首个子路由失效。
+const withoutFeedback = (routes: AppCustomRouteRecordRaw[]): AppCustomRouteRecordRaw[] =>
+  routes.filter((route) => {
+    if (route.component?.split('?')[0].replace(/^\//, '') === 'feedback/index') return false
+    if (!route.children?.length) return true
+    route.children = withoutFeedback(route.children)
+    return route.children.length > 0
+  })
+
 export interface PermissionState {
   routers: AppRouteRecordRaw[]
   addRouters: AppRouteRecordRaw[]
@@ -39,6 +48,7 @@ export const usePermissionStore = defineStore('permission', {
         if (roleRouters) {
           res = roleRouters as AppCustomRouteRecordRaw[]
         }
+        if (import.meta.env.VITE_FEEDBACK_ENABLED === 'false') res = withoutFeedback(res)
         const routerMap: AppRouteRecordRaw[] = generateRoute(res)
         // 动态路由，404一定要放到最后面
         // preschooler：vue-router@4以后已支持静态404路由，此处可不再追加

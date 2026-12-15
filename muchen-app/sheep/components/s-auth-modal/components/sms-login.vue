@@ -99,7 +99,7 @@
   async function checkAgreementAndGetSmsCode() {
     if (props.agreeStatus !== true) {
       emits('onConfirm', true);
-      sheep.$helper.toast('请先同意用户协议和隐私协议');
+      sheep.$helper.toast('请先同意用户协议和隐私政策');
       return;
     }
     const valid = await smsLoginRef.value.validateField('mobile').catch(() => false);
@@ -117,16 +117,14 @@
     // 参数校验
     const validate = await unref(smsLoginRef)
       .validate()
-      .catch((error) => {
-        console.log('error: ', error);
-      });
+      .catch(() => false);
     if (!validate || !isCurrentAuthSession(session)) {
       return;
     }
     // 检查协议状态
     if (props.agreeStatus !== true) {
       emits('onConfirm', true);
-      sheep.$helper.toast('请先同意用户协议和隐私协议');
+      sheep.$helper.toast('请先同意用户协议和隐私政策');
       return;
     }
     // 提交数据

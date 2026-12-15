@@ -259,10 +259,10 @@ watch(
     immediate: true
   }
 )
-onMounted(() => {
-  // getCookie()
-  getTenantByWebsite()
-})
+// 登录和注册共用页面，只在切到注册时查询其租户。
+watch(getShow, (visible) => {
+  if (visible) getTenantByWebsite()
+}, { immediate: true })
 </script>
 
 <style lang="scss" scoped>

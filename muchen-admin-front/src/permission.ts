@@ -71,7 +71,7 @@ router.beforeEach(async (to, from, next) => {
       // 异步加载字典
       // 保留一次性动态路由初始化，避免刷新后菜单路由丢失
       if (!dictStore.getIsSetDict) {
-        dictStore.setDictMap().then()
+        dictStore.setDictMap().catch(() => {}) // 请求错误由全局拦截器提示
       }
       if (!userStore.getIsSetUser) {
         try {
@@ -94,7 +94,7 @@ router.beforeEach(async (to, from, next) => {
           removeToken()
           deleteUserCache()
           userStore.resetState()
-          next(`/login?redirect=${to.fullPath}`)
+          next({ path: '/login', query: { redirect: to.fullPath } })
         }
       } else {
         next()
@@ -104,7 +104,7 @@ router.beforeEach(async (to, from, next) => {
     if (whiteList.indexOf(to.path) !== -1) {
       next()
     } else {
-      next(`/login?redirect=${to.fullPath}`) // 否则全部重定向到登录页
+      next({ path: '/login', query: { redirect: to.fullPath } }) // 否则全部重定向到登录页
     }
   }
 })

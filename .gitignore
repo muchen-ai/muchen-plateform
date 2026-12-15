@@ -36,3 +36,9 @@ yarn-error.log*
 
 # Local private overrides
 application-my.yaml
+
+# Derived project settings
+/.env
+/muchen-app/.env.*.local
+/muchen-app/.env.local
+/scripts/__pycache__/

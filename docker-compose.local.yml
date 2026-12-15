@@ -1,66 +1,65 @@
-name: muchen-platform
+name: ${COMPOSE_PROJECT_NAME:-muchen-platform}
 
 services:
   mysql:
     image: ${MYSQL_IMAGE:-mysql:8.0}
-    container_name: muchen-mysql
     restart: unless-stopped
     ports:
-      - "3306:3306"
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     command:
       - --default-authentication-plugin=mysql_native_password
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
     environment:
       TZ: Asia/Shanghai
-      MYSQL_DATABASE: muchen_platform
-      MYSQL_ROOT_PASSWORD: "123456"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-muchen_platform}
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-123456}"
     volumes:
       - muchen_mysql_data:/var/lib/mysql
       - ./muchen-server/sql/mysql/quartz.sql:/docker-entrypoint-initdb.d/01-quartz.sql:ro
       - ./muchen-server/sql/mysql/muchen_platform.sql:/docker-entrypoint-initdb.d/02-muchen-platform.sql:ro
       - ./muchen-server/sql/mysql/member_schema.sql:/docker-entrypoint-initdb.d/03-member-schema.sql:ro
+      - ./muchen-server/sql/local/admin.sql:/docker-entrypoint-initdb.d/04-local-admin.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
-      interval: 10s
+      interval: 3s
       timeout: 5s
-      retries: 12
+      retries: 50
 
   redis:
     image: ${REDIS_IMAGE:-redis:7-alpine}
-    container_name: muchen-redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
       - muchen_redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
+      interval: 3s
       timeout: 5s
-      retries: 12
+      retries: 50
 
   muchen-server:
     build:
       context: ./muchen-server/yudao-server
       args:
         JRE_IMAGE: ${MUCHEN_SERVER_JRE_IMAGE:-eclipse-temurin:8-jre}
-    image: muchen-server:local
-    container_name: muchen-server
+    image: ${COMPOSE_PROJECT_NAME:-muchen-platform}-server:local
     restart: unless-stopped
     ports:
-      - "48080:48080"
+      - "127.0.0.1:${API_PORT:-48080}:48080"
     environment:
       SPRING_PROFILES_ACTIVE: local
+      MUCHEN_FEEDBACK_ENABLED: "${FEEDBACK_ENABLED:-true}"
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_MASTER_PASSWORD: "${MYSQL_ROOT_PASSWORD:-123456}"
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_SLAVE_PASSWORD: "${MYSQL_ROOT_PASSWORD:-123456}"
       JAVA_OPTS: "-Xms512m -Xmx512m -Djava.security.egd=file:/dev/./urandom"
       ARGS: >
-        --spring.datasource.dynamic.datasource.master.url=jdbc:mysql://muchen-mysql:3306/muchen_platform?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+        --spring.datasource.dynamic.datasource.master.url=jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-muchen_platform}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
         --spring.datasource.dynamic.datasource.master.username=root
-        --spring.datasource.dynamic.datasource.master.password=123456
-        --spring.datasource.dynamic.datasource.slave.url=jdbc:mysql://muchen-mysql:3306/muchen_platform?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+        --spring.datasource.dynamic.datasource.slave.url=jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-muchen_platform}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
         --spring.datasource.dynamic.datasource.slave.username=root
-        --spring.datasource.dynamic.datasource.slave.password=123456
-        --spring.redis.host=muchen-redis
+        --spring.redis.host=redis
     depends_on:
       mysql:
         condition: service_healthy

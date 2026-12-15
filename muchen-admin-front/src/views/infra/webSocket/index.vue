@@ -56,7 +56,7 @@
           <li v-for="msg in messageReverseList" :key="msg.time" class="mt-2">
             <div class="flex items-center">
               <span class="text-primary mr-2 font-medium">收到消息:</span>
-              <span>{{ formatDate(msg.time) }}</span>
+              <span>{{ formatDate(new Date(msg.time)) }}</span>
             </div>
             <div>
               {{ msg.text }}

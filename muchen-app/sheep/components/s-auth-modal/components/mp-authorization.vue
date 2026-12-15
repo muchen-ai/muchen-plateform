@@ -91,8 +91,12 @@
     if (!tempUrl) {
       return;
     }
-    let { data } = await FileApi.uploadFile(tempUrl);
-    state.model.avatar = data;
+    try {
+      const { data } = await FileApi.uploadFile(tempUrl);
+      state.model.avatar = data;
+    } catch (error) {
+      sheep.$helper.toast(error.message || '头像上传失败，请重试');
+    }
   }
 
   // 确认授权

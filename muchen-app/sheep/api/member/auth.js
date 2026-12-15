@@ -1,4 +1,4 @@
-import request from '@/sheep/request';
+import request, { getAccessToken } from '@/sheep/request';
 
 const AuthUtil = {
   // 使用手机 + 密码登录
@@ -49,6 +49,8 @@ const AuthUtil = {
   logout: () => {
     return request({
       url: '/member/auth/logout',
+      header: { Authorization: getAccessToken() },
+      custom: { isToken: false, showError: false, showLoading: false },
       method: 'POST',
     });
   },
@@ -61,6 +63,7 @@ const AuthUtil = {
         refreshToken,
       },
       custom: {
+        isToken: false,
         showLoading: false, // 不用加载中
         showError: false, // 不展示错误提示
       },

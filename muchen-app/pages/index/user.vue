@@ -2,7 +2,9 @@
   <s-layout
     title="我的"
     tabbar="/pages/index/user"
-    :bgStyle="{ color: 'var(--ui-BG)' }"
+    :bgStyle="template.page || { color: 'var(--ui-BG)' }"
+    :navbar="Object.keys(template.navigationBar || {}).length ? 'custom' : 'normal'"
+    :navbarStyle="template.navigationBar"
     onShareAppMessage
   >
     <view class="s-root-page">
@@ -27,8 +29,16 @@
           <s-primary-button @activate="goProfile">登录</s-primary-button>
         </view>
       </view>
+      <s-block
+        v-for="(item, index) in template.components"
+        :key="index"
+        :styles="item.property.style"
+      >
+        <s-block-item :type="item.id" :data="item.property" :styles="item.property.style" />
+      </s-block>
       <view class="s-root-list">
         <s-menu-row v-if="userStore.isLogin" title="编辑昵称" icon="compose" @select="goProfile" />
+        <s-menu-row v-if="feedbackEnabled" title="我的反馈" icon="chatboxes" @select="sheep.$router.go('/pages/feedback/list')" />
         <s-menu-row title="设置" icon="gear" @select="goSetting" />
       </view>
     </view>
@@ -39,7 +49,10 @@
   import { computed, ref } from 'vue';
   import { onShow, onPullDownRefresh } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
+  import { feedbackEnabled } from '@/sheep/config';
 
+  const appStore = sheep.$store('app');
+  const template = computed(() => appStore.activeTemplate.user);
   const userStore = sheep.$store('user');
   const failedAvatar = ref('');
   const avatar = computed(() => userStore.isLogin && sheep.$url.cdn(userStore.userInfo?.avatar));
@@ -63,7 +76,10 @@
     }
   }
 
-  onShow(() => refreshAccount(false));
+  onShow(() => {
+    appStore.takeParamsForTabbar();
+    refreshAccount(false);
+  });
   onPullDownRefresh(async () => {
     await refreshAccount(true);
     uni.stopPullDownRefresh();

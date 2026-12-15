@@ -3,15 +3,15 @@ set -e
 
 DATE=$(date +%Y%m%d%H%M)
 # 基础路径
-BASE_PATH=/work/projects/yudao-server
+BASE_PATH=/work/projects/muchen-server
 # 编译后 jar 的地址。部署时，Jenkins 会上传 jar 包到该目录下
 SOURCE_PATH=$BASE_PATH/build
 # 服务名称。同时约定部署服务的 jar 包名字也为它。
-SERVER_NAME=yudao-server
+SERVER_NAME=muchen-server
 # 环境
-PROFILES_ACTIVE=development
+PROFILES_ACTIVE=prod
 # 健康检查 URL
-HEALTH_CHECK_URL=http://127.0.0.1:48080/actuator/health/
+HEALTH_CHECK_URL=http://127.0.0.1:48080/app-api/app/config
 
 # heapError 存放路径
 HEAP_ERROR_PATH=$BASE_PATH/heapError
@@ -112,7 +112,7 @@ function healthCheck() {
         for ((i = 0; i < 120; i++))
             do
                 # 请求健康检查地址，只获取状态码。
-                result=`curl -I -m 10 -o /dev/null -s -w %{http_code} $HEALTH_CHECK_URL || echo "000"`
+                result=$(curl -fsS -m 10 "$HEALTH_CHECK_URL" | grep -Eq '"code"[[:space:]]*:[[:space:]]*0[[:space:]]*,' && echo 200 || echo 000)
                 # 如果状态码为 200，则说明健康检查通过
                 if [ "$result" == "200" ]; then
                     echo "[healthCheck] 健康检查通过";
@@ -144,7 +144,11 @@ function healthCheck() {
 
 # 部署
 function deploy() {
-    cd $BASE_PATH
+    test -s "$SOURCE_PATH/$SERVER_NAME.jar" || { echo "缺少可发布的 $SERVER_NAME.jar"; exit 1; }
+    for key in MUCHEN_DB_URL MUCHEN_DB_USER MUCHEN_DB_PASSWORD MUCHEN_REDIS_HOST MUCHEN_REDIS_PASSWORD MUCHEN_ADMIN_ORIGIN MUCHEN_ENCRYPTOR_KEY; do
+        [[ -n "${!key}" ]] || { echo "缺少生产配置 $key"; exit 1; }
+    done
+    cd "$BASE_PATH"
     # 备份原 jar
     backup
     # 停止 Java 服务

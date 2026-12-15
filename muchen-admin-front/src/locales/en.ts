@@ -124,7 +124,7 @@ export default {
     otherLogin: 'Sign in with',
     register: 'Register',
     checkPassword: 'Confirm password',
-    remember: 'Remember me',
+    remember: 'Remember account',
     hasUser: 'Existing account? Go to login',
     forgetPassword: 'Forget password?',
     tenantNamePlaceholder: 'Please Enter Tenant Name',

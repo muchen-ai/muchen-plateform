@@ -1,7 +1,6 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-DROP TABLE IF EXISTS `member_user`;
 CREATE TABLE `member_user` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `mobile` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '手机号',
@@ -36,7 +35,6 @@ CREATE TABLE `member_user` (
   KEY `idx_member_user_tenant` (`tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='会员用户';
 
-DROP TABLE IF EXISTS `member_address`;
 CREATE TABLE `member_address` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `user_id` bigint NOT NULL COMMENT '用户编号',
@@ -56,7 +54,6 @@ CREATE TABLE `member_address` (
   KEY `idx_member_address_tenant` (`tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='会员地址';
 
-DROP TABLE IF EXISTS `member_tag`;
 CREATE TABLE `member_tag` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `name` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标签名称',
@@ -70,7 +67,6 @@ CREATE TABLE `member_tag` (
   KEY `idx_member_tag_tenant` (`tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='会员标签';
 
-DROP TABLE IF EXISTS `member_level`;
 CREATE TABLE `member_level` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `name` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '等级名称',
@@ -90,7 +86,6 @@ CREATE TABLE `member_level` (
   KEY `idx_member_level_tenant` (`tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='会员等级';
 
-DROP TABLE IF EXISTS `member_group`;
 CREATE TABLE `member_group` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `name` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称',
@@ -106,7 +101,6 @@ CREATE TABLE `member_group` (
   KEY `idx_member_group_tenant` (`tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='会员分组';
 
-DROP TABLE IF EXISTS `member_config`;
 CREATE TABLE `member_config` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `point_trade_deduct_enable` bit(1) NOT NULL DEFAULT b'0' COMMENT '积分抵扣开关',
@@ -126,7 +120,6 @@ CREATE TABLE `member_config` (
 INSERT INTO `member_config` (`id`, `point_trade_deduct_enable`, `point_trade_deduct_unit_price`, `point_trade_deduct_max_price`, `point_trade_give_point`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES
 (1, b'0', 0, 0, 0, 'admin', '2026-06-04 00:00:00', 'admin', '2026-06-04 00:00:00', b'0', 1);
 
-DROP TABLE IF EXISTS `member_point_record`;
 CREATE TABLE `member_point_record` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `user_id` bigint NOT NULL COMMENT '用户编号',
@@ -147,7 +140,6 @@ CREATE TABLE `member_point_record` (
   KEY `idx_member_point_record_tenant` (`tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='会员积分记录';
 
-DROP TABLE IF EXISTS `member_sign_in_config`;
 CREATE TABLE `member_sign_in_config` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `day` int NOT NULL COMMENT '签到第几天',
@@ -164,7 +156,6 @@ CREATE TABLE `member_sign_in_config` (
   KEY `idx_member_sign_in_config_tenant` (`tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='会员签到规则';
 
-DROP TABLE IF EXISTS `member_sign_in_record`;
 CREATE TABLE `member_sign_in_record` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `user_id` bigint NOT NULL COMMENT '用户编号',
@@ -182,7 +173,6 @@ CREATE TABLE `member_sign_in_record` (
   KEY `idx_member_sign_in_record_tenant` (`tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='会员签到记录';
 
-DROP TABLE IF EXISTS `member_level_record`;
 CREATE TABLE `member_level_record` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `user_id` bigint NOT NULL COMMENT '用户编号',
@@ -204,7 +194,6 @@ CREATE TABLE `member_level_record` (
   KEY `idx_member_level_record_tenant` (`tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='会员等级记录';
 
-DROP TABLE IF EXISTS `member_experience_record`;
 CREATE TABLE `member_experience_record` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `user_id` bigint NOT NULL COMMENT '用户编号',

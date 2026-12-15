@@ -1,6 +1,7 @@
 import $store from '@/sheep/store';
-import { showAuthModal, showShareModal } from '@/sheep/hooks/useModal';
-import { isNumber, isString, isEmpty, startsWith, isObject, isNil, clone } from 'lodash-es';
+import { feedbackEnabled } from '@/sheep/config';
+import { openAccountLogin, showAuthModal, showShareModal } from '@/sheep/hooks/useModal';
+import { isString, isEmpty, startsWith, isObject, isNil } from 'lodash-es';
 
 let navigating = false;
 
@@ -17,7 +18,7 @@ const go = (
 
   if (isString(path)) {
     // 判断跳转类型是 path ｜ 还是http
-    if (startsWith(path, 'http')) {
+    if (/^https?:\/\//i.test(path)) {
       // #ifdef H5
       window.location = path;
       return;
@@ -30,7 +31,9 @@ const go = (
       handleAction(path);
       return;
     } else {
-      [page, query] = path.split('?');
+      const separator = path.indexOf('?');
+      page = separator < 0 ? path : path.slice(0, separator);
+      query = separator < 0 ? '' : path.slice(separator + 1);
     }
     if (!isEmpty(params)) {
       let query2 = paramsToQuery(params);
@@ -43,10 +46,7 @@ const go = (
   }
 
   if (isObject(path)) {
-    page = path.url;
-    if (!isNil(path.params)) {
-      query = paramsToQuery(path.params);
-    }
+    return go(path.url, path.params || params, options);
   }
 
   const nextRoute = ROUTES_MAP[page];
@@ -62,6 +62,8 @@ const go = (
   if (!isEmpty(query)) {
     url += `?${query}`;
   }
+
+  if (!feedbackEnabled && page.startsWith('/pages/feedback/')) return;
 
   // 页面登录拦截
   if (nextRoute.meta?.auth && !$store('user').isLogin) {
@@ -89,29 +91,40 @@ const go = (
 };
 
 function paramsToQuery(params) {
-  if (isEmpty(params)) {
-    return '';
-  }
-  // return new URLSearchParams(Object.entries(params)).toString();
-  let query = [];
-  for (let key in params) {
-    query.push(key + '=' + params[key]);
-  }
+  return Object.entries(params)
+    .filter(([, value]) => !isNil(value))
+    .map(([key, value]) => encodeURIComponent(key) + '=' + encodeURIComponent(value))
+    .join('&');
+}
 
-  return query.join('&');
+function decodeParam(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 }
 
 function queryToParams(query) {
-  if (isEmpty(query)) {
-    return {};
-  }
-  let params = {};
-  let pairs = query.split('&');
-  for (let i = 0; i < pairs.length; i++) {
-    let pair = pairs[i].split('=');
-    params[decodeURIComponent(pair[0])] = decodeURIComponent(pair[1] || '');
+  const params = {};
+  for (const pair of query.split('&')) {
+    if (!pair) continue;
+    const [key, ...value] = pair.split('=');
+    params[decodeParam(key)] = decodeParam(value.join('='));
   }
   return params;
+}
+
+// 扫码、刷新或外部链接直达受保护页面时，复用应用内登录和续接逻辑。
+function requireLogin(path, params = {}) {
+  if (!feedbackEnabled && path.startsWith('/pages/feedback/')) {
+    go('/pages/index/index');
+    return false;
+  }
+  if ($store('user').isLogin) return true;
+  const query = paramsToQuery(params);
+  openAccountLogin({ url: query ? path + '?' + query : path });
+  return false;
 }
 
 function back() {
@@ -170,6 +183,9 @@ function error(errCode, errMsg = '') {
 
 export default {
   go,
+  requireLogin,
+  decodeParam,
+  queryToParams,
   back,
   hasHistory,
   redirect,

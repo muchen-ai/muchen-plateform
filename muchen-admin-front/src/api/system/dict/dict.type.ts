@@ -1,5 +1,7 @@
 import request from '@/config/axios'
 
+export type DictTypeSaveReq = Omit<DictTypeVO, 'id' | 'createTime'> & { id?: number }
+
 export interface DictTypeVO {
   id: number
   name: string
@@ -25,12 +27,12 @@ export const getDictType = (id: number) => {
 }
 
 // 新增字典
-export const createDictType = (data: DictTypeVO) => {
+export const createDictType = (data: DictTypeSaveReq) => {
   return request.post({ url: '/system/dict-type/create', data })
 }
 
 // 修改字典
-export const updateDictType = (data: DictTypeVO) => {
+export const updateDictType = (data: DictTypeSaveReq) => {
   return request.put({ url: '/system/dict-type/update', data })
 }
 

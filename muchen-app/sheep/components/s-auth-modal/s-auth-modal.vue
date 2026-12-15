@@ -79,13 +79,13 @@
           <view class="agreement-text ss-flex ss-col-center">
             <checkbox-group @change="state.protocol = $event.detail.value.includes('agree')">
               <label class="ss-flex ss-col-center">
-                <checkbox value="agree" :checked="state.protocol === true" color="#1677ff" />
+                <checkbox value="agree" :checked="state.protocol === true" :color="appStore.primaryColor || '#2367b5'" />
                 <text>我已阅读并同意</text>
               </label>
             </checkbox-group>
             <text class="tcp-text" @tap="onProtocol('用户协议')">《用户协议》</text>
             <text>和</text>
-            <text class="tcp-text" @tap="onProtocol('隐私协议')">《隐私协议》</text>
+            <text class="tcp-text" @tap="onProtocol('隐私政策')">《隐私政策》</text>
           </view>
         </view>
       </view>
@@ -97,7 +97,6 @@
 <script setup>
   import { computed, reactive, ref, watch } from 'vue';
   import sheep from '@/sheep';
-  import { loginAgreements } from '@/sheep/config';
   import accountLogin from './components/account-login.vue';
   import smsLogin from './components/sms-login.vue';
   import resetPassword from './components/reset-password.vue';
@@ -107,6 +106,8 @@
   import { closeAuthModal, isCurrentAuthSession, showAuthModal, submitLogin } from '@/sheep/hooks/useModal';
 
   const modalStore = sheep.$store('modal');
+  const appStore = sheep.$store('app');
+  const loginAgreements = computed(() => appStore.documents);
   const props = defineProps({ ownerPage: String });
   const page = props.ownerPage || getCurrentPages().slice(-1)[0]?.route || '';
   const authType = computed(() => modalStore.authPage === page ? modalStore.auth : '');
@@ -126,7 +127,7 @@
 
   // 查看协议
   function onProtocol(title) {
-    if (loginAgreements[title]) {
+    if (loginAgreements.value[title]) {
       readingProtocol.value = title;
       return;
     }
@@ -149,7 +150,7 @@
   function requireAgreement() {
     if (state.protocol !== true) {
       onConfirm(true);
-      sheep.$helper.toast('请先同意用户协议和隐私协议');
+      sheep.$helper.toast('请先同意用户协议和隐私政策');
       return false;
     }
     return true;

@@ -19,6 +19,9 @@
         />
         <view class="s-root-title" role="heading" aria-level="1">{{ appStore.info.name }}</view>
       </view>
+      <view v-if="feedbackEnabled" class="home-action">
+        <s-primary-button @activate="sheep.$router.go('/pages/feedback/create')">提交反馈</s-primary-button>
+      </view>
       <view class="s-root-list">
         <s-menu-row title="个人资料" icon="person" @select="sheep.$router.go('/pages/user/info')" />
         <s-menu-row title="系统设置" icon="gear" @select="sheep.$router.go('/pages/public/setting')" />
@@ -38,27 +41,51 @@
 
 <script setup>
   import { computed, ref } from 'vue';
-  import { onLoad, onShow, onPullDownRefresh } from '@dcloudio/uni-app';
+  import { onLoad, onShow, onUnload, onPullDownRefresh } from '@dcloudio/uni-app';
   import sheep from '@/sheep';
+  import { feedbackEnabled } from '@/sheep/config';
   import $share from '@/sheep/platform/share';
 
   const appStore = sheep.$store('app');
   const brandLogo = computed(() => sheep.$url.cdn(appStore.info.logo));
   const failedLogo = ref('');
-  const template = computed(() => appStore.template.home || {});
+  const template = computed(() => appStore.activeTemplate.home);
   const builtIn = computed(() => Object.keys(template.value).length === 0);
   let previewId = null;
 
+  // #ifdef H5
+  const adminOrigin = (import.meta.env.MUCHEN_ADMIN_ORIGIN || '').replace(/\/$/, '');
+  function receivePreview(event) {
+    if (event.origin !== adminOrigin || event.source !== window.opener) return;
+    if (event.data?.type === 'muchen:preview' && event.data.template) {
+      appStore.preview(event.data.template);
+    }
+  }
+  // #endif
+
   onLoad((options) => {
-    // #ifdef MP
-    // 小程序识别二维码
-    if (options.scene) {
-      const sceneParams = decodeURIComponent(options.scene).split('=');
-      console.log('sceneParams=>', sceneParams);
-      options[sceneParams[0]] = sceneParams[1];
+    // #ifdef H5
+    if (options.preview === '1' && window.opener && /^https?:\/\/[^/]+$/.test(adminOrigin)) {
+      window.addEventListener('message', receivePreview);
+      window.opener.postMessage({ type: 'muchen:preview-ready' }, adminOrigin);
     }
     // #endif
+    // #ifdef MP
+    if (options.scene) {
+      Object.assign(options, sheep.$router.queryToParams(sheep.$router.decodeParam(options.scene)));
+    }
+    // #endif
+    handleOptions(options);
+  });
 
+  onUnload(() => {
+    // #ifdef H5
+    window.removeEventListener('message', receivePreview);
+    // #endif
+    appStore.preview(null);
+  });
+
+  function handleOptions(options) {
     // 预览模板
     if (options.templateId) {
       previewId = options.templateId;
@@ -72,11 +99,13 @@
 
     // 进入指定页面(完整页面路径)
     if (options.page) {
-      sheep.$router.go(decodeURIComponent(options.page));
+      const path = options.page.startsWith('/') ? options.page : sheep.$router.decodeParam(options.page);
+      if (path.startsWith('/pages/')) sheep.$router.go(path);
     }
-  });
+  }
 
   onShow(async () => {
+    handleOptions(appStore.takeParamsForTabbar());
     // #ifdef APP-PLUS
     // ios首次授权网络，需要重新加载一次应用初始化
     // 可能需要考虑上uni.onNetworkStatusChange，uni.offNetworkStatusChange组合拳以及主动主动唤起权限申请
@@ -103,6 +132,10 @@
 </script>
 
 <style lang="scss" scoped>
+  .home-action {
+    margin-bottom: 32rpx;
+  }
+
   .home-brand {
     display: flex;
     align-items: center;

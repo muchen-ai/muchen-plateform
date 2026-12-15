@@ -1,5 +1,7 @@
 import request from '@/config/axios'
 
+export type MailAccountSaveReq = Omit<MailAccountVO, 'id'> & { id?: number }
+
 export interface MailAccountVO {
   id: number
   mail: string
@@ -22,12 +24,12 @@ export const getMailAccount = async (id: number) => {
 }
 
 // 新增邮箱账号
-export const createMailAccount = async (data: MailAccountVO) => {
+export const createMailAccount = async (data: MailAccountSaveReq) => {
   return await request.post({ url: '/system/mail-account/create', data })
 }
 
 // 修改邮箱账号
-export const updateMailAccount = async (data: MailAccountVO) => {
+export const updateMailAccount = async (data: MailAccountSaveReq) => {
   return await request.put({ url: '/system/mail-account/update', data })
 }
 

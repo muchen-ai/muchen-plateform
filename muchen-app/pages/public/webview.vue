@@ -8,10 +8,14 @@
 <script setup>
   import { onLoad } from '@dcloudio/uni-app';
   import { ref } from 'vue';
+  import sheep from '@/sheep';
 
   const url = ref('');
   onLoad((options) => {
-    url.value = decodeURIComponent(options.url);
+    const raw = options.url || '';
+    const target = /^https?:/i.test(raw) ? raw : sheep.$router.decodeParam(raw);
+    if (/^https?:\/\//i.test(target)) url.value = target;
+    else sheep.$router.back();
   });
 </script>
 

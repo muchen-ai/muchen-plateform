@@ -1,105 +1,48 @@
-# muchen 通用小程序开发平台
+# 沐辰小程序脚手架
 
-`muchen` 是一套可继续开发的通用小程序平台底座，当前工作区包含三端项目：
+以一个客户一个独立部署为默认方式。后端是 Spring Boot 模块化单体，管理端使用 Vue 3，移动端共用 uni-app H5 和微信小程序。模板包含系统管理、基础设施、会员、应用配置与装修。可选的意见反馈演示一条从会员提交到后台回复的业务流程。
 
-| 项目 | 作用 | 默认端口 |
-| --- | --- | --- |
-| `muchen-server` | 后端服务，提供 `/admin-api` 和 `/app-api` | `48080` |
-| `muchen-admin-front` | 后台管理前端 | `80` |
-| `muchen-app` | H5 / 微信小程序端 | `3000` |
+## 在新副本启动
 
-首版底座只保留系统管理、基础设施、会员基础管理、应用配置、首页装修能力。商城、支付、BPM、CRM、ERP、AI、IoT、MES、WMS、IM、MP 等业务模块不进入默认启动链路；后续业务按模块重新接入。
-
-## 快速启动
-
-先在根目录启动基础服务和后端：
+准备 Git、Python 3.9+、JDK 11、Maven 3.9、Node 22 与 Corepack、Docker Compose v2。先启动 Docker。在空目录的父目录执行以下命令。使用配套 [沐辰开发技能](https://github.com/muchen-ai/muchen-skills/tree/main/skills/muchen-xiaochengxu-develop) 克隆时，脚本会自动记录模板来源。
 
 ```bash
-docker compose -f docker-compose.local.yml up -d mysql redis muchen-server
+git clone --branch template-v1.1.0 https://github.com/muchen-ai/muchen-plateform.git city-help
+cd city-help
+git remote rename origin template
+git switch -c main
+python3 scripts/init_project.py --id city-help --name 社区服务 --base-port 51000
+bash scripts/dev.sh
 ```
 
-后台：
+直接试用原模板时可略过初始化，执行 `bash scripts/dev.sh`。脚本先构建 JAR，再启动 MySQL、Redis 和后端，读到有效应用配置后安装两端锁定依赖并启动前端。只启动后端加 `--server-only`。Apple Silicon 使用已有 amd64 镜像时可在命令前指定 `DOCKER_DEFAULT_PLATFORM=linux/amd64`。
+
+| 服务 | 原模板端口 | 上述示例 | 用途 |
+| --- | --- | --- | --- |
+| API | 48080 | 51000 | `/app-api/app/config` 验证业务就绪 |
+| 后台 | 8080 | 51001 | `http://127.0.0.1:51001` |
+| H5 | 3000 | 51002 | `http://127.0.0.1:51002` |
+| MySQL | 3306 | 51003 | 本地数据卷 |
+| Redis | 6379 | 51004 | 本地缓存卷 |
+
+空库本地管理员为 `admin / admin123`，租户为项目名，原模板为「沐辰平台」。本地短信码为 `9999`，新副本默认不外发短信。正式库须单独配置账号和短信。停止前端用 Ctrl+C，停止当前项目服务用 `docker compose -f docker-compose.local.yml down`，保留卷。
+
+## 初始化约定
+
+- 项目标识隔离 Compose 网络和卷。起始端口可省略，由标识推导。并行开发请选不同标识和互不重叠的端口段。`--db` 覆盖库名，`--logo` 接收 PNG，`--appid` 设置微信 AppID 并启用合法域名校验。
+- `--domain example.org` 生成公开地址，分别指向 `api.example.org`、`admin.example.org` 和 `example.org`。不同域名可通过构建环境覆盖。新增的 `project.json` 记录非敏感初始化参数。保管根目录 `.env` 中的本地数据库凭据。
+- 再次执行 `python3 scripts/init_project.py` 只补缺失的本机文件。接手已有数据库时先恢复原本的 `.env`，不要替换已有数据库密码。已运行项目通过后台调整品牌，通过新迁移升级数据库。
+- `--no-feedback` 同步关闭管理菜单、移动入口和后端接口，保留表、权限记录和迁移历史。完全移除样板的步骤见[版本说明](docs/template-v1.1.0.md)。
+
+## 业务开发和验证
+
+先跑「我的 → 登录 → 修改昵称 → 保存 → 返回」，再跑「首页提交反馈 → 我的反馈 → 管理端受理和回复 → 会员查看详情」。在应用配置中管理名称、标志、主题、分享和协议，在首页装修中预览、发布或恢复上一版。
 
 ```bash
-cd muchen-admin-front
-pnpm install
-pnpm dev
+python3 scripts/new_feature.py --name repairs --title 报修
 ```
 
-小程序 H5：
+生成器写入移动端列表、详情、表单和 API 草稿，按生成的 README 注册页面、设计数据归属和菜单权限。已有同名模块会被保护。服务端新业务建立独立模块，按需接入。
 
-```bash
-cd muchen-app
-pnpm install
-pnpm dev:h5
-```
-
-访问入口：
-
-| 入口 | 地址 |
-| --- | --- |
-| 后台 | `http://localhost:80` |
-| H5 | `http://localhost:3000` |
-| 后端健康检查 | `http://localhost:48080/actuator/health` |
-
-默认后台账号：
-
-```text
-租户：沐辰平台
-账号：admin
-密码：admin123
-```
-
-## 初始化 SQL
-
-Docker 本地开发使用分拆脚本，由 `docker-compose.local.yml` 自动挂载：
-
-- `muchen-server/sql/mysql/quartz.sql`
-- `muchen-server/sql/mysql/muchen_platform.sql`
-- `muchen-server/sql/mysql/member_schema.sql`
-
-手动初始化使用已导出的总 SQL：
-
-```bash
-mysql -uroot -p < muchen-server/sql/init/muchen_platform_mysql_init.sql
-```
-
-总 SQL 会自动创建 `muchen_platform` 数据库，并初始化 Quartz、系统管理、基础设施、会员、应用配置、应用装修表和默认数据。
-
-## 自测命令
-
-后端：
-
-```bash
-cd muchen-server
-mvn -pl :muchen-server -am -DskipTests package
-```
-
-后台：
-
-```bash
-cd muchen-admin-front
-pnpm build:local
-```
-
-小程序：
-
-```bash
-cd muchen-app
-pnpm build:h5
-pnpm build:mp-weixin
-```
-
-Docker 配置校验：
-
-```bash
-docker compose -f docker-compose.local.yml config --services
-```
-
-## 文档索引
-
-- `docs/通用小程序基础架构-拆分改造方案.md`：拆分改造设计。
-- `docs/muchen-通用开发底座执行说明.md`：阶段执行记录、自测记录、清理边界。
-- `muchen-server/README.md`：后端模块、数据库、Docker、接口说明。
-- `muchen-admin-front/README.md`：后台启动、构建、菜单和清理范围。
-- `muchen-app/README.md`：H5 / 微信小程序启动、构建、环境变量和装修渲染说明。
+- [后端与迁移](muchen-server/README.md) · [后台与权限](muchen-admin-front/README.md) · [移动端与交互](muchen-app/README.md)
+- [发布配置、升级与回退](docs/template-v1.1.0.md) · [三端 CI](.github/workflows/member-profile.yml)

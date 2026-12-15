@@ -21,6 +21,10 @@ public class AppDecorateTemplateDO extends BaseDO {
     @TableId
     private Long id;
 
+    private Integer version;
+
+    private String previousSnapshot;
+
     private String name;
 
     private Boolean used;

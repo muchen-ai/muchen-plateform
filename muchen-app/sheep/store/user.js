@@ -18,6 +18,7 @@ const user = defineStore('user', {
   state: () => ({
     userInfo: clone(defaultUserInfo),
     isLogin: !!uni.getStorageSync('token'),
+    session: 0,
     lastUpdateTime: 0,
   }),
 
@@ -25,7 +26,7 @@ const user = defineStore('user', {
     async getInfo({ force = false } = {}) {
       if (pendingInfo && !force) return pendingInfo;
       const request = UserApi.getUserInfo().then((result) => {
-        if (pendingInfo === request && this.isLogin && result?.code === 0) {
+        if (pendingInfo === request && this.isLogin && result?.code === 0 && result.data) {
           this.userInfo = result.data;
           return result.data;
         }
@@ -39,19 +40,26 @@ const user = defineStore('user', {
     },
 
     setToken(token = '', refreshToken = '') {
-      if (token === '') {
-        pendingInfo = undefined;
-        this.lastUpdateTime = 0;
+      // 登录、退出会切换身份。仅刷新令牌时保留当前会员和在途请求。
+      this.session++;
+      pendingInfo = undefined;
+      this.lastUpdateTime = 0;
+      this.userInfo = clone(defaultUserInfo);
+      if (!token) {
         uni.removeStorageSync('token');
         uni.removeStorageSync('refresh-token');
         this.isLogin = false;
       } else {
-        uni.setStorageSync('token', token);
-        uni.setStorageSync('refresh-token', refreshToken);
+        this.replaceTokens(token, refreshToken);
         this.isLogin = true;
         this.loginAfter();
       }
       return this.isLogin;
+    },
+
+    replaceTokens(token, refreshToken) {
+      uni.setStorageSync('token', token);
+      uni.setStorageSync('refresh-token', refreshToken);
     },
 
     async updateUserData() {
@@ -71,11 +79,12 @@ const user = defineStore('user', {
 
     resetUserData() {
       this.setToken();
-      this.userInfo = clone(defaultUserInfo);
     },
 
     async loginAfter() {
+      const session = this.session;
       await this.updateUserData();
+      if (session !== this.session || !this.isLogin) return;
       $share.getShareInfo();
 
       if (app().platform.bind_mobile && !this.userInfo.mobile) {

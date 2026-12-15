@@ -1,88 +1,18 @@
 # muchen-app
 
-`muchen-app` 是沐辰通用小程序开发平台的小程序端底座，首版支持 H5 和微信小程序。
-
-## 环境要求
-
-- Node.js `>= 20.19.0`
-- pnpm `>= 8.6.0`
-
-安装依赖：
+使用 Node 22 和项目锁定的 pnpm 9.15.9。默认支持 H5 和微信小程序。
 
 ```bash
-pnpm install
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev:h5
+corepack pnpm build:local:h5
+corepack pnpm test:member
+corepack pnpm build:local:mp-weixin
 ```
 
-## 环境变量
+模板开发参数在 .env.development，初始化后的覆盖在 .env.development.local。原模板 H5 为 http://127.0.0.1:3000，API 为 http://127.0.0.1:48080/app-api。配置的后台来源必须与预览窗口一致。
 
-配置文件：`.env`
-
-本地开发关键项：
-
-```text
-MUCHEN_DEV_BASE_URL=http://127.0.0.1:48080
-MUCHEN_API_PATH=/app-api
-MUCHEN_DEV_PORT=3000
-MUCHEN_H5_URL=http://127.0.0.1:3000
-MUCHEN_TENANT_ID=1
-MUCHEN_UPLOAD_TYPE=server
-```
-
-本地开发最终请求地址：
-
-```text
-http://127.0.0.1:48080/app-api
-```
-
-模板默认连接本机后端。微信真机和发布构建需要将 `MUCHEN_BASE_URL`、`MUCHEN_TRIAL_BASE_URL` 指向该项目的服务域名，同时配置项目的静态资源地址。
-
-## H5
-
-开发：
-
-```bash
-pnpm dev:h5
-```
-
-访问：
-
-```text
-http://localhost:3000
-```
-
-构建：
-
-```bash
-pnpm build:h5
-```
-
-产物：
-
-```text
-dist/build/h5
-```
-
-## 微信小程序
-
-开发：
-
-```bash
-pnpm dev:mp-weixin
-```
-
-构建：
-
-```bash
-pnpm build:mp-weixin
-```
-
-微信开发者工具导入：
-
-```text
-dist/build/mp-weixin
-```
-
-`manifest.json` 默认只保留 H5 + 微信小程序配置，微信 `appid` 留空，导入微信开发者工具前填入自己的 AppID。
+正式构建为 `corepack pnpm build:h5` 和 `corepack pnpm build:mp-weixin`，需要公开 HTTPS 域名。微信还需在 manifest.json 填写 AppID 并开启 urlCheck。产物在 dist/build/h5 和 dist/build/mp-weixin，详见[版本说明](../docs/template-v1.1.0.md)。
 
 ## 后端接口
 
@@ -137,8 +67,8 @@ static/favicon.png
 ## 自测清单
 
 ```bash
-pnpm build:h5
-pnpm build:mp-weixin
+corepack pnpm build:local:h5
+corepack pnpm build:local:mp-weixin
 ```
 
 服务联调时检查：
@@ -151,7 +81,7 @@ pnpm build:mp-weixin
 
 ### 复用首页和「我的」
 
-后台「首页装修」的 `home` 设为 `{}` 时，首页从应用配置读取名称和 Logo，显示个人资料和系统设置入口。已保存的装修会继续按原配置展示，`{ "components": [] }` 表示有意留空。旧项目如需从原示例切换到新版，更新移动端和装修接口，再将 `home` 设为 `{}` 即可。
+后台「首页装修」的 `home` 设为 `{}` 时，首页从应用配置读取名称和 Logo，显示可选的提交反馈、个人资料和系统设置入口。已保存的装修会继续按原配置展示，`{ "components": [] }` 表示有意留空。旧项目如需从原示例切换到新版，更新移动端和装修接口，再将 `home` 设为 `{}` 即可。
 
 新增入口可沿用这两页的做法。使用 `.s-root-page` 保持相同页边距，在 `.s-root-list` 中放置菜单行，`icon` 取自项目已有的 `uni-icons`。行组件处理按压和键盘焦点，目的地由页面决定。
 
@@ -167,13 +97,20 @@ pnpm build:mp-weixin
 
 从「我的」点「登录」，完成后会继续进入「个人资料」。保存昵称后重新读取会员信息，返回「我的」即可看到新昵称。
 
-- 新增受保护的业务页面时，在 `pages.json` 设置 `meta.auth`，入口直接调用 `sheep.$router.go(目标路径)`。登录弹窗负责记住目标，取消留在原页。
+- 新增受保护的业务页面时，在 `pages.json` 设置 `meta.auth`，入口调用 `sheep.$router.go(目标路径)`。页面 onLoad 也需调用 `sheep.$router.requireLogin(路径, 参数)` 处理直达，参考 pages/feedback/feedback.js。登录弹窗负责记住目标，取消留在原页。
 - 首页和「我的」在 `pages.json` 注册为根栏目。公共布局负责标题栏和装修底栏，普通详情页使用页面栈返回。
-- 昵称仅向基础资料接口提交 `nickname`。手机号在此页只读，更换手机号由独立验证接口处理。项目上线前，在 `sheep/config/index.js` 的 `loginAgreements` 中填入实际协议正文。
+- 昵称仅向基础资料接口提交 `nickname`。手机号在此页只读，更换手机号由独立验证接口处理。项目上线前，在后台应用配置填写用户协议和隐私政策，登录弹窗与系统设置共用这份内容。
 
 在已安装 Chrome 的机器上运行浏览器回归。测试会启动本地预览并模拟会员接口，覆盖取消登录、连续切换栏目、登录续接、保存失败重试和成功回显。
 
 ```bash
-pnpm build:h5
-pnpm test:member
+corepack pnpm build:local:h5
+corepack pnpm test:member
 ```
+
+
+### 可选反馈模块
+
+`pages/feedback` 演示附件逐张重试、正文保留、同一提交复用 requestId、分页筛选、授权图片和账号切换。共享请求层负责并发刷新及一次重放。接口异常可在诊断日志中按 trace-id 对照服务端访问日志。默认日志不含正文、令牌和查询参数。
+
+H5 回归使用模拟接口，真实数据走根目录 scripts/test_api.py。关闭样板的派生项目可单独运行 `corepack pnpm test:member member-profile root-pages`。微信真机需要另外检查授权、扫码直达、分享、相册上传和安全区。

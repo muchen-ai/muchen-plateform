@@ -6,6 +6,7 @@ const AppConfigApi = {
       url: '/app/config',
       method: 'GET',
       custom: {
+        isToken: false,
         showError: false,
         showLoading: false,
       },

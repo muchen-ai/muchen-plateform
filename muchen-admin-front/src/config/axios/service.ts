@@ -9,7 +9,8 @@ import {
   getTenantId,
   getVisitTenantId,
   removeToken,
-  setToken
+  getSessionId,
+  replaceToken
 } from '@/utils/auth'
 import errorCode from './errorCode'
 
@@ -20,20 +21,11 @@ import { ApiEncrypt } from '@/utils/encrypt'
 const tenantEnable = import.meta.env.VITE_APP_TENANT_ENABLE
 const { result_code, base_url, request_timeout } = config
 
-// 需要忽略的提示。忽略后，自动 Promise.reject('error')
-const ignoreMsgs = [
-  '无效的刷新令牌', // 刷新令牌被删除时，不用提示
-  '刷新令牌已过期' // 使用刷新令牌，刷新获取新的访问令牌时，结果因为过期失败，此时需要忽略。否则，会导致继续 401，无法跳转到登出界面
-]
-// 是否显示重新登录
 export const isRelogin = { show: false }
-// Axios 无感知刷新令牌，参考 https://www.dashingdog.cn/article/11 与 https://segmentfault.com/a/1190000020210980 实现
-// 请求队列
-let requestList: any[] = []
-// 是否正在刷新中
-let isRefreshToken = false
-// 请求白名单，无须 token 的接口
-const whiteList: string[] = ['/login', '/refresh-token']
+type SessionRequest = InternalAxiosRequestConfig & { sessionId?: number; retried?: boolean }
+let refreshing: { sessionId: number; promise: Promise<void> } | undefined
+const publicAuthPath =
+  /^\/?system\/auth\/(login|sms-login|social-login|register|refresh-token)(?:\?|$)/
 
 // 创建axios实例
 const service: AxiosInstance = axios.create({
@@ -48,14 +40,14 @@ const service: AxiosInstance = axios.create({
 
 // request拦截器
 service.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    // 是否需要设置 token；命中白名单的接口（如 /login）不带 token
-    let isToken = (config!.headers || {}).isToken !== false
-    if (isToken && whiteList.some((v) => config.url?.includes(v))) {
-      isToken = false
+  (config: SessionRequest) => {
+    const isToken = config.headers.isToken !== false && !publicAuthPath.test(config.url || '')
+    if (config.sessionId !== undefined && config.sessionId !== getSessionId()) {
+      throw new Error('登录会话已变更')
     }
     if (getAccessToken() && isToken) {
-      config.headers.Authorization = 'Bearer ' + getAccessToken() // 让每个请求携带自定义 token
+      config.sessionId = getSessionId()
+      config.headers.Authorization = 'Bearer ' + getAccessToken()
     }
     // 设置租户
     if (tenantEnable && tenantEnable === 'true') {
@@ -83,7 +75,7 @@ service.interceptors.request.use(
       }
     }
     // 是否 API 加密
-    if ((config!.headers || {}).isEncrypt && !(config!.headers || {}).isEncrypted) {
+    if (config.headers.isEncrypt && !config.retried) {
       try {
         // 加密请求数据
         if (config.data) {
@@ -109,7 +101,10 @@ service.interceptors.request.use(
 service.interceptors.response.use(
   async (response: AxiosResponse<any>) => {
     let { data } = response
-    const config = response.config
+    const config: SessionRequest = response.config
+    if (config.sessionId !== undefined && config.sessionId !== getSessionId()) {
+      throw new Error('登录会话已变更')
+    }
     if (!data) {
       // 返回“[HTTP]请求没有返回值”;
       throw new Error()
@@ -138,7 +133,7 @@ service.interceptors.response.use(
       response.request.responseType === 'arraybuffer'
     ) {
       // 注意：如果导出的响应为 json，说明可能失败了，不直接返回进行下载
-      if (response.data.type !== 'application/json') {
+      if (!String(response.headers['content-type']).includes('application/json')) {
         return response.data
       }
       data = await new Response(response.data).json()
@@ -146,52 +141,8 @@ service.interceptors.response.use(
     const code = data.code ?? result_code
     // 获取错误信息
     const msg = data.msg || errorCode[code] || errorCode['default']
-    if (ignoreMsgs.indexOf(msg) !== -1) {
-      // 如果是忽略的错误码，直接返回 msg 异常
-      return Promise.reject(msg)
-    } else if (code === 401) {
-      // 如果未认证，并且未进行刷新令牌，说明可能是访问令牌过期了
-      if (!isRefreshToken) {
-        isRefreshToken = true
-        // 1. 如果获取不到刷新令牌，则只能执行登出操作
-        if (!getRefreshToken()) {
-          return handleAuthorized()
-        }
-        // 2. 进行刷新访问令牌
-        try {
-          const refreshTokenRes = await refreshToken()
-          // 2.1 刷新成功，则回放队列的请求 + 当前请求
-          setToken((await refreshTokenRes).data.data)
-          config.headers!.Authorization = 'Bearer ' + getAccessToken()
-          requestList.forEach((cb: any) => {
-            cb()
-          })
-          requestList = []
-          if ((config!.headers || {}).isEncrypt){
-            (config!.headers || {}).isEncrypted = true
-          }
-          return service(config)
-        } catch (e) {
-          // 为什么需要 catch 异常呢？刷新失败时，请求因为 Promise.reject 触发异常。
-          // 2.2 刷新失败，只回放队列的请求
-          requestList.forEach((cb: any) => {
-            cb()
-          })
-          // 提示是否要登出。即不回放当前请求！不然会形成递归
-          return handleAuthorized()
-        } finally {
-          requestList = []
-          isRefreshToken = false
-        }
-      } else {
-        // 添加到队列，等待刷新获取到新的令牌
-        return new Promise((resolve) => {
-          requestList.push(() => {
-            config.headers!.Authorization = 'Bearer ' + getAccessToken() // 让每个请求携带自定义token 请根据实际情况自行修改
-            resolve(service(config))
-          })
-        })
-      }
+    if (code === 401) {
+      return retryAfterUnauthorized(config, msg)
     } else if (code === 500) {
       ElMessage.error(t('sys.api.errMsg500'))
       return Promise.reject(new Error(msg))
@@ -210,20 +161,16 @@ service.interceptors.response.use(
       })
       return Promise.reject(new Error(msg))
     } else if (code !== 0 && code !== 200) {
-      if (msg === '无效的刷新令牌') {
-        // hard coding：忽略这个提示，直接登出
-        console.log(msg)
-        return handleAuthorized()
-      } else {
-        ElNotification.error({ title: msg })
-      }
-      return Promise.reject('error')
+      ElNotification.error({ title: msg })
+      return Promise.reject(new Error(msg))
     } else {
       return data
     }
   },
   (error: AxiosError) => {
-    console.log('err' + error) // for debug
+    if (error.response?.status === 401 && error.config) {
+      return retryAfterUnauthorized(error.config)
+    }
     let { message } = error
     const { t } = useI18n()
     if (message === 'Network Error') {
@@ -238,22 +185,63 @@ service.interceptors.response.use(
   }
 )
 
-const refreshToken = async () => {
-  axios.defaults.headers.common['tenant-id'] = getTenantId()
-  return await axios.post(base_url + '/system/auth/refresh-token?refreshToken=' + getRefreshToken())
-}
-const handleAuthorized = () => {
-  const { t } = useI18n()
-  const message = t('sys.api.timeoutMessage')
-  resetRouter()
-  deleteUserCache()
-  removeToken()
-  isRelogin.show = false
-  if (!window.location.href.includes('login')) {
-    const redirect = window.location.pathname + window.location.search
-    window.location.href = `/login?redirect=${encodeURIComponent(redirect || '/')}`
+// 一次登录共享一个刷新请求。失败时所有等待者一起拒绝，不能重新发送写操作。
+const renewSession = async (sessionId: number) => {
+  const refreshToken = getRefreshToken()
+  if (!refreshToken) throw new Error('登录已失效')
+  const { data } = await axios.post(base_url + '/system/auth/refresh-token', null, {
+    params: { refreshToken },
+    timeout: request_timeout,
+    headers: tenantEnable === 'true' ? { 'tenant-id': getTenantId() } : {}
+  })
+  if (getSessionId() !== sessionId || getRefreshToken() !== refreshToken) {
+    throw new Error('登录会话已变更')
   }
-  return Promise.reject(message)
+  if (![0, 200].includes(data.code) || !data.data?.accessToken || !data.data?.refreshToken) {
+    throw new Error(data.msg || '刷新登录失败')
+  }
+  replaceToken(data.data)
+}
+
+const retryAfterUnauthorized = async (request: SessionRequest, message = '登录已失效') => {
+  const { sessionId } = request
+  if (sessionId === undefined) {
+    ElMessage.error(message)
+    throw new Error(message)
+  }
+  if (getSessionId() !== sessionId) throw new Error('登录会话已变更')
+  if (request.retried) return expireSession(sessionId)
+
+  // 首次请求的 401 可能晚于其他请求的刷新结果到达。
+  if (request.headers.Authorization === 'Bearer ' + getAccessToken()) {
+    if (refreshing?.sessionId !== sessionId) {
+      const promise = renewSession(sessionId)
+        .catch(() => expireSession(sessionId))
+        .finally(() => {
+          if (refreshing?.sessionId === sessionId) refreshing = undefined
+        })
+      refreshing = { sessionId, promise }
+    }
+    await refreshing.promise
+  }
+  request.retried = true
+  return service(request)
+}
+
+const expireSession = (sessionId: number): never => {
+  if (getSessionId() === sessionId) {
+    removeToken()
+    deleteUserCache()
+    resetRouter()
+    // 权限初始化期间由路由守卫负责跳转，保留原始目标地址。
+    if (!isRelogin.show && !window.location.pathname.endsWith('/login')) {
+      const base = import.meta.env.VITE_BASE_PATH
+      const path = window.location.pathname.slice(base.length - 1)
+      const redirect = path + window.location.search + window.location.hash
+      window.location.replace(base + 'login?redirect=' + encodeURIComponent(redirect))
+    }
+  }
+  throw new Error(useI18n().t('sys.api.timeoutMessage'))
 }
 
 export { service }

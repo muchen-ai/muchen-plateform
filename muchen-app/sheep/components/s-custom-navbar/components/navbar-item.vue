@@ -55,10 +55,7 @@
   const height = computed(() => sheep.$platform.capsule.height);
 
   function handleSearchClick() {
-    uni.showToast({
-      title: '搜索能力由业务模块接入',
-      icon: 'none',
-    });
+    sheep.$router.go('/pages/index/page');
   }
 </script>
 
