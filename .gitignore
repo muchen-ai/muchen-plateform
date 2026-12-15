@@ -37,7 +37,7 @@ yarn-error.log*
 # Local private overrides
 application-my.yaml
 
-# Derived project settings
+# 派生项目的本地配置
 /.env
 /muchen-app/.env.*.local
 /muchen-app/.env.local

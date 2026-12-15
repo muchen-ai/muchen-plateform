@@ -16,7 +16,7 @@ public class DatabaseMigration {
     FlywayMigrationStrategy migrateApplication(Environment env) {
         return flyway -> {
             JdbcTemplate db = new JdbcTemplate(flyway.getConfiguration().getDataSource());
-            // Do not silently baseline an empty database or a different application.
+            // 先核对关键表和字段，防止在空库或其他应用的数据库上建立迁移基线。
             db.queryForList("SELECT id, tenant_id, share, theme FROM app_config LIMIT 0");
             db.queryForList("SELECT id, used, home, user_page FROM app_decorate_template LIMIT 0");
             db.queryForList("SELECT id, tenant_id, mobile FROM member_user LIMIT 0");

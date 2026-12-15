@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read the deployment's public endpoints and validate the published settings."""
+"""通过公开接口检查已发布的应用配置和装修模板。"""
 import argparse
 import ipaddress
 import json

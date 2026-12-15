@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Initialize a new copy once. Re-running recreates only missing local files."""
+"""首次运行时初始化项目，再次运行只补齐缺失的本地配置文件。"""
 import argparse
 import json
 from pathlib import Path

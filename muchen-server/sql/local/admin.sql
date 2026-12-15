@@ -1,10 +1,10 @@
--- Local Compose only. The empty installer already assigns user 1 to role 1.
+-- 仅用于本地 Compose 环境。空库安装脚本已将用户 1 关联到角色 1。
 SET NAMES utf8mb4;
 INSERT INTO system_users (id, username, password, nickname, tenant_id)
 SELECT 1, 'admin', '$2a$10$Ek7sxbirGbZsL783nF7vHu5fHd9ujgzTLpaWoDwmLrnTCt4afsC8a', '本地管理员', 1
 WHERE NOT EXISTS (SELECT 1 FROM system_users);
 
--- All local SMS templates are disabled for delivery.
+-- 本地短信模板均已禁用，避免测试时发送真实短信。
 INSERT INTO `system_sms_channel` (`id`, `signature`, `code`, `status`, `remark`, `api_key`, `api_secret`, `callback_url`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (4, '本地调试', 'DEBUG_DING_TALK', 1, NULL, 'disabled', 'disabled', '', '1', NOW(), '1', NOW(), b'0');
 INSERT INTO `system_sms_template` (`id`, `type`, `status`, `code`, `name`, `content`, `params`, `remark`, `api_template_id`, `channel_id`, `channel_code`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (8, 1, 0, 'user-sms-login', '前台用户短信登录', '您的验证码是{code}', '[\"code\"]', NULL, '4372216', 4, 'DEBUG_DING_TALK', '1', '2021-10-11 08:10:00', '1', '2024-08-18 11:57:06', b'0');
 INSERT INTO `system_sms_template` (`id`, `type`, `status`, `code`, `name`, `content`, `params`, `remark`, `api_template_id`, `channel_id`, `channel_code`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (14, 1, 0, 'user-update-mobile', '会员用户 - 修改手机', '您的验证码{code}，该验证码 5 分钟内有效，请勿泄漏于他人！', '[\"code\"]', '', 'null', 4, 'DEBUG_DING_TALK', '1', '2023-08-19 18:58:01', '1', '2023-08-19 11:34:04', b'0');

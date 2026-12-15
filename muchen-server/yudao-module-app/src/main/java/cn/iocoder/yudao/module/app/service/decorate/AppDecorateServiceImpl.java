@@ -44,7 +44,7 @@ public class AppDecorateServiceImpl implements AppDecorateService {
         next.setName(reqVO.getName());
         next.setProperty(reqVO.getProperty());
         next.setHome(reqVO.getHome());
-        // User layout remains read-only in this editor. Preserve existing custom content.
+        // 编辑器不支持修改「我的」页面，保存时沿用原有布局，避免覆盖客户定制内容。
         save(row, reqVO.getVersion(), next);
     }
 
@@ -61,6 +61,7 @@ public class AppDecorateServiceImpl implements AppDecorateService {
     }
 
     private void save(AppDecorateTemplateDO row, Integer version, AppDecorateTemplateRespVO next) {
+        // 发布和恢复都要校验编辑时的版本，防止覆盖其他管理员刚保存的修改。
         AppDecorateTemplateDO update = toDO(next);
         update.setVersion(version + 1);
         update.setPreviousSnapshot(JsonUtils.toJsonString(toRespVO(row)));

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Use fresh project-scoped volumes only. No customer database is accepted.
+# 测试结束后会删除项目数据卷，只能使用新建的隔离环境，严禁连接客户数据库。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ ! -e .env ]] || { echo "请在没有本地配置的干净副本运行" >&2; exit 1; }

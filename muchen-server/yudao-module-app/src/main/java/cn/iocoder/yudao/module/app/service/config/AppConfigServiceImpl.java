@@ -89,7 +89,7 @@ public class AppConfigServiceImpl implements AppConfigService {
                 return;
             }
         } catch (IllegalArgumentException ignored) {
-            // Return a field-specific business error for a malformed URI.
+            // 地址解析失败时，统一在下方提示具体哪个字段有误。
         }
         throw new ServiceException(400, label + "无效，请使用公开 HTTPS 地址");
     }
