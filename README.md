@@ -4,10 +4,12 @@
 
 ## 在新副本启动
 
-准备 Git、Python 3.9+、JDK 11、Maven 3.9、Node 22 与 Corepack、Docker Compose v2。先启动 Docker。在空目录的父目录执行以下命令。使用配套 [沐辰开发技能](https://github.com/muchen-ai/muchen-skills/tree/main/skills/muchen-xiaochengxu-develop) 克隆时，脚本会自动记录模板来源。
+准备 Git、Python 3.9+、JDK 11、Maven 3.9、Node 22 与 Corepack、Docker Compose v2。配套 [沐辰开发技能](https://github.com/muchen-ai/muchen-skills/tree/main/skills/muchen-xiaochengxu-develop) 默认选择最新正式标签，并在 `template-source.json` 记录版本和提交号。
+
+手动创建 `template-v1.1.1` 项目时，先启动 Docker，再在项目的父目录执行以下命令。此版本补充了中文注释和脚本说明，从 `template-v1.1.0` 升级无需新增数据库迁移。
 
 ```bash
-git clone --branch template-v1.1.0 https://github.com/muchen-ai/muchen-plateform.git city-help
+git clone --branch template-v1.1.1 https://github.com/muchen-ai/muchen-plateform.git city-help
 cd city-help
 git remote rename origin template
 git switch -c main
